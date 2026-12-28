@@ -1529,21 +1529,22 @@ fun SettingsScreen(
                 val description = font.description()
                 row(label, description, "typeface", "typography", "font") {
                     val sample = com.music.aurelis.ui.theme.appTypography(font)
-                    Row(
-                        Modifier.fillMaxWidth().selectable(
-                            selected = font == appFont,
-                            role = Role.RadioButton,
-                            onClick = { AppSettings.setAppFont(font) },
-                        ).padding(ROW_INSET),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            Text("Aurelis Music", style = sample.headlineMedium)
-                            Text(description, style = sample.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (font == appFont) Icon(SfIcons.Check, null, tint = MaterialTheme.colorScheme.primary)
-                    }
+                    SettingsRow(
+                        icon = SfIcons.Font,
+                        title = label,
+                        selected = font == appFont,
+                        onClick = { AppSettings.setAppFont(font) },
+                        subtitleContent = {
+                            Column {
+                                Text("Aurelis Music", style = sample.bodyLarge)
+                                Text(description, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        },
+                        trailing = {
+                            if (font == appFont) Icon(SfIcons.Check, null, tint = MaterialTheme.colorScheme.primary)
+                        },
+                    )
                 }
             }
             val sizeLabel = stringResource(R.string.settings_font_size)
@@ -3630,6 +3631,7 @@ internal fun SettingsRow(
     iconTint: Color = MaterialTheme.colorScheme.onBackground,
     subtitleMaxLines: Int = 5,
     checked: Boolean? = null,
+    selected: Boolean? = null,
 ) {
     val studio = LocalStudioSettings.current
     val largeFont = LocalDensity.current.fontScale >= 1.25f
@@ -3637,6 +3639,7 @@ internal fun SettingsRow(
         (largeFont || LocalConfiguration.current.screenWidthDp < 350)
     val interaction = when {
         onClick == null -> Modifier
+        selected != null -> Modifier.selectable(selected, enabled, Role.RadioButton, onClick)
         checked != null -> Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch) { onClick() }
         enabled -> Modifier.clickable(onClick = onClick)
         else -> Modifier

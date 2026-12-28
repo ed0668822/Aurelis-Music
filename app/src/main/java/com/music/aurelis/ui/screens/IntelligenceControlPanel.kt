@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -448,7 +447,7 @@ internal fun IntelligenceOverview(
 
     // 1. Compact Hero Status + AUI 2.0 readiness strip.
     ExecutiveStagger(index = 0, reduceMotion = reduceMotion) {
-        ExecutiveCard(accentBorder = enabled, heroGradient = true) {
+        V2Panel {
             val corePulse = if (working && !reduceMotion) {
                 rememberInfiniteTransition(label = "ai core pulse").animateFloat(
                     initialValue = 0.94f,
@@ -616,100 +615,30 @@ internal fun IntelligenceOverview(
         )
     }
 
-    // 2. Compact 2-column AutoMix & AutoPlay quick toggles.
+    // Keep both quick toggles available independently of the AI runtime.
     val overviewAutoplay by AppSettings.autoplay.collectAsStateWithLifecycle()
     val overviewSmartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     ExecutiveStagger(index = 1, reduceMotion = reduceMotion) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val tileShape = RoundedCornerShape(20.dp)
-            Column(
-                Modifier.weight(1f)
-                    .clip(tileShape)
-                    .background(exec.cardTop)
-                    .border(1.dp, if (overviewSmartFade) exec.accent.copy(alpha = 0.35f) else exec.cardBorder, tileShape)
-                    .padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Box(
-                        Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(exec.accentContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = exec.accent, modifier = Modifier.size(18.dp))
-                    }
-                    V3Switch(
-                        checked = overviewSmartFade,
-                        enabled = true,
-                        label = stringResource(R.string.smart_mix_title),
-                        reduceMotion = reduceMotion,
-                        onChange = AppSettings::setSmartFadeEnabled,
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(R.string.smart_mix_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(
-                            if (overviewSmartFade) R.string.automix_enabled_subtitle
-                            else R.string.automix_disabled_subtitle,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Column(
-                Modifier.weight(1f)
-                    .clip(tileShape)
-                    .background(exec.cardTop)
-                    .border(1.dp, if (overviewAutoplay) exec.secondary.copy(alpha = 0.35f) else exec.cardBorder, tileShape)
-                    .padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Box(
-                        Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(exec.secondaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.PlaylistPlay, contentDescription = null, tint = exec.secondary, modifier = Modifier.size(19.dp))
-                    }
-                    V3Switch(
-                        checked = overviewAutoplay,
-                        enabled = true,
-                        label = "AutoPlay",
-                        reduceMotion = reduceMotion,
-                        onChange = AppSettings::setAutoplay,
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        "AutoPlay",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(R.string.studio_panel_upcoming),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+        SettingsGroup(topSpacing = 8.dp) {
+            IntelligenceSwitchRow(
+                icon = Icons.Rounded.GraphicEq,
+                title = stringResource(R.string.smart_mix_title),
+                subtitle = stringResource(
+                    if (overviewSmartFade) R.string.automix_enabled_subtitle else R.string.automix_disabled_subtitle,
+                ),
+                checked = overviewSmartFade,
+                enabled = true,
+                onCheckedChange = AppSettings::setSmartFadeEnabled,
+            )
+            RowDivider()
+            IntelligenceSwitchRow(
+                icon = Icons.Rounded.PlaylistPlay,
+                title = "AutoPlay",
+                subtitle = stringResource(R.string.studio_panel_upcoming),
+                checked = overviewAutoplay,
+                enabled = true,
+                onCheckedChange = AppSettings::setAutoplay,
+            )
         }
     }
 
@@ -1478,7 +1407,7 @@ internal fun IntelligenceTastesPanel(
 
     // 1. Expanded Executive Profile Identity Card (no edit button — managed in Accounts).
     ExecutiveStagger(index = 0, reduceMotion = reduceMotion) {
-        ExecutiveCard(accentBorder = isSignedInProfile, heroGradient = true) {
+        V2Panel {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1835,7 +1764,7 @@ internal fun IntelligenceControlPanel(
     val exec = rememberExecutivePalette()
 
     if (arm32Locked) {
-        ExecutiveCard(accentBorder = false) {
+        V2Panel {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.ai_panel_arm32_only_64bit_title),
@@ -1851,7 +1780,7 @@ internal fun IntelligenceControlPanel(
             }
         }
     } else if (!enabled) {
-        ExecutiveCard(accentBorder = false) {
+        V2Panel {
             Text(
                 stringResource(R.string.ai_panel_paused_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -1864,25 +1793,24 @@ internal fun IntelligenceControlPanel(
     Aui2TelemetryStatusCard(reduceMotion = reduceMotion)
 
     // 2. Where it personalizes (greyed out & locked on 32-bit APKs).
-    StitchSectionLabel(stringResource(R.string.ai_panel_group_where))
-    StitchGroupedCard {
-        StitchGroupedSwitchRow(
+    SettingsGroup(header = stringResource(R.string.ai_panel_group_where)) {
+        IntelligenceSwitchRow(
             icon = Icons.Rounded.Home,
             title = stringResource(R.string.studio_panel_home),
             checked = home && !arm32Locked,
             enabled = aiEnabled,
             onCheckedChange = AppSettings::setIntelligenceHome,
         )
-        StitchGroupedDivider()
-        StitchGroupedSwitchRow(
+        RowDivider()
+        IntelligenceSwitchRow(
             icon = Icons.Rounded.LibraryMusic,
             title = stringResource(R.string.studio_panel_library),
             checked = library && !arm32Locked,
             enabled = aiEnabled,
             onCheckedChange = AppSettings::setIntelligenceLibrary,
         )
-        StitchGroupedDivider()
-        StitchGroupedSwitchRow(
+        RowDivider()
+        IntelligenceSwitchRow(
             icon = Icons.Rounded.Language,
             title = stringResource(R.string.studio_panel_online),
             subtitle = stringResource(R.string.studio_panel_online_note),
@@ -1893,9 +1821,8 @@ internal fun IntelligenceControlPanel(
     }
 
     // 3. Playback controls: general AutoPlay and AutoMix remain active on 32-bit without AI.
-    StitchSectionLabel(stringResource(R.string.studio_panel_playback))
-    StitchGroupedCard {
-        StitchGroupedSwitchRow(
+    SettingsGroup(header = stringResource(R.string.studio_panel_playback)) {
+        IntelligenceSwitchRow(
             icon = Icons.Rounded.PlaylistPlay,
             title = stringResource(R.string.ai_panel_general_autoplay_title),
             subtitle = stringResource(R.string.ai_panel_general_autoplay_subtitle),
@@ -1903,8 +1830,8 @@ internal fun IntelligenceControlPanel(
             enabled = true,
             onCheckedChange = AppSettings::setAutoplay,
         )
-        StitchGroupedDivider()
-        StitchGroupedSwitchRow(
+        RowDivider()
+        IntelligenceSwitchRow(
             icon = Icons.Rounded.FavoriteBorder,
             title = stringResource(R.string.studio_panel_queue_tastes),
             subtitle = stringResource(R.string.studio_panel_queue_note),
@@ -1912,8 +1839,8 @@ internal fun IntelligenceControlPanel(
             enabled = aiEnabled && autoplayEnabled,
             onCheckedChange = AppSettings::setIntelligenceAutoplay,
         )
-        StitchGroupedDivider()
-        StitchGroupedSwitchRow(
+        RowDivider()
+        IntelligenceSwitchRow(
             icon = Icons.Rounded.Shuffle,
             title = stringResource(R.string.studio_panel_mix),
             checked = mixingEnabled,
@@ -1923,43 +1850,13 @@ internal fun IntelligenceControlPanel(
     }
 
     // 4. Clear learned tastes.
-    Spacer(Modifier.height(8.dp))
-    val clearShape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp)
-            .clip(clearShape)
-            .background(exec.cardTop)
-            .border(1.dp, if (canClear) exec.fail.copy(alpha = 0.35f) else exec.cardBorder, clearShape)
-            .clickable(enabled = canClear && !clearing, role = Role.Button, onClick = onClear)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(exec.failContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Rounded.DeleteSweep,
-                contentDescription = null,
-                tint = if (canClear) exec.fail else colors.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Text(
-            text = stringResource(R.string.studio_panel_clear),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = if (canClear) exec.fail else colors.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = if (canClear) exec.fail.copy(alpha = 0.8f) else colors.onSurfaceVariant.copy(alpha = 0.5f),
-            modifier = Modifier.size(18.dp),
+    SettingsGroup(topSpacing = 8.dp) {
+        SettingsRow(
+            icon = Icons.Rounded.DeleteSweep,
+            iconTint = if (canClear) exec.fail else colors.onSurfaceVariant,
+            title = stringResource(R.string.studio_panel_clear),
+            enabled = canClear && !clearing,
+            onClick = onClear,
         )
     }
 }
@@ -1976,7 +1873,13 @@ private fun V2Panel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ExecutiveCard(modifier = modifier, content = content)
+    SettingsGroup(topSpacing = 10.dp) {
+        Column(
+            modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp),
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -2704,41 +2607,7 @@ private fun V3Segments(
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    val exec = rememberExecutivePalette()
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(exec.cardInner)
-            .border(1.dp, exec.cardBorder, RoundedCornerShape(14.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEachIndexed { idx, label ->
-            val isSelected = idx == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isSelected) exec.accentContainer else Color.Transparent)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(idx) })
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isSelected) exec.onAccentContainer else colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
+    SegmentedControl(options = options, selectedIndex = selected, onSelect = onSelect)
 }
 
 @Composable
@@ -2771,45 +2640,7 @@ private fun V3Empty(icon: ImageVector, message: String) {
 }
 
 @Composable
-private fun StitchSectionLabel(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun StitchGroupedCard(
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val exec = rememberExecutivePalette()
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp)
-            .clip(shape)
-            .background(exec.cardTop)
-            .border(1.dp, exec.cardBorder, shape),
-        content = content,
-    )
-}
-
-@Composable
-private fun StitchGroupedDivider() {
-    val exec = rememberExecutivePalette()
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 58.dp, end = 14.dp),
-        thickness = 0.5.dp,
-        color = exec.cardBorder,
-    )
-}
-
-@Composable
-private fun StitchGroupedSwitchRow(
+private fun IntelligenceSwitchRow(
     icon: ImageVector,
     title: String,
     checked: Boolean,
@@ -2817,52 +2648,13 @@ private fun StitchGroupedSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     subtitle: String? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val exec = rememberExecutivePalette()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            // Keep the row exposed as one labelled, checkable accessibility control.
-            // This lets TalkBack and instrumented tests read its Switch role and state.
-            .semantics(mergeDescendants = true) { contentDescription = title }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(if (checked && enabled) exec.accentContainer else exec.cardInner),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (checked && enabled) exec.accent else colors.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-        }
-        IosSwitch(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-        )
-    }
+    SettingsRow(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        checked = checked,
+        enabled = enabled,
+        onClick = { onCheckedChange(!checked) },
+        trailing = { IosSwitch(checked = checked, onCheckedChange = null, enabled = enabled) },
+    )
 }

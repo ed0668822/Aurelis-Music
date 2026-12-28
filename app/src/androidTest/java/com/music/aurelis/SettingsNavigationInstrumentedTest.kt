@@ -15,6 +15,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.settings.AppFont
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.ThemeMode
 import com.music.aurelis.intelligence.IntelligenceMemory
@@ -72,6 +73,7 @@ class SettingsNavigationInstrumentedTest {
     @Test
     fun opensAndClosesSettingsWithLiquidGlass() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val oldFont = AppSettings.appFont.value
         val oldOnboarding = AppSettings.onboardingComplete.value
         val oldGlass = AppSettings.liquidGlass.value
         val oldPresence = AppSettings.shareUsageData.value
@@ -123,6 +125,18 @@ class SettingsNavigationInstrumentedTest {
                         clickTaggedDestination("settings_search_fonts")
                         awaitHeading(fontsTitle)
                         awaitText(context.getString(R.string.font_default))
+                        val targetFont = if (oldFont == AppFont.DEFAULT) AppFont.LEGACY else AppFont.DEFAULT
+                        val targetLabel = context.getString(
+                            if (targetFont == AppFont.DEFAULT) R.string.font_default else R.string.font_legacy,
+                        )
+                        click(targetLabel)
+                        instrumentation.waitForIdleSync()
+                        assertEquals(targetFont, AppSettings.appFont.value)
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findTagged(it, "settings_search_fonts") != null }
+                        clickTaggedDestination("settings_search_fonts")
+                        awaitHeading(fontsTitle)
+                        awaitText(targetLabel)
+                        assertEquals(targetFont, AppSettings.appFont.value)
                         captureStudio("settings-03-fonts")
                         navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
                         enterSearch("")
@@ -133,6 +147,7 @@ class SettingsNavigationInstrumentedTest {
             }
         } finally {
             instrumentation.runOnMainSync {
+                AppSettings.setAppFont(oldFont)
                 AppSettings.onboardingComplete.value = oldOnboarding
                 AppSettings.liquidGlass.value = oldGlass
                 AppSettings.shareUsageData.value = oldPresence

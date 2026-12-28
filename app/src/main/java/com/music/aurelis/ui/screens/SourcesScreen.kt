@@ -193,12 +193,8 @@ fun SourcesScreen(
             SettingsPageTitle(stringResource(R.string.source))
 
             val addons = configs.filter { it.kind.isUserAdded }
-            val coreKinds = setOf(SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
-            val coreFixed = configs
-                .filter { !it.kind.isUserAdded && it.kind in coreKinds }
-                .sortedBy { it.kind.rank }
-            val extraFixed = configs
-                .filter { !it.kind.isUserAdded && it.kind !in coreKinds }
+            val fixed = configs
+                .filterNot { it.kind.isUserAdded }
                 .sortedBy { it.kind.rank }
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =
@@ -254,7 +250,7 @@ fun SourcesScreen(
                     row = row,
                 )
 
-                coreFixed.forEachIndexed { index, config ->
+                fixed.forEachIndexed { index, config ->
                     if (index > 0 || addons.isNotEmpty()) RowDivider()
                     row(addons.size + index + 1, config, null)
                 }
@@ -320,17 +316,6 @@ fun SourcesScreen(
                 },
                 onDisconnect = { AppSettings.clearSmb() },
             )
-
-            if (extraFixed.isNotEmpty()) {
-                SettingsGroup(
-                    header = stringResource(R.string.more),
-                ) {
-                    extraFixed.forEachIndexed { index, config ->
-                        if (index > 0) RowDivider()
-                        row(addons.size + coreFixed.size + index + 1, config, null)
-                    }
-                }
-            }
 
             SettingsGroup(
                 header = stringResource(R.string.source_matching),
