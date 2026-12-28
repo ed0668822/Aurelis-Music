@@ -31,30 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.aurelis.R
-import com.music.aurelis.ui.replay.v2.data.ReplaySnapshot
 import com.music.aurelis.ui.replay.v2.design.ReplayPalette
 import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
-
-/**
- * The "Top N" of what the scene is showing, taken from the listener's own stats: 1 for a spotlight,
- * the list length for a ranked list, and 0 for scenes without a ranking. It is not a global
- * leaderboard position, which Aurelis has no data for.
- */
-internal fun replaySceneTopRank(
-    kind: ReplaySceneKind,
-    snapshot: ReplaySnapshot?,
-    rankedListShown: Boolean,
-): Int {
-    if (snapshot == null) return 0
-    return when (kind) {
-        ReplaySceneKind.TRACK -> snapshot.tracks.size.coerceAtMost(if (rankedListShown) LIST_SIZE else 1)
-        ReplaySceneKind.ARTIST -> snapshot.artists.size.coerceAtMost(if (rankedListShown) LIST_SIZE else 1)
-        ReplaySceneKind.ALBUM -> snapshot.albums.size.coerceAtMost(1)
-        ReplaySceneKind.GENRES -> snapshot.genres.value.orEmpty().size.coerceAtMost(LIST_SIZE)
-        ReplaySceneKind.FINAL -> snapshot.tracks.size.coerceAtMost(LIST_SIZE)
-        else -> 0
-    }
-}
 
 @Composable
 internal fun ReplayTopBadge(
@@ -93,5 +71,3 @@ internal fun ReplayTopBadge(
         }
     }
 }
-
-private const val LIST_SIZE = 5

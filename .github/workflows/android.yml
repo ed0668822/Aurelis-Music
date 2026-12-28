@@ -409,11 +409,13 @@ jobs:
           exit 1
 
   audio_android:
+    needs: compilacion_release
     name: Audio local y AutoMix · Android 15 (APK ARM64)
     runs-on: ubuntu-latest
     timeout-minutes: 65
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -451,6 +453,23 @@ jobs:
 
       - name: Read the approved FP32 ranker reference from AUI 2.0
         run: bash tools/prepare-aip-ranking-fixture.sh
+
+      - name: Obtener las APK firmadas originales de main #300
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52146173269
+          pattern: 'Aurelis Music V2.2_*.apk'
+          merge-multiple: true
+          path: build/official/previous
+      - name: Obtener las dos APK oficiales de esta ejecución
+        uses: actions/download-artifact@v8
+        with:
+          pattern: 'Aurelis Music V2.2_*.apk'
+          merge-multiple: true
+          path: build/official/candidate
+      - name: Comparar identidad y firma con main
+        run: bash tools/verify-official-artifacts.sh
 
       - name: Ejecutar las pruebas de audio y AIP en el emulador
         timeout-minutes: 22
@@ -505,7 +524,9 @@ jobs:
           avd-name: crimson-dark
           disable-animations: true
           disable-spellchecker: true
-          script: bash tools/test-android-audio.sh dark
+          script: |
+            bash tools/test-android-audio.sh dark
+            python3 tools/test-official-update.py fresh
 
       # A fresh process for each existing palette prevents accumulated emulator state.
       # These are serial steps in the same Android job, using the already assembled APKs.
@@ -523,7 +544,9 @@ jobs:
           avd-name: crimson-amoled
           disable-animations: true
           disable-spellchecker: true
-          script: bash tools/test-android-audio.sh amoled
+          script: |
+            bash tools/test-android-audio.sh amoled
+            python3 tools/test-official-update.py upgrade
 
       # When the emulator dies mid-run, adb is gone with it and the script cannot read a logcat. What is
       # left to tell an out-of-memory kill from an emulator crash is on the host, so keep it.
