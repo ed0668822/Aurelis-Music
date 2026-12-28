@@ -126,14 +126,19 @@ fun ReplayDashboard(
         if (!leadArtwork.isNullOrBlank()) {
             MeshGradientBackground(rememberArtworkColors(leadArtwork), trackKey = leadArtwork, animated = false)
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-                Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.88f),
+                Color(0x96220A12), Color(0xD6130B12), Color(0xFF100F13),
             ))))
         }
+        Box(Modifier.matchParentSize().background(Brush.radialGradient(
+            listOf(Color(0x55F32649), Color.Transparent),
+            center = androidx.compose.ui.geometry.Offset(0f, 0f),
+            radius = with(androidx.compose.ui.platform.LocalDensity.current) { 440.dp.toPx() },
+        )))
         val isWide = maxWidth >= ReplayLayoutTokens.WideBreakpoint
         val margin = if (isWide) ReplayLayoutTokens.WideMargin else ReplayLayoutTokens.PhoneMargin
 
         val scope = rememberCoroutineScope()
-        // Header, periods, carousel and story precede the ranked modules.
+        // Header, periods, story, summary and carousel precede ranked modules.
         val ranked = listOfNotNull(
             ReplaySection.TRACKS.takeIf { snapshot.tracks.isNotEmpty() },
             ReplaySection.ARTISTS.takeIf { snapshot.artists.isNotEmpty() },
@@ -141,7 +146,7 @@ fun ReplayDashboard(
         )
         fun indexOfSection(section: ReplaySection): Int {
             val index = ranked.indexOf(section)
-            return if (index < 0) 0 else if (isWide) 4 else 4 + index
+            return if (index < 0) 0 else if (isWide) 5 else 5 + index
         }
         LaunchedEffect(landing, snapshot.signature, isWide) {
             if (landing != ReplaySection.SUMMARY) {
@@ -238,6 +243,76 @@ fun ReplayDashboard(
                 }
             }
 
+            item(key = "watch_story") {
+                val enabled = state.scenes.isNotEmpty() && !state.loading
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFBF0D37), Color(0xFF9F1239))))
+                        .clickable(enabled = enabled) { onIntent(ReplayIntent.StartStory) }
+                        .heightIn(min = 62.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
+                    Spacer(Modifier.width(14.dp))
+                    Text(stringResource(R.string.premium_replay_watch), Modifier.weight(1f),
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Color.White)
+                }
+            }
+            item(key = "hero_summary") {
+                DashboardModuleCard(
+                    title = ReplayFormatters.formatPeriodLabel(context, snapshot.period),
+                    palette = palette,
+                    coverageBadge = snapshot.totalMs.coverage,
+                ) {
+                    Text(
+                        text = ReplayFormatters.formatDuration(context,
+                            ((snapshot.totalMs.value ?: 0L) * reveal.value.toDouble()).toLong()),
+                        color = palette.primaryInk,
+                        fontFamily = ReplayTypographyTokens.DisplayFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 42.sp,
+                    )
+                    val plays = snapshot.plays.value ?: 0L
+                    Text(
+                        text = if (plays > 0L) {
+                            "${context.resources.getQuantityString(R.plurals.replay_v2_plays_count, plays.toInt(), ReplayFormatters.formatCount(plays))} · ${context.resources.getQuantityString(R.plurals.replay_v2_songs_count, snapshot.distinctSongs.coerceAtLeast(1), ReplayFormatters.formatCount(snapshot.distinctSongs.toLong()))}"
+                        } else {
+                            stringResource(R.string.replay_v2_recorded_only_note)
+                        },
+                        color = palette.secondaryInk,
+                        fontFamily = ReplayTypographyTokens.BodyFamily,
+                        fontSize = 14.sp,
+                    )
+                    if (snapshot.playableTracks.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Button(
+                                onClick = { onIntent(ReplayIntent.PlayTop) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC5133B), contentColor = Color.White),
+                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
+                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.size(6.dp))
+                                Text(stringResource(R.string.replay_v2_action_play_top), maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { onIntent(ReplayIntent.SavePlaylist) },
+                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
+                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = palette.primaryInk)
+                                Spacer(Modifier.size(6.dp))
+                                Text(stringResource(R.string.replay_v2_save_playlist), color = palette.primaryInk, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+
             item(key = "premium_cards") {
                 ReplayPremiumCards(
                     owner = owner, reduceMotion = reducedMotion, snapshot = snapshot, initial = landing,
@@ -248,22 +323,6 @@ fun ReplayDashboard(
                         }
                     },
                 )
-            }
-            item(key = "watch_story") {
-                val enabled = state.scenes.isNotEmpty() && !state.loading
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(palette.primaryInk.copy(alpha = 0.12f))
-                        .clickable(enabled = enabled) { onIntent(ReplayIntent.StartStory) }
-                        .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = palette.primaryInk)
-                    Spacer(Modifier.width(14.dp))
-                    Text(stringResource(R.string.premium_replay_watch), Modifier.weight(1f),
-                        color = palette.primaryInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = palette.secondaryInk)
-                }
             }
             if (isWide) {
                 item(key = "wide_row_primary") {
@@ -353,60 +412,6 @@ fun ReplayDashboard(
                 }
             }
 
-            item(key = "hero_summary") {
-                DashboardModuleCard(
-                    title = ReplayFormatters.formatPeriodLabel(context, snapshot.period),
-                    palette = palette,
-                    coverageBadge = snapshot.totalMs.coverage,
-                ) {
-                    Text(
-                        text = ReplayFormatters.formatDuration(context,
-                            ((snapshot.totalMs.value ?: 0L) * reveal.value.toDouble()).toLong()),
-                        color = palette.primaryInk,
-                        fontFamily = ReplayTypographyTokens.DisplayFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 42.sp,
-                    )
-                    val plays = snapshot.plays.value ?: 0L
-                    Text(
-                        text = if (plays > 0L) {
-                            "${context.resources.getQuantityString(R.plurals.replay_v2_plays_count, plays.toInt(), ReplayFormatters.formatCount(plays))} · ${context.resources.getQuantityString(R.plurals.replay_v2_songs_count, snapshot.distinctSongs.coerceAtLeast(1), ReplayFormatters.formatCount(snapshot.distinctSongs.toLong()))}"
-                        } else {
-                            stringResource(R.string.replay_v2_recorded_only_note)
-                        },
-                        color = palette.secondaryInk,
-                        fontFamily = ReplayTypographyTokens.BodyFamily,
-                        fontSize = 14.sp,
-                    )
-                    if (snapshot.playableTracks.isNotEmpty()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Button(
-                                onClick = { onIntent(ReplayIntent.PlayTop) },
-                                colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
-                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
-                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-                            ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                                Spacer(Modifier.size(6.dp))
-                                Text(stringResource(R.string.replay_v2_action_play_top), maxLines = 1)
-                            }
-                            OutlinedButton(
-                                onClick = { onIntent(ReplayIntent.SavePlaylist) },
-                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
-                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = palette.primaryInk)
-                                Spacer(Modifier.size(6.dp))
-                                Text(stringResource(R.string.replay_v2_save_playlist), color = palette.primaryInk, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-            }
-
             // Conditional highlights (Streak, Comeback, Discovery, Sources).
             val history = snapshot.evolution.value.orEmpty().filter { it.coverage != Coverage.UNAVAILABLE }
             if (history.size > 1 && history.any { it.ms > 0L }) {
@@ -418,8 +423,8 @@ fun ReplayDashboard(
                             history.forEach { point ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(ReplayFormatters.formatDuration(context, point.ms), color = palette.primaryInk, fontSize = 12.sp)
-                                    Box(Modifier.width(16.dp).height((76f * point.ms / maximum).dp)
-                                        .background(palette.accent, RoundedCornerShape(6.dp)))
+                                    Box(Modifier.width(16.dp).height((76f * reveal.value * point.ms / maximum).dp)
+                                        .background(Color(0xFFFF375F), RoundedCornerShape(6.dp)))
                                     Text(ReplayFormatters.formatShortDate(point.startDate), color = palette.secondaryInk, fontSize = 11.sp)
                                 }
                             }
@@ -505,10 +510,10 @@ private fun ReplayPeriodTabs(selected: ReplayPeriod, palette: ReplayPalette, onS
             Text(
                 stringResource(label),
                 Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                    .background(if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent)
+                    .background(if (active) Color(0xFFC5133B) else Color.Transparent)
                     .selectable(selected = active, role = Role.Tab) { onSelect(period) }
-                    .heightIn(min = 40.dp).wrapContentHeight().padding(horizontal = 4.dp),
-                color = if (active) Color.Black else palette.primaryInk.copy(alpha = 0.75f),
+                    .heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 4.dp),
+                color = if (active) Color.White else palette.primaryInk.copy(alpha = 0.75f),
                 fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

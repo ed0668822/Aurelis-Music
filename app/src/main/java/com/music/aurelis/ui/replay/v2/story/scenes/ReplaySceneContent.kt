@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -122,7 +123,7 @@ fun ReplayOrbitBackdrop(
 }
 
 /** When the artist and track spotlights switch to their ranked list. */
-internal const val REPLAY_RANKED_LIST_US = 3_500_000L
+internal const val REPLAY_RANKED_LIST_US = ReplayTimeline.LIST_MS * 1_000L
 
 /**
  * Dispatcher routing each [ReplaySceneKind] to its modular scene-family composable.

@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.export
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
@@ -97,7 +98,24 @@ object ReplayExportAudioTimeline {
         var prevEffectiveStartMs = 0L
         var prevDurationMs = 0L
 
-        return scenes.map { scene ->
+        return scenes.flatMap { scene ->
+            val cues = scene.rankAudio.take(5).mapIndexedNotNull { i, clip ->
+                val at = ReplayTimeline.cue(i)
+                if (clip == null || at >= scene.durationMs) null else at to clip
+            }
+            if (cues.isEmpty()) listOf(scene) else buildList {
+                var from = 0L
+                var current = scene.audioClip
+                for ((at, clip) in cues) {
+                    add(scene.copy(startOffsetMs = scene.startOffsetMs + from, durationMs = at - from,
+                        audioClip = current, rankAudio = emptyList()))
+                    from = at
+                    current = clip
+                }
+                add(scene.copy(startOffsetMs = scene.startOffsetMs + from, durationMs = scene.durationMs - from,
+                    audioClip = current, rankAudio = emptyList()))
+            }
+        }.map { scene ->
             val durationMs = scene.durationMs.coerceAtLeast(0L)
             val frames = frameCountForMs(durationMs, TARGET_SAMPLE_RATE)
             val clip = scene.audioClip

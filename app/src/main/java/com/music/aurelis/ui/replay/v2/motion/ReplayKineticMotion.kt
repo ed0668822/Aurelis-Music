@@ -5,6 +5,7 @@
 
 package com.music.aurelis.ui.replay.v2.motion
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -291,8 +292,8 @@ fun CountUp(
     clock.beat(start + duration, Haptic.Tap)
     val shown by remember(safeTarget, start, duration, clock) {
         derivedStateOf {
-            val p = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), start, duration))
-            (safeTarget * p).toLong().coerceIn(0L, safeTarget)
+            if (clock.reduceMotion) safeTarget
+            else ReplayTimeline.count(safeTarget, clock.elapsed(), start, duration)
         }
     }
     Text(text = format(shown), style = style, color = color, modifier = modifier)

@@ -44,3 +44,13 @@ Rutas fuente relativas a `app/src/main/java/com/music/aurelis/`, salvo recursos 
 - `.github/workflows/android.yml` ejecuta Debug ARM64, ambas Release firmadas, B13 y Android 15 en una sola ejecución.
 - No tocar esquemas/migraciones de base de datos, escuchas existentes, AutoMix, fondo del reproductor ni servicio global de ranking.
 - La ficha Notion Replay debe enlazar este suplemento y el SHA de validación; no sustituir su catálogo global.
+
+ ## Replay cinematográfico P2–P7
+
+ - ReplayStoryEngine prioriza minutos y artista cuando existen ambos. ReplayTimeline define conteo, cambio a lista, intervalos de audio y progresión de las máscaras. ReplaySceneClock controla la velocidad de lectura sin cambiar el tono de la música. La pausa manual y la pulsación larga mantienen contratos separados.
+ - ReplayStoryScreen y ReplayExportWorker usan ReplayCurtain. La pantalla usa Compose y el MP4 combina el PNG por escena con CanvasOverlay. ReplayFrameRenderer dibuja el contador, listas y gráficos. Los diseños de ambos motores siguen siendo independientes. El PNG permanece estático.
+ - ReplayShareScreen prepara únicamente intervalos adicionales de canciones locales disponibles para el Top 5. ReplayExportAudioMixer conserva el inicio y duración de cada escena y omite los intervalos ausentes. Con títulos ocultos no se añaden intervalos de la lista.
+ - ReplayDashboard conserva el selector temporal, las tarjetas y los módulos de Inicio. Al cambiar la cabecera debe actualizarse indexOfSection.
+ - LocalReplayRank requiere una respuesta validada vinculada a cuenta, firma, período y corte. Sin proveedor aprobado permanece vacío. Nunca simular posiciones. Ningún despliegue del ranking forma parte de esta rama.
+ - Pruebas JVM de referencia en ReplayTimelineTest, ReplaySceneClockTest, ReplayStoryEngineTest, ReplayExportAudioMixerTest y ReplayGlobalRankTest. Pendiente verificar en teléfono la navegación rápida, títulos largos, memoria, sincronía y fotogramas MP4.
+ 

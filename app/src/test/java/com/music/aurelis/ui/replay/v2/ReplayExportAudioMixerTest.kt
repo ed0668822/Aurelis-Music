@@ -15,6 +15,19 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 class ReplayExportAudioMixerTest {
+    @Test fun timedCountdownPreservesDurationAndMissingCues() {
+        val a = ReplaySceneAudioClip("a")
+        val b = ReplaySceneAudioClip("b")
+        val scene = ReplayRenderScene(
+            "TRACK", "TRACK", "Top", "A", "", durationMs = 7_700L, startOffsetMs = 900L,
+            audioClip = a, rankAudio = listOf(b, null, a),
+        )
+        val slots = ReplayExportAudioTimeline.planSceneAudioSlots(listOf(scene))
+        assertEquals(listOf(900L, 4_500L, 6_900L), slots.map { it.startOffsetMs })
+        assertEquals(listOf(3_600L, 2_400L, 1_700L), slots.map { it.durationMs })
+        assertEquals(7_700L * 48, slots.sumOf { it.frameCount })
+    }
+
 
     @Test
     fun sceneAudioSlotsAlignExactlyAtNormalSpeedAndAdvanceRepeatedClips() {

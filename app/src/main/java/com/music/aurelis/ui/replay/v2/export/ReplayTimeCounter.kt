@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.export
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import com.music.aurelis.ui.replay.v2.story.ReplaySceneKind
 
 /** Animate only a single frozen numeric field. Never infer values from compound durations. */
@@ -11,10 +12,10 @@ internal class ReplayTimeCounter private constructor(
     private val target: Long,
 ) {
     fun at(timeUs: Long): String {
-        val elapsed = timeUs / 1_000L - ReplaySceneKind.TIME.revealAtMs
-        if (elapsed >= 1_500L) return text
-        val remaining = 1.0 - elapsed.coerceAtLeast(0L) / 1_500.0
-        val value = (target * (1.0 - remaining * remaining * remaining)).toLong()
+        val ms = timeUs / 1_000f
+        val start = ReplaySceneKind.TIME.revealAtMs
+        if (ms >= start + ReplayTimeline.COUNT_MS) return text
+        val value = ReplayTimeline.count(target, ms, start, ReplayTimeline.COUNT_MS)
         val first = text[digits.first]
         val zero = first.code - first.digitToInt()
         val localized = value.toString().map { (zero + it.digitToInt()).toChar() }.joinToString("")
