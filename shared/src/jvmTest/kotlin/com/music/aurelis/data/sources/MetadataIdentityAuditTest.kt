@@ -255,9 +255,53 @@ class MetadataIdentityAuditTest {
             requireCatalogIdConfirmation = true,
         )
         assertEquals(
-            IdentityRejectionCode.INSUFFICIENT_METADATA,
+            IdentityRejectionCode.CATALOG_ID_UNCONFIRMED,
             assertIs<IdentityVerdict.Rejected>(missingCatalogConfirm).code,
         )
+
+        val blankCatalogConfirm = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(isExplicit = true),
+            requestedCatalogId = "track-42",
+            returnedCatalogId = "   ",
+            requireCatalogIdConfirmation = true,
+        )
+        assertEquals(
+            IdentityRejectionCode.CATALOG_ID_UNCONFIRMED,
+            assertIs<IdentityVerdict.Rejected>(blankCatalogConfirm).code,
+        )
+
+        val missingRequestedId = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(isExplicit = true),
+            requestedCatalogId = null,
+            returnedCatalogId = "track-42",
+            requireCatalogIdConfirmation = true,
+        )
+        assertEquals(
+            IdentityRejectionCode.CATALOG_ID_UNCONFIRMED,
+            assertIs<IdentityVerdict.Rejected>(missingRequestedId).code,
+        )
+
+        val blankCandidateVideoId = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(id = "   ", isExplicit = true),
+        )
+        assertEquals(
+            IdentityRejectionCode.INSUFFICIENT_METADATA,
+            assertIs<IdentityVerdict.Rejected>(blankCandidateVideoId).code,
+        )
+    }
+
+    @Test
+    fun catalogIdCheckConfirmedMatchFailsClosedForNullBlankOrMismatch() {
+        assertTrue(CatalogIdCheck.isConfirmedMatch("src:addon::track-42", "track-42"))
+        assertTrue(CatalogIdCheck.isConfirmedMatch("track-42", " track-42 "))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("track-42", null))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("track-42", "   "))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch(null, "track-42"))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("   ", "track-42"))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("track-42", "track-99"))
     }
 
     @Test

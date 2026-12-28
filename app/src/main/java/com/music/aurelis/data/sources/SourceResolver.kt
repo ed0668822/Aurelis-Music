@@ -208,9 +208,23 @@ object SourceResolver {
         trackId: String,
         target: TrackMatcher.Target,
         pickedMix: String? = null,
+    ): SourceStream? = resolveAgainstSources(
+        active = SourceRegistry.activeForPlayback(),
+        configId = configId,
+        trackId = trackId,
+        target = target,
+        request = requestForNow(),
+        pickedMix = pickedMix,
+    )
+
+    internal suspend fun resolveAgainstSources(
+        active: List<MusicSource>,
+        configId: String,
+        trackId: String,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        pickedMix: String? = null,
     ): SourceStream? {
-        val request = requestForNow()
-        val active = SourceRegistry.activeForPlayback()
         // A pin identifies where the row originally came from; it does not
         // override the source switch. Looking the instance up directly used to
         // reopen disabled JioSaavn/addon tracks already sitting in the queue.
@@ -255,10 +269,11 @@ object SourceResolver {
                 }
             }?.let { opened ->
                 val strictP1 = com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()
-                if (strictP1 && CatalogIdCheck.matches(trackId, opened.returnedCatalogId) == false) {
+                if (strictP1 && !CatalogIdCheck.isConfirmedMatch(trackId, opened.returnedCatalogId)) {
                     TrackLog.w(
                         TAG,
-                        "${pinned.displayName}: P1 vetoed pinned stream for '$trackId' (returned id '${opened.returnedCatalogId}')",
+                        "${pinned.displayName}: P1 vetoed pinned stream for '$trackId' " +
+                            "(returned id '${opened.returnedCatalogId ?: "<unconfirmed>"}')",
                     )
                     if (picked) return null
                 } else {
@@ -1004,8 +1019,19 @@ object SourceResolver {
     suspend fun resolveSongFromActiveSources(
         target: TrackMatcher.Target,
         language: String? = null,
+    ): Song? = resolveSongFromSources(
+        active = SourceRegistry.active().filter { it.kind.supportsTrackMatching },
+        target = target,
+        request = requestForNow(),
+        language = language,
+    )
+
+    internal suspend fun resolveSongFromSources(
+        active: List<MusicSource>,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        language: String? = null,
     ): Song? {
-        val active = SourceRegistry.active().filter { it.kind.supportsTrackMatching }
         if (active.isEmpty()) return null
         val baseQueries = TrackMatcher.queries(target)
         val langSuffix = language?.trim()?.takeIf { it.isNotBlank() }
@@ -1017,7 +1043,6 @@ object SourceResolver {
         }.distinct()
         if (queries.isEmpty()) return null
 
-        val request = requestForNow()
         val healthy = active.filter { source ->
             AurelisUnifiedIntelligence.tryAcquireSourceRoute("source_" + source.kind.name.lowercase())
         }.ifEmpty { active }
@@ -1600,10 +1625,11 @@ object SourceResolver {
             val trackId = SourceRegistry.parseTrackKey(match.videoId)?.second ?: match.videoId
             val opened = attempt(source) { source.stream(trackId, request) } ?: continue
             if (com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()) {
-                if (CatalogIdCheck.matches(trackId, opened.returnedCatalogId) == false) {
+                if (!CatalogIdCheck.isConfirmedMatch(trackId, opened.returnedCatalogId)) {
                     TrackLog.w(
                         TAG,
-                        "${source.displayName}: P1 vetoed stream for '${match.title}' (requested id '$trackId', returned '${opened.returnedCatalogId}')",
+                        "${source.displayName}: P1 vetoed stream for '${match.title}' " +
+                            "(requested id '$trackId', returned '${opened.returnedCatalogId ?: "<unconfirmed>"}')",
                     )
                     continue
                 }
@@ -1916,6 +1942,7 @@ object SourceResolver {
         candidateIsrc: String? = null,
         requestedCatalogId: String? = null,
         returnedCatalogId: String? = null,
+        requireCatalogIdConfirmation: Boolean = requestedCatalogId != null,
     ): IdentityVerdict? {
         if (!com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()) {
             return null
@@ -1926,6 +1953,7 @@ object SourceResolver {
             candidateIsrc = candidateIsrc,
             requestedCatalogId = requestedCatalogId,
             returnedCatalogId = returnedCatalogId,
+            requireCatalogIdConfirmation = requireCatalogIdConfirmation,
         )
     }
 }

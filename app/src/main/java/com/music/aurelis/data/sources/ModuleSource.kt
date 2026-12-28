@@ -182,6 +182,7 @@ class ModuleSource(
                 durationText = track.duration.takeIf { it > 0 }
                     ?.let { "${it / 60}:${"%02d".format(Locale.ROOT, it % 60)}" },
                 sourceQuality = rowTier(track),
+                isrc = track.isrc?.trim()?.takeIf { it.isNotEmpty() },
             )
         }
     }
@@ -285,7 +286,13 @@ class ModuleSource(
                 )
                 return@withContext null
             }
-            SourceStream(url = url, format = format)
+            val returnedCatalogId = streamResponse.returnedUpstreamId
+                ?.let { "$moduleId$MOD_SEPARATOR$it" }
+            SourceStream(
+                url = url,
+                format = format,
+                returnedCatalogId = returnedCatalogId,
+            )
         }
 
     /**

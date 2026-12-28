@@ -210,6 +210,7 @@ data class AddonTrack(
      * saved on the path that has to finish before audio starts.
      */
     @SerialName("streamURL") val streamURL: String? = null,
+    @SerialName("isrc") val isrc: String? = null,
 ) {
     val durationSec: Int? get() = duration?.takeIf { it > 0 }?.toInt()
 
@@ -276,8 +277,16 @@ private val ATMOS_HINT = Regex("""atmos|dolby|eac3[_-]?joc|ec-?3""", RegexOption
  * the old guess-from-the-extension path still applies.
  */
 @Serializable
+data class AddonStreamTrackIdentity(
+    @SerialName("id") val id: String? = null,
+)
+
+@Serializable
 data class AddonStream(
     @SerialName("url") val url: String = "",
+    @SerialName("id") val id: String? = null,
+    @SerialName("trackId") val trackId: String? = null,
+    @SerialName("track") val track: AddonStreamTrackIdentity? = null,
     /** Free text: `mp3`, `flac`, `dash`. Describes the audio, not the transport. */
     @SerialName("format") val format: String = "",
     @SerialName("quality") val quality: String = "",
@@ -319,6 +328,12 @@ data class AddonStream(
      */
     @SerialName("error") val error: String? = null,
 ) {
+    /** Catalog ID actually returned by the addon `/stream` payload, or null when omitted. */
+    val returnedCatalogId: String?
+        get() = id?.trim()?.takeIf { it.isNotEmpty() }
+            ?: trackId?.trim()?.takeIf { it.isNotEmpty() }
+            ?: track?.id?.trim()?.takeIf { it.isNotEmpty() }
+
     /** Whichever codec field the addon filled in, lowercased. */
     val statedCodec: String?
         get() = (codec?.ifBlank { null } ?: fileCodec?.ifBlank { null })?.lowercase()

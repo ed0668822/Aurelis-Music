@@ -193,8 +193,52 @@ class P1MetadataIdentityIntegrationTest {
     }
 
     @Test
-    fun `bestAcross vetoes mismatched returnedCatalogId and opened duration drift`() = runBlocking {
+    fun `bestAcross vetoes absent blank and mismatched returnedCatalogId and opened duration drift`() = runBlocking {
         V21FeatureFlags.update(V21FeatureFlagSnapshot(p1StrictMetadataIdentity = true))
+
+        val unconfirmedNull = ScriptedSource(
+            configId = "null-id",
+            searchCandidates = listOf(song(id = "expected-null")),
+            streamFactory = {
+                SourceStream(
+                    url = "https://example.invalid/null",
+                    format = StreamFormat(codec = "flac"),
+                    returnedCatalogId = null,
+                )
+            },
+        )
+        assertNull(
+            "Absent returnedCatalogId must be vetoed under P1 strict mode",
+            SourceResolver.bestAcross(listOf(unconfirmedNull), vocalTarget, StreamRequest.Lossless),
+        )
+        assertEquals(1, unconfirmedNull.streamCalls.get())
+
+        val unconfirmedBlank = ScriptedSource(
+            configId = "blank-id",
+            searchCandidates = listOf(song(id = "expected-blank")),
+            streamFactory = {
+                SourceStream(
+                    url = "https://example.invalid/blank",
+                    format = StreamFormat(codec = "flac"),
+                    returnedCatalogId = "   ",
+                )
+            },
+        )
+        assertNull(
+            "Blank returnedCatalogId must be vetoed under P1 strict mode",
+            SourceResolver.bestAcross(listOf(unconfirmedBlank), vocalTarget, StreamRequest.Lossless),
+        )
+        assertEquals(1, unconfirmedBlank.streamCalls.get())
+
+        val blankCandidateId = ScriptedSource(
+            configId = "blank-cand",
+            searchCandidates = listOf(song(id = "   ")),
+        )
+        assertNull(
+            "Candidate with blank videoId must be vetoed before stream()",
+            SourceResolver.bestAcross(listOf(blankCandidateId), vocalTarget, StreamRequest.Lossless),
+        )
+        assertEquals(0, blankCandidateId.streamCalls.get())
 
         val badCatalogId = ScriptedSource(
             configId = "bad-id",
@@ -232,6 +276,179 @@ class P1MetadataIdentityIntegrationTest {
     }
 
     @Test
+    fun `resolveAgainstSources vetoes unconfirmed pinned streams and only accepts confirmed fallback`() = runBlocking {
+        V21FeatureFlags.update(V21FeatureFlagSnapshot(p1StrictMetadataIdentity = true))
+
+        val pinnedNull = ScriptedSource(
+            configId = "pinned-null",
+            streamFactory = {
+                SourceStream(
+                    url = "https://example.invalid/pinned-null",
+                    format = StreamFormat(codec = "flac"),
+                    returnedCatalogId = null,
+                )
+            },
+        )
+        val pinnedBlank = ScriptedSource(
+            configId = "pinned-blank",
+            streamFactory = {
+                SourceStream(
+                    url = "https://example.invalid/pinned-blank",
+                    format = StreamFormat(codec = "flac"),
+                    returnedCatalogId = "   ",
+                )
+            },
+        )
+        val pinnedMismatch = ScriptedSource(
+            configId = "pinned-bad",
+            streamFactory = {
+                SourceStream(
+                    url = "https://example.invalid/pinned-bad",
+                    format = StreamFormat(codec = "flac"),
+                    returnedCatalogId = "other-id",
+                )
+            },
+        )
+
+        assertNull(
+            "Pinned stream with null returnedCatalogId must be vetoed",
+            SourceResolver.resolveAgainstSources(listOf(pinnedNull), "pinned-null", "track-1", vocalTarget, StreamRequest.Lossless),
+        )
+        assertNull(
+            "Pinned stream with blank returnedCatalogId must be vetoed",
+            SourceResolver.resolveAgainstSources(listOf(pinnedBlank), "pinned-blank", "track-1", vocalTarget, StreamRequest.Lossless),
+        )
+        assertNull(
+            "Pinned stream with mismatched returnedCatalogId must be vetoed",
+            SourceResolver.resolveAgainstSources(listOf(pinnedMismatch), "pinned-bad", "track-1", vocalTarget, StreamRequest.Lossless),
+        )
+
+        val unconfirmedFallback = ScriptedSource(
+            configId = "fb-unconfirmed",
+            searchCandidates = listOf(song(id = "fb-1")),
+            streamFactory = {
+                SourceStream(
+                    url = "https://example.invalid/fb-unconfirmed",
+                    format = StreamFormat(codec = "flac"),
+                    returnedCatalogId = null,
+                )
+            },
+        )
+        val confirmedFallback = ScriptedSource(
+            configId = "fb-confirmed",
+            searchCandidates = listOf(song(id = "fb-2")),
+        )
+        val resolved = SourceResolver.resolveAgainstSources(
+            active = listOf(pinnedNull, unconfirmedFallback, confirmedFallback),
+            configId = "pinned-null",
+            trackId = "track-1",
+            target = vocalTarget,
+            request = StreamRequest.Lossless,
+        )
+        assertNotNull("Expected confirmed fallback to succeed after unconfirmed pinned veto", resolved)
+        assertEquals("fb-confirmed", resolved!!.sourceConfigId)
+        assertEquals("fb-2", resolved.returnedCatalogId)
+    }
+
+    @Test
+    fun `resolveSongFromSources vetoes insufficient contradictory and ambiguous rows under P1`() = runBlocking {
+        V21FeatureFlags.update(V21FeatureFlagSnapshot(p1StrictMetadataIdentity = true))
+
+        val badSource = ScriptedSource(
+            configId = "song-bad",
+            searchCandidates = listOf(song(id = "bad-isrc", isrc = "ZZBAD0000000")),
+        )
+        assertNull(SourceResolver.resolveSongFromSources(listOf(badSource), vocalTarget, StreamRequest.Lossless))
+
+        val tieSource = ScriptedSource(
+            configId = "song-tie",
+            searchCandidates = listOf(song(id = "tie-1"), song(id = "tie-2")),
+        )
+        assertNull(SourceResolver.resolveSongFromSources(listOf(tieSource), vocalTarget, StreamRequest.Lossless))
+
+        val okSource = ScriptedSource(
+            configId = "song-ok",
+            searchCandidates = listOf(song(id = "good-1")),
+        )
+        val resolved = SourceResolver.resolveSongFromSources(listOf(okSource), vocalTarget, StreamRequest.Lossless)
+        assertNotNull(resolved)
+        assertEquals("good-1", resolved!!.videoId)
+
+        // With flag OFF, legacy path accepts without strict ISRC veto.
+        V21FeatureFlags.disableAll()
+        assertNotNull(SourceResolver.resolveSongFromSources(listOf(badSource), vocalTarget, StreamRequest.Lossless))
+    }
+
+    @Test
+    fun `provider wire models only report catalog ID and ISRC genuinely present in response payload`() {
+        val json = kotlinx.serialization.json.Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            explicitNulls = false
+        }
+
+        // AddonStream: absent id stays null; returned id/trackId/track.id is preserved verbatim.
+        val addonMissing = json.decodeFromString<com.music.aurelis.data.sources.addon.AddonStream>(
+            """{"url":"https://example.invalid/a.flac","format":"flac"}""",
+        )
+        assertNull(addonMissing.returnedCatalogId)
+
+        val addonTopId = json.decodeFromString<com.music.aurelis.data.sources.addon.AddonStream>(
+            """{"url":"https://example.invalid/a.flac","id":"srv-99"}""",
+        )
+        assertEquals("srv-99", addonTopId.returnedCatalogId)
+
+        val addonNestedId = json.decodeFromString<com.music.aurelis.data.sources.addon.AddonStream>(
+            """{"url":"https://example.invalid/a.flac","track":{"id":"nested-7"}}""",
+        )
+        assertEquals("nested-7", addonNestedId.returnedCatalogId)
+
+        val addonTrack = json.decodeFromString<com.music.aurelis.data.sources.addon.AddonTrack>(
+            """{"id":"t1","title":"Noche Serena","isrc":"USABC2400001"}""",
+        )
+        assertEquals("USABC2400001", addonTrack.isrc)
+
+        // ModuleStreamResponse: absent id stays null; present track.id/trackId is preserved verbatim.
+        val modMissing = json.decodeFromString<com.music.aurelis.data.sources.module.ModuleStreamResponse>(
+            """{"streamUrl":"https://example.invalid/m.flac"}""",
+        )
+        assertNull(modMissing.returnedUpstreamId)
+
+        val modWithTrackId = json.decodeFromString<com.music.aurelis.data.sources.module.ModuleStreamResponse>(
+            """{"streamUrl":"https://example.invalid/m.flac","track":{"id":"up-42"}}""",
+        )
+        assertEquals("up-42", modWithTrackId.returnedUpstreamId)
+
+        val modSearch = json.decodeFromString<com.music.aurelis.data.sources.module.ModuleSearchResult>(
+            """{"id":"up-42","title":"Noche Serena","isrc":"USABC2400001"}""",
+        )
+        assertEquals("USABC2400001", modSearch.isrc)
+
+        // AudiusTrack: optional isrc parsed only when present.
+        val audiusNoIsrc = json.decodeFromString<com.music.aurelis.data.audius.AudiusTrack>(
+            """{"id":"au-1","title":"Noche Serena"}""",
+        )
+        assertNull(audiusNoIsrc.isrc)
+        val audiusWithIsrc = json.decodeFromString<com.music.aurelis.data.audius.AudiusTrack>(
+            """{"id":"au-2","title":"Noche Serena","isrc":"GBXYZ2400002"}""",
+        )
+        assertEquals("GBXYZ2400002", audiusWithIsrc.isrc)
+    }
+
+    @Test
+    fun `auditStrictCandidate rejects unconfirmed catalog ID by default when requestedCatalogId is given`() {
+        V21FeatureFlags.update(V21FeatureFlagSnapshot(p1StrictMetadataIdentity = true))
+        val verdict = SourceResolver.auditStrictCandidate(
+            target = vocalTarget,
+            candidate = song(id = "req-1"),
+            requestedCatalogId = "req-1",
+            returnedCatalogId = null,
+        )
+        assertTrue(verdict is IdentityVerdict.Rejected)
+        assertEquals(IdentityRejectionCode.CATALOG_ID_UNCONFIRMED, (verdict as IdentityVerdict.Rejected).code)
+    }
+
+    @Test
     fun `bestAcross respects default-off flag leaving legacy behavior untouched`() = runBlocking {
         V21FeatureFlags.disableAll()
         val legacySource = ScriptedSource(
@@ -241,12 +458,12 @@ class P1MetadataIdentityIntegrationTest {
                 SourceStream(
                     url = "https://example.invalid/legacy",
                     format = StreamFormat(codec = "flac"),
-                    returnedCatalogId = "mismatch-ignored-when-off",
+                    returnedCatalogId = null,
                 )
             },
         )
         val result = SourceResolver.bestAcross(listOf(legacySource), vocalTarget, StreamRequest.Lossless)
-        assertNotNull("Legacy path must stay untouched while P1 flag is false", result)
+        assertNotNull("Legacy path must accept unconfirmed ID and stay untouched while P1 flag is false", result)
     }
 
     @Test

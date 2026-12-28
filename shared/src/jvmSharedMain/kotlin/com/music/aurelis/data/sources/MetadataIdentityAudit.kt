@@ -34,6 +34,7 @@ sealed interface IdentityVerdict {
 
 enum class IdentityRejectionCode {
     CATALOG_ID_MISMATCH,
+    CATALOG_ID_UNCONFIRMED,
     INSUFFICIENT_METADATA,
     BLANK_TITLE,
     TITLE_MISMATCH,
@@ -86,6 +87,13 @@ object CatalogIdCheck {
         val got = normalize(returnedId) ?: return null
         return wanted == got
     }
+
+    /**
+     * Fail-closed catalog ID confirmation: returns true only when both requested
+     * and provider-returned IDs are present, non-blank, and match exactly.
+     */
+    fun isConfirmedMatch(requestedId: String?, returnedId: String?): Boolean =
+        matches(requestedId, returnedId) == true
 }
 
 /**
@@ -162,12 +170,17 @@ object MetadataIdentityAuditor {
             )
         }
         if (requireCatalogIdConfirmation &&
-            CatalogIdCheck.normalize(requestedCatalogId) != null &&
-            CatalogIdCheck.normalize(returnedCatalogId) == null
+            !CatalogIdCheck.isConfirmedMatch(requestedCatalogId, returnedCatalogId)
         ) {
             return IdentityVerdict.Rejected(
+                code = IdentityRejectionCode.CATALOG_ID_UNCONFIRMED,
+                reason = "catalog id was not confirmed by provider response",
+            )
+        }
+        if (CatalogIdCheck.normalize(candidate.videoId) == null) {
+            return IdentityVerdict.Rejected(
                 code = IdentityRejectionCode.INSUFFICIENT_METADATA,
-                reason = "requested catalog id was not confirmed by provider response",
+                reason = "candidate is missing catalog id",
             )
         }
 
