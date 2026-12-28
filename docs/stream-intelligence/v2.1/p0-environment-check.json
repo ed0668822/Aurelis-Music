@@ -1,9 +1,23 @@
 {
-  "schema": "aurelis.si.v21.p0.device_check.v1",
-  "checked_at_utc": "2026-12-28T17:59:58Z",
+  "schema": "aurelis.si.v21.p0.device_check.v2",
+  "checked_at_utc": "2026-12-28T20:07:22Z",
   "status": "BLOCKED_NO_DEVICE",
+  "provenance": {
+    "git_sha": "acc5921cf4b8259b8d75a31a51d1675da3cd8f8e",
+    "device_model": null,
+    "android_version": null,
+    "abi": null,
+    "version_name": null,
+    "version_code": null,
+    "network_type": null
+  },
   "adb_devices": [],
   "kvm_available": false,
+  "non_destructive_guarantees": [
+    "Never executes logcat -c.",
+    "Never executes dumpsys batterystats --reset.",
+    "Never executes pm clear."
+  ],
   "limitations": [
     "No physical Android phone or running emulator connected via ADB.",
     "/dev/kvm is not available; hardware-accelerated Android emulator cannot run in this VM.",

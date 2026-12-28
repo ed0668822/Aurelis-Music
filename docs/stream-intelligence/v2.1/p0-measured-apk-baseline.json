@@ -1,29 +1,66 @@
 {
-  "schema": "aurelis.si.v21.p0.apk_baseline.v1",
-  "measured_at_utc": "2026-12-28T17:59:58Z",
+  "schema": "aurelis.si.v21.p0.apk_baseline.v2",
+  "measured_at_utc": "2026-12-28T20:07:21Z",
+  "provenance": {
+    "git_sha": "acc5921cf4b8259b8d75a31a51d1675da3cd8f8e",
+    "device_model": null,
+    "android_version": null,
+    "abi": null,
+    "version_name": "2.2",
+    "version_code": 1318,
+    "network_type": null,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ]
+  },
   "source": {
-    "mode": "github_actions_artifact_zip",
+    "mode": "verified_apk_from_gh_artifact",
     "repo": "ed0668822/Aurelis-Music",
     "run_id": 52250214609,
     "head_sha": "acc5921cf4b8259b8d75a31a51d1675da3cd8f8e",
     "conclusion": "success",
     "run_url": "https://github.com/ed0668822/Aurelis-Music/actions/runs/52250214609",
-    "note": "size_in_bytes reflects the GitHub Actions ZIP artifact container holding the signed APK."
+    "aapt2_available": true,
+    "apksigner_available": true,
+    "note": "Each artifact is downloaded raw into a temporary directory (deleted immediately after inspection). When uploaded with archive:false, AndroidManifest.xml and APK Signature Scheme v2 are verified directly on the .apk; when wrapped in a ZIP, the inner .apk is extracted and measured. github_artifact_zip_size_bytes_reference_only is secondary reference metadata only."
   },
   "apks": {
     "arm64-v8a": {
-      "source_type": "github_actions_artifact_zip",
       "name": "Aurelis Music V2.2_arm64-v8a.apk",
       "size_bytes": 130396456,
       "size_mib": 124.3558,
-      "max_allowed_bytes_1_03x": 134308349
+      "sha256": "2d4172c54d1de2b68a60d5639b9bf582964d5fcb269ac354944cc7767bdd35c9",
+      "provisional_max_allowed_bytes_1_03x": 134308349,
+      "package_name": "com.music.aurelis",
+      "version_name": "2.2",
+      "version_code": 1318,
+      "native_code_abis": [
+        "arm64-v8a"
+      ],
+      "source_type": "verified_signed_apk_from_gh_artifact",
+      "archive_mode": "archive_false_direct_apk",
+      "artifact_id": 18032940120,
+      "apksigner_verified": true,
+      "github_artifact_zip_size_bytes_reference_only": 130396456
     },
     "armeabi-v7a": {
-      "source_type": "github_actions_artifact_zip",
       "name": "Aurelis Music V2.2_armeabi-v7a.apk",
       "size_bytes": 110651386,
       "size_mib": 105.5254,
-      "max_allowed_bytes_1_03x": 113970927
+      "sha256": "422bea97f71c0e9a5dad127198a6c7ff524c12f8e99bf8b9f67c462b2bf9c223",
+      "provisional_max_allowed_bytes_1_03x": 113970927,
+      "package_name": "com.music.aurelis",
+      "version_name": "2.2",
+      "version_code": 1318,
+      "native_code_abis": [
+        "armeabi-v7a"
+      ],
+      "source_type": "verified_signed_apk_from_gh_artifact",
+      "archive_mode": "archive_false_direct_apk",
+      "artifact_id": 18030764077,
+      "apksigner_verified": true,
+      "github_artifact_zip_size_bytes_reference_only": 110651386
     }
   }
 }
