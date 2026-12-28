@@ -141,6 +141,9 @@ fun ReplaySceneContent(
     onOpenDashboard: () -> Unit,
     onExport: () -> Unit,
     modifier: Modifier = Modifier,
+    holder: String = "",
+    memberSince: String? = null,
+    globalRank: Int? = null,
 ) {
     val fontScale = LocalDensity.current.fontScale
     val scrollState = rememberScrollState()
@@ -184,6 +187,9 @@ fun ReplaySceneContent(
                 onSavePlaylist = onSavePlaylist,
                 onOpenDashboard = onOpenDashboard,
                 onExport = onExport,
+                holder = holder,
+                memberSince = memberSince,
+                globalRank = globalRank,
             )
         }
     }

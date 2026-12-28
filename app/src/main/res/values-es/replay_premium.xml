@@ -5,4 +5,6 @@
     <string name="premium_replay_page">%1$d / %2$d</string>
     <string name="premium_replay_single">Solo esta escena</string>
     <string name="premium_replay_full">Historia completa</string>
+    <string name="replay_rank_badge_kicker">Estás en el</string>
+    <string name="replay_rank_badge_caption">de oyentes por tiempo escuchado</string>
 </resources>

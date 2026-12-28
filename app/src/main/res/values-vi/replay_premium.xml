@@ -5,4 +5,6 @@
     <string name="premium_replay_page">%1$d / %2$d</string>
     <string name="premium_replay_single">Chỉ cảnh này</string>
     <string name="premium_replay_full">Toàn bộ câu chuyện</string>
+    <string name="replay_rank_badge_kicker">Bạn thuộc</string>
+    <string name="replay_rank_badge_caption">người nghe theo thời gian nghe</string>
 </resources>

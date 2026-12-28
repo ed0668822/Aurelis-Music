@@ -5,4 +5,6 @@
     <string name="premium_replay_page">%1$d / %2$d</string>
     <string name="premium_replay_single">הסצנה הזו בלבד</string>
     <string name="premium_replay_full">הסיפור המלא</string>
+    <string name="replay_rank_badge_kicker">המקום שלך</string>
+    <string name="replay_rank_badge_caption">מבין המאזינים לפי זמן האזנה</string>
 </resources>

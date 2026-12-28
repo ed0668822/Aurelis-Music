@@ -5,4 +5,6 @@
     <string name="premium_replay_page">%1$d / %2$d</string>
     <string name="premium_replay_single">僅限此場景</string>
     <string name="premium_replay_full">完整故事</string>
+    <string name="replay_rank_badge_kicker">你位居</string>
+    <string name="replay_rank_badge_caption">按收聽時間排名的聽眾</string>
 </resources>
