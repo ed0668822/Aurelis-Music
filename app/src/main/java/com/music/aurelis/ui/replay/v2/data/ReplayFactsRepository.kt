@@ -813,6 +813,7 @@ class DefaultReplayFactsRepository(
             var hasLegacyTrackInBucket = false
             var bucketHasTrackWithMs = false
             var bucketHasDayTrack = false
+            val missingDayTotals = mutableMapOf<LocalDate, Long>()
             var bucketTracksRecordedMs = 0L
             var bucketTracksPlays = 0
             for (entry in bucket.tracks) {
@@ -845,6 +846,10 @@ class DefaultReplayFactsRepository(
                     if (!date.isAfter(end)) {
                         trackDatesInRange.getOrPut(entry.id) { mutableListOf() }.add(date)
                         inRangeMsForTrack = safeAddLong(inRangeMsForTrack, stats.ms)
+                        // A partially populated month can have per-track evidence for missing dates.
+                        if (YearMonth.from(date) == ym && date.dayOfMonth !in bucket.days) {
+                            missingDayTotals[date] = safeAddLong(missingDayTotals[date] ?: 0L, stats.ms)
+                        }
                     }
                 }
                 if (inRangeMsForTrack > 0L && entry.title.isNotBlank()) {
@@ -899,6 +904,10 @@ class DefaultReplayFactsRepository(
             }
 
             var bucketDaysRecordedMs = 0L
+            for ((date, ms) in missingDayTotals) {
+                recordedDailyMs[date] = safeAddLong(recordedDailyMs[date] ?: 0L, ms)
+                bucketDaysRecordedMs = safeAddLong(bucketDaysRecordedMs, ms)
+            }
             for ((day, ms) in bucket.days) {
                 if (ms < 0L || day !in 1..ym.lengthOfMonth()) continue
                 val date = ym.atDay(day)
@@ -1184,23 +1193,7 @@ class DefaultReplayFactsRepository(
             }
             if (coverage == Coverage.UNAVAILABLE) return Metric.unavailable()
 
-            // Prefer recordedDailyMs (includes non-qualified listens), falling back to track-day sums.
-            val merged = sortedMapOf<LocalDate, Long>()
-            recordedDailyMs.forEach { (date, ms) ->
-                if (ms > 0L) merged[date] = ms
-            }
-            if (merged.isEmpty()) {
-                val pair = range.start to range.endInclusive
-                tracks.values.forEach { entry ->
-                    entry.days.forEach { (dateStr, stats) ->
-                        if (stats.ms <= 0L) return@forEach
-                        val date = parseDate(dateStr) ?: return@forEach
-                        if ((pair.first == null || !date.isBefore(pair.first)) && !date.isAfter(pair.second)) {
-                            merged[date] = safeAddLong(merged[date] ?: 0L, stats.ms)
-                        }
-                    }
-                }
-            }
+            val merged = recordedDailyMs.toSortedMap()
             return Metric(value = merged.toMap(), coverage = coverage)
         }
 

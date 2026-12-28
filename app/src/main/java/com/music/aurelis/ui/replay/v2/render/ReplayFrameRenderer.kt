@@ -89,6 +89,10 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
         return bitmap
     }
 
+    internal fun drawTimeFrame(plan: ReplayRenderPlan, scene: ReplayRenderScene, canvas: Canvas) {
+        renderScene(plan, scene, canvas, canvas.width, canvas.height, emptyMap())
+    }
+
     private fun renderScene(
         plan: ReplayRenderPlan,
         scene: ReplayRenderScene,

@@ -22,6 +22,8 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.CanvasOverlay
+import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
@@ -333,7 +335,8 @@ class ReplayExportWorker(
                 soundtrackWav = soundtrackWav,
                 ambientAssetPath = ambientPath,
                 totalDurationMs = plan.totalDurationMs,
-                reduceMotion = plan.reduceMotion,
+                plan = plan,
+                renderer = renderer,
                 outputFile = tmpOut,
                 onProgress = ::reportTransformerProgress,
             )
@@ -351,7 +354,8 @@ class ReplayExportWorker(
                     soundtrackWav = soundtrackWav,
                     ambientAssetPath = ambientPath,
                     totalDurationMs = plan.totalDurationMs,
-                    reduceMotion = plan.reduceMotion,
+                    plan = plan,
+                    renderer = renderer,
                     outputFile = tmpOut,
                     onProgress = ::reportTransformerProgress,
                 )
@@ -368,7 +372,8 @@ class ReplayExportWorker(
                     soundtrackWav = null,
                     ambientAssetPath = null,
                     totalDurationMs = plan.totalDurationMs,
-                    reduceMotion = plan.reduceMotion,
+                    plan = plan,
+                    renderer = renderer,
                     outputFile = tmpOut,
                     onProgress = ::reportTransformerProgress,
                 )
@@ -420,7 +425,8 @@ class ReplayExportWorker(
         soundtrackWav: File?,
         ambientAssetPath: String?,
         totalDurationMs: Long,
-        reduceMotion: Boolean,
+        plan: ReplayRenderPlan,
+        renderer: AndroidReplayFrameRenderer,
         outputFile: File,
         onProgress: (Int) -> Unit,
     ): Boolean {
@@ -429,7 +435,20 @@ class ReplayExportWorker(
             val kind = ReplaySceneKind.fromStableId(scene.kindName) ?: ReplaySceneKind.INTRO
             val effectsList: List<Effect> = buildList {
                 add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
-                if (!reduceMotion) {
+                if (!plan.reduceMotion) {
+                    if (kind == ReplaySceneKind.TIME && !plan.hideTotals) {
+                        val counter = ReplayTimeCounter.parse(scene.headline)
+                        if (counter != null) {
+                            val overlay = object : CanvasOverlay(true) {
+
+                                override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
+                                    val headline = counter.at(presentationTimeUs)
+                                    renderer.drawTimeFrame(plan, scene.copy(headline = headline), canvas)
+                                }
+                            }
+                            add(OverlayEffect(listOf(overlay)))
+                        }
+                    }
                     add(
                         MatrixTransformation { presentationTimeUs ->
                             val scale = replayZoom(kind, presentationTimeUs / 1_000f, durationMs)

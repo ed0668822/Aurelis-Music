@@ -181,19 +181,20 @@ fun ReplayStoryScreen(
         }
     }
 
-    // Hold-to-pause keeps the single clock, animations, haptics, and audio paused together.
+    // Hold freezes visual time and upcoming cues, leaving the current track playing.
     LaunchedEffect(isHolding, state.paused) {
         latestOnHoldingChange(isHolding)
         if (isHolding) {
             sceneClock.pause()
-        } else if (!state.paused) {
-            sceneClock.resume()
         }
     }
 
     LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, state.paused, isHolding, state.loading, state.empty, perf.targetFps) {
         elapsedUsState.longValue = sceneClock.elapsedUs
         if (activeScene == null || state.loading || state.empty || state.paused || isHolding) return@LaunchedEffect
+        // Reconcile the clock after a reload even if paused/holding did not change.
+        // The old effect could resume before reset(), leaving a live frame loop on a paused clock.
+        sceneClock.resume()
         val minFrameStepNs = if (perf.targetFps <= 30) 32_000_000L else 0L
         var lastDispatchNs = 0L
         var lastBeatMs = if (sceneClock.elapsedUs <= 0L) -1f else sceneClock.elapsedUs / 1_000f

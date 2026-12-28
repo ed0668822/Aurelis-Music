@@ -195,6 +195,23 @@ class ReplayDataEngineTest {
         )
     }
 
+    @Test
+    fun missingDaysUseOnlyTheirOwnTrackEvidenceWithoutDoubleCounting() = runBlocking {
+        val month = YearMonth.of(2026, 12)
+        val a = bucketWithDay(month, 2, "a", "A", 60_000L, 1)
+        val b = bucketWithDay(month, 3, "b", "B", 120_000L, 1)
+        val c = bucketWithDay(month, 3, "c", "C", 30_000L, 1)
+        val partial = a.copy(tracks = a.tracks + b.tracks + c.tracks)
+        val engine = DefaultReplayDataEngine(
+            DefaultReplayFactsRepository(
+                SpyBucketSource(mapOf(month to partial)), FakeArtistMetadata(), NoOpLocalTrackResolver,
+            ),
+        )
+        val snapshot = engine.load(ReplayQuery(ReplayPeriod.THIS_MONTH, month.atDay(10), utc))
+        assertEquals(mapOf(month.atDay(2) to 60_000L, month.atDay(3) to 150_000L), snapshot.days.value)
+        assertEquals(210_000L, snapshot.totalMs.value)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun metricRejectsNonNullValueWhenUnavailable() {
         Metric(value = 1L, coverage = Coverage.UNAVAILABLE)
