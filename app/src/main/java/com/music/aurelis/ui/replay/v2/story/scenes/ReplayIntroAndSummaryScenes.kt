@@ -45,7 +45,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import com.music.aurelis.ui.components.lightweightLiquidGlass
+import com.music.aurelis.ui.replay.formatMinutes
+import com.music.aurelis.ui.replay.replayCount
+import com.music.aurelis.ui.replay.v2.data.ReplayRow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.aurelis.R
@@ -167,86 +170,57 @@ internal fun FinalScene(
 ) {
     val context = LocalContext.current
     val clock = LocalSlideClock.current
-    val leadArtist = snapshot.artists.firstOrNull()
-    val leadArt = leadArtist?.artworkUrl ?: snapshot.tracks.firstOrNull()?.artworkUrl ?: snapshot.hero?.artworkUrl
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        Modifier.fillMaxWidth()
+            .lightweightLiquidGlass(RoundedCornerShape(24.dp), palette.surface.copy(alpha = 0.78f))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (!leadArt.isNullOrBlank()) {
-            ReplayCoverArt(
-                url = leadArt,
-                contentDescription = leadArtist?.title ?: snapshot.hero?.title,
-                size = 84.dp,
-                shape = if (leadArtist != null) CircleShape else RoundedCornerShape(16.dp),
-                palette = palette,
-                modifier = Modifier.slam(clock, start = 120L, from = 1.7f),
-            )
-            Spacer(Modifier.width(16.dp))
+        Row(Modifier.fillMaxWidth().enter(clock, start = 120L)) {
+            Text("Replay · " + ReplayFormatters.formatPeriodLabel(context, snapshot.period),
+                Modifier.weight(1f).semantics { heading() }, color = palette.primaryInk,
+                fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Aurelis", color = palette.primaryInk, fontWeight = FontWeight.Bold)
         }
-        Column(horizontalAlignment = if (!leadArt.isNullOrBlank()) Alignment.Start else Alignment.CenterHorizontally) {
-            KickerLabel(ReplayFormatters.formatPeriodLabel(context, snapshot.period), palette)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.replay_v2_scene_final_title),
-                color = palette.primaryInk,
-                fontFamily = ReplayTypographyTokens.DisplayFamily,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = ReplayTypographyTokens.titleSize(compact = true),
-                modifier = Modifier
-                    .enter(clock, start = 280L)
-                    .semantics { heading() },
-            )
-            Text(
-                text = ReplayFormatters.formatDuration(context, snapshot.totalMs.value ?: 0L),
-                color = palette.accent,
-                fontFamily = ReplayTypographyTokens.DisplayFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                modifier = Modifier.enter(clock, start = 400L),
-            )
+        snapshot.totalMs.value?.let { ms ->
+            Text(formatMinutes(ms), Modifier.slam(clock, start = 280L, from = 1.15f),
+                color = palette.primaryInk, fontFamily = ReplayTypographyTokens.DisplayFamily,
+                fontSize = 48.sp, lineHeight = 52.sp, fontWeight = FontWeight.Black)
+            KickerLabel(stringResource(R.string.minutes_listened), palette)
         }
-    }
-
-    if (snapshot.personalitySignals.size >= 3) {
-        Text(ReplayFormatters.formatArchetype(context, insight.archetypeKey),
-            color = palette.accent, fontSize = 22.sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.enter(clock, start = 510L))
-    }
-    val topArtists = snapshot.artists.take(5).map { it.title }
-    val topTracks = snapshot.tracks.take(5).map { it.title }
-    if (topArtists.isNotEmpty() || topTracks.isNotEmpty()) {
-        Spacer(Modifier.height(20.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(palette.surface.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (topArtists.isNotEmpty()) {
-                SummaryRankColumn(
-                    title = stringResource(R.string.replay_v2_section_top_artists),
-                    names = topArtists,
-                    covers = snapshot.artists.take(5).map { it.artworkUrl },
-                    start = 520L,
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                )
+        Text(listOfNotNull(
+            snapshot.plays.value?.let { context.replayCount(it.toInt(), R.plurals.replay_play_count) },
+            context.replayCount(snapshot.distinctSongs, R.plurals.replay_song_count),
+            context.replayCount(snapshot.distinctArtists, R.plurals.replay_artist_count),
+        ).joinToString(" · "), Modifier.enter(clock, start = 400L),
+            color = palette.secondaryInk, fontSize = 13.sp, lineHeight = 16.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (snapshot.tracks.isNotEmpty()) {
+                SummaryRankColumn(stringResource(R.string.top_songs), snapshot.tracks.take(5),
+                    false, 520L, palette, Modifier.weight(1f))
             }
-            if (topTracks.isNotEmpty()) {
-                SummaryRankColumn(
-                    title = stringResource(R.string.replay_v2_section_top_tracks),
-                    names = topTracks,
-                    covers = snapshot.tracks.take(5).map { it.artworkUrl },
-                    start = 680L,
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                )
+            if (snapshot.artists.isNotEmpty()) {
+                SummaryRankColumn(stringResource(R.string.top_artists), snapshot.artists.take(5),
+                    true, 680L, palette, Modifier.weight(1f))
             }
         }
+        if (snapshot.albums.isNotEmpty()) {
+            KickerLabel(stringResource(R.string.top_albums), palette)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                snapshot.albums.take(3).forEachIndexed { index, album ->
+                    Column(Modifier.weight(1f).enter(clock, start = 900L + 90L * index)) {
+                        ReplayCoverArt(album.artworkUrl, null, 74.dp, RoundedCornerShape(9.dp), palette)
+                        Text(album.title, color = palette.primaryInk, fontSize = 13.sp,
+                            lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+                        album.subtitle?.let {
+                            Text(it, color = palette.secondaryInk, fontSize = 12.sp, lineHeight = 15.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Text(stringResource(R.string.counted_on_device_with_aurelis),
+            color = palette.secondaryInk, fontSize = 11.sp, lineHeight = 14.sp)
     }
 
     Spacer(Modifier.height(22.dp))
@@ -306,53 +280,34 @@ internal fun FinalScene(
 @Composable
 private fun SummaryRankColumn(
     title: String,
-    names: List<String>,
-    covers: List<String?>,
+    rows: List<ReplayRow>,
+    artist: Boolean,
     start: Long,
     palette: ReplayPalette,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
 ) {
     val clock = LocalSlideClock.current
-    Column(modifier = modifier) {
-        Text(
-            text = title,
-            color = palette.secondaryInk,
-            fontFamily = ReplayTypographyTokens.BodyFamily,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.enter(clock, start = start, fromY = 12.dp),
-        )
-        Spacer(Modifier.height(6.dp))
-        names.forEachIndexed { index, name ->
+    Column(modifier) {
+        Text(title, Modifier.enter(clock, start = start), color = palette.secondaryInk,
+            fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        rows.forEachIndexed { index, row ->
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .padding(vertical = 2.dp)
+                Modifier.padding(vertical = 4.dp)
                     .enter(clock, start = start + 80L + index * 90L, fromY = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = "${index + 1}",
-                    color = palette.accent,
-                    fontFamily = ReplayTypographyTokens.DisplayFamily,
-                    fontWeight = FontWeight.W900,
-                    fontSize = 14.sp,
-                    modifier = Modifier.width(18.dp),
-                )
-                covers.getOrNull(index)?.let { url ->
-                    ReplayCoverArt(url, null, 22.dp, RoundedCornerShape(5.dp), palette)
-                    Spacer(Modifier.width(5.dp))
+                Text((index + 1).toString(), color = palette.accent,
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                ReplayCoverArt(row.artworkUrl, null, 34.dp,
+                    if (artist) CircleShape else RoundedCornerShape(6.dp), palette)
+                Column(Modifier.weight(1f)) {
+                    Text(row.title, color = palette.primaryInk, fontSize = 15.sp,
+                        lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(listOfNotNull(row.subtitle?.takeIf { !artist && it.isNotBlank() },
+                        formatMinutes(row.ms) + " min").joinToString(" · "),
+                        color = palette.secondaryInk, fontSize = 12.sp, lineHeight = 15.sp)
                 }
-                Text(
-                    text = name,
-                    color = palette.primaryInk,
-                    fontFamily = ReplayTypographyTokens.BodyFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         }
     }

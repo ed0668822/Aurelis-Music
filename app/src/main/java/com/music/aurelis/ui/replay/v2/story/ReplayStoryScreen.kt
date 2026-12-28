@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.derivedStateOf
 import com.music.aurelis.ui.replay.v2.design.rememberReplayPalette
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -118,7 +117,6 @@ import com.music.aurelis.ui.replay.v2.motion.toReplayHapticPriority
 import com.music.aurelis.ui.replay.v2.navigation.ReplayError
 import com.music.aurelis.ui.replay.v2.navigation.ReplayIntent
 import com.music.aurelis.ui.replay.v2.navigation.ReplayUiState
-import com.music.aurelis.ui.replay.v2.story.scenes.REPLAY_RANKED_LIST_US
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplayFormatters
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplayOrbitBackdrop
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplaySceneContent
@@ -167,6 +165,9 @@ fun ReplayStoryScreen(
 
     val activeScene = state.activeScene
     val activeDurationUs = (activeScene?.durationMs ?: 0L) * 1_000L
+    val globalRank = remember(state.snapshot?.signature) {
+        replayGlobalRank(scope = null, result = null)
+    }
     val beats = remember(activeScene?.id, state.sceneTransitionNonce) { HapticBeats() }
 
     var lastSceneIndex by remember { mutableIntStateOf(state.activeSceneIndex.coerceAtLeast(0)) }
@@ -397,9 +398,6 @@ fun ReplayStoryScreen(
                                 }
                             }
                     }
-                    val rankedListShown by remember(activeScene.id) {
-                        derivedStateOf { elapsedUsState.longValue >= REPLAY_RANKED_LIST_US }
-                    }
                     Row(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -409,8 +407,8 @@ fun ReplayStoryScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        ReplayTopBadge(
-                            rank = replaySceneTopRank(activeScene.kind, state.snapshot, rankedListShown),
+                        if (globalRank != null) ReplayTopBadge(
+                            rank = globalRank,
                             palette = palette,
                             reducedMotion = perf.reducedMotion,
                         )
