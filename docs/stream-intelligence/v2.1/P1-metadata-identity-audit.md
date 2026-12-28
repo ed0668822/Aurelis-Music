@@ -14,36 +14,38 @@ Estado: **Implementado detrás de flag apagado por defecto (`p1StrictMetadataIde
 | `shared/.../TrackVerifier.kt` | Verifica `sharesArtist(...)` y `NO_VOCAL_MARKERS` en una sola dirección. | No veta vocal cuando se pidió instrumental, ni `live`, `remaster`, `clean/explicit`, ISRC ni ID de catálogo. |
 | `app/.../SourceResolver.kt` | `matchAndStream(...)` solo aplica `hasConflictingAlbums` a `SourceKind.JIOSAAVN` (retirado) y omite `TrackVerifier` en YouTube. | No existe una auditoría unificada de ID de catálogo, ISRC y empates sin solución para los demás proveedores. |
 
-## 2. Solución reversible añadida en P1
+## 2. Integración real y reversible en `SourceResolver` (flag apagado por defecto)
 
+- `shared/src/commonMain/kotlin/com/music/aurelis/data/model/Models.kt`: campo opcional `isrc: String? = null` (retrocompatible, sin tocar BD local ni Replay).
+- `shared/src/jvmSharedMain/kotlin/com/music/aurelis/data/sources/TrackMatcher.kt`: propaga `song.isrc` en `targetOf(song)`.
+- `app/src/main/java/com/music/aurelis/data/sources/MusicSource.kt`: campo opcional `returnedCatalogId: String? = null` en `SourceStream`.
 - `shared/src/jvmSharedMain/kotlin/com/music/aurelis/data/sources/MetadataIdentityAudit.kt`:
-  - `CatalogIdCheck.matches(requestedId, returnedId)`: contrasta el ID solicitado con el devuelto dentro de cada catálogo.
-  - `MetadataIdentityAuditor.evaluate(...)`: contrasta ID de catálogo, título base (con soporte Hepburn/traducción), artistas (sin override por duración sola), vocal vs instrumental en ambas direcciones, karaoke mal rotulado (en título, álbum o artista), directo (`live`/`en vivo`/`concert`/`unplugged`), remasterización, versión censurada/limpia vs explícita (bandera + texto), marcadores de versión, ISRC (si ambos lados lo aportan) y duración estricta.
-  - `MetadataIdentityAuditor.selectStrict(...)`: puntúa todos los candidatos válidos y **veta empates sin solución** (`IdentityVerdict.AmbiguousTie` / `IdentityRejectionCode.AMBIGUOUS_ALBUM`).
-- `app/src/main/java/com/music/aurelis/data/sources/SourceResolver.kt`:
-  - Helper interno `auditStrictCandidate(...)` conectado a `V21FeatureFlags.isP1StrictMetadataIdentityEnabled()`.
-  - Con el flag en `false` (por defecto), **el flujo actual en producción no cambia en absoluto**.
+  - `CatalogIdCheck.matches(requestedId, returnedId)`: contrasta ID solicitado vs devuelto.
+  - `IdentityRejectionCode.INSUFFICIENT_METADATA`: veta artista ausente, duración ausente, `target` sin metadatos mínimos o confirmación de ID ausente cuando se exige.
+  - Marcadores ampliados vocal/instrumental/karaoke/stems/acapella y CJK (`カラオケ`, `インスト`, `カバー`, `歌ってみた`, `翻唱`, `커버`, `ライブ`, `现场`, `라이브`).
+  - `selectStrict(...)`: puntúa y veta empates sin solución (`AmbiguousTie` / `AMBIGUOUS_ALBUM`).
+- `app/src/main/java/com/music/aurelis/data/sources/SourceResolver.kt` (siempre detrás de `V21FeatureFlags.isP1StrictMetadataIdentityEnabled()`, **`false` por defecto**):
+  - `matchAndStream(...)`: ejecuta `MetadataIdentityAuditor.selectStrict(...)` **antes de abrir `stream()`**; veta insuficientes, contradicciones y empates (devolviendo `null` de inmediato ante `AmbiguousTie`/`AMBIGUOUS_ALBUM` para conservar la grabación original).
+  - `streamBest(...)`: veta discrepancias de `SourceStream.returnedCatalogId` frente a `trackId` y derivas de `opened.durationSec`.
+  - `resolve(...)` (camino pinned): veta discrepancia de `returnedCatalogId`.
+  - `resolveSongFromActiveSources(...)`: usa `MetadataIdentityAuditor.selectStrict(...)`.
+  - Helper `auditStrictCandidate(...)` para auditoría directa.
+  - Con el flag en `false` (default), **no cambia ninguna conducta en producción**.
 
 ## 3. Cobertura de pruebas
 
 - `shared/src/jvmTest/kotlin/com/music/aurelis/data/sources/MetadataIdentityAuditTest.kt`:
-  - Positivo vocal legítimo.
-  - Instrumental solicitada (acepta instrumental, rechaza vocal).
-  - Karaoke mal rotulado (en álbum, artista o título).
-  - Directo (`live` / `en vivo`) vs estudio.
-  - Remasterización vs edición estándar.
-  - Versión censurada/limpia vs explícita (bandera y marcadores textuales).
-  - Contradicción de ISRC y refuerzo cuando coincide.
-  - Discrepancia de ID solicitado vs devuelto dentro del mismo catálogo.
-  - Empates sin solución vetados (`AmbiguousTie` y `AMBIGUOUS_ALBUM`).
-  - Matriz agregada exigiendo **0 sustituciones equivocadas** y midiendo rechazos de coincidencias legítimas (0 en la matriz sintética).
+  - Positivo vocal, instrumental solicitada (bidireccional), karaoke mal rotulado (incluidos CJK/acapella/stems), directo, remaster, censurada/explícita, ISRC, ID de catálogo, metadatos insuficientes y veto de empates (`0` sustituciones equivocadas).
 - `app/src/test/java/com/music/aurelis/P1MetadataIdentityIntegrationTest.kt`:
-  - Verifica que `SourceResolver.auditStrictCandidate(...)` permanece inactivo cuando el flag P1 está apagado (`false`) y aplica el veto estricto cuando se activa en pruebas.
+  - Pruebas de integración reales sobre `SourceResolver.bestAcross(...)` que fallan si se ignora el veto: flag apagado intacto, metadatos insuficientes (artista/duración ausentes), artista/edición/ISRC/ID de catálogo contradictorios, karaoke/instrumental bidireccional, empate ambiguo, cancelación de corrutinas (`CancellationException`), aislamiento de errores (`IOException`) y determinismo en 16 llamadas concurrentes (`Dispatchers.Default`).
+- Validación de compilación/pruebas de contrato en `arm64-v8a` y `armeabi-v7a`.
 
 ## 4. Reversión
 
-Mantener `p1StrictMetadataIdentity = false` (valor por defecto) o revertir este PR. No requiere migraciones ni cambios en datos locales.
+Mantener `p1StrictMetadataIdentity = false` (valor por defecto) o revertir el PR. No requiere migraciones ni cambios en BD local, Replay, ranking o UI.
 
 ## 5. Pendiente
 
-- Ejecutar la validación sobre la muestra real de 30 pistas de referencia (cuando el propietario complete la tabla de P0) y revisar el informe antes de considerar activar el flag.
+- Auditoría independiente de Codex.
+- Validar sobre la muestra real de 30 pistas de referencia de P0 antes de considerar activar el flag.
+- Android CI permanece sin ejecutar hasta autorización expresa.

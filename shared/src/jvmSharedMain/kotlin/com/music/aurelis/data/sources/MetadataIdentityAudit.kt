@@ -34,6 +34,7 @@ sealed interface IdentityVerdict {
 
 enum class IdentityRejectionCode {
     CATALOG_ID_MISMATCH,
+    INSUFFICIENT_METADATA,
     BLANK_TITLE,
     TITLE_MISMATCH,
     ARTIST_MISMATCH,
@@ -93,11 +94,12 @@ object CatalogIdCheck {
  * Addresses gaps found in the audit of [TrackMatcher], [TrackVerifier], and
  * `SourceResolver`:
  * 1. Verifies requested vs returned catalog ID inside the same catalogue.
- * 2. Vetoes contradictory ISRC identifiers when both sides provide one.
- * 3. Vetoes explicit/clean/censored contradictions from both boolean flags and text markers.
- * 4. Checks live, remaster, karaoke, and vocal/instrumental markers bidirectionally.
- * 5. Never allows unrelated artists to override via duration alone.
- * 6. Vetoes unresolved top-score ties as [IdentityVerdict.AmbiguousTie].
+ * 2. Vetoes insufficient metadata (missing artist, missing duration, or under-specified target).
+ * 3. Vetoes contradictory ISRC identifiers when both sides provide one.
+ * 4. Vetoes explicit/clean/censored contradictions from both boolean flags and text markers.
+ * 5. Checks live, remaster, karaoke, stems, acapella, CJK, and vocal/instrumental markers bidirectionally.
+ * 6. Never allows unrelated artists to override via duration alone.
+ * 7. Vetoes unresolved top-score ties as [IdentityVerdict.AmbiguousTie].
  */
 object MetadataIdentityAuditor {
     const val DEFAULT_MAX_DRIFT_SEC = 5
@@ -119,13 +121,16 @@ object MetadataIdentityAuditor {
 
     private val NO_VOCAL_MARKERS = listOf(
         "karaoke", "instrumental", "instrumentals", "instrumentale",
-        "backing track", "minus one", "off vocal", "no vocals", "without vocals",
-        "sin voz", "solo musica", "pista musical", "version karaoke", "inst",
+        "backing track", "backing", "minus one", "off vocal", "no vocals", "without vocals",
+        "vocals only", "acapella", "acappella", "stem", "stems",
+        "sin voz", "solo musica", "pista musical", "pista karaoke", "solo instrumental", "version karaoke", "inst",
         "originally performed by", "made famous by", "in the style of", "tribute to",
+        "カラオケ", "インスト", "カバー", "歌ってみた", "翻唱", "커버",
     )
 
     private val LIVE_MARKERS = listOf(
         "live", "en vivo", "concert", "concierto", "unplugged", "ao vivo", "directo",
+        "ライブ", "现场", "라이브",
     )
 
     private val REMASTER_MARKERS = listOf(
@@ -147,12 +152,22 @@ object MetadataIdentityAuditor {
         requestedCatalogId: String? = null,
         returnedCatalogId: String? = null,
         maxDriftSec: Int = DEFAULT_MAX_DRIFT_SEC,
+        requireCatalogIdConfirmation: Boolean = false,
     ): IdentityVerdict {
         val catalogIdMatch = CatalogIdCheck.matches(requestedCatalogId, returnedCatalogId)
         if (catalogIdMatch == false) {
             return IdentityVerdict.Rejected(
                 code = IdentityRejectionCode.CATALOG_ID_MISMATCH,
                 reason = "returned catalog id does not match requested id",
+            )
+        }
+        if (requireCatalogIdConfirmation &&
+            CatalogIdCheck.normalize(requestedCatalogId) != null &&
+            CatalogIdCheck.normalize(returnedCatalogId) == null
+        ) {
+            return IdentityVerdict.Rejected(
+                code = IdentityRejectionCode.INSUFFICIENT_METADATA,
+                reason = "requested catalog id was not confirmed by provider response",
             )
         }
 
@@ -177,6 +192,18 @@ object MetadataIdentityAuditor {
 
         val wantedArtistNames = TrackMatcher.artistNames(target.artist)
         val gotArtistNames = TrackMatcher.artistNames(candidate.artist)
+        if (wantedArtistNames.isEmpty() && target.durationSec == null && target.isrc.isNullOrBlank()) {
+            return IdentityVerdict.Rejected(
+                code = IdentityRejectionCode.INSUFFICIENT_METADATA,
+                reason = "target lacks artist, duration, and ISRC metadata",
+            )
+        }
+        if (wantedArtistNames.isNotEmpty() && gotArtistNames.isEmpty()) {
+            return IdentityVerdict.Rejected(
+                code = IdentityRejectionCode.INSUFFICIENT_METADATA,
+                reason = "candidate is missing artist metadata",
+            )
+        }
         val artistBonus = if (wantedArtistNames.isNotEmpty() && gotArtistNames.isNotEmpty()) {
             if (!TrackMatcher.sharesArtist(target.artist, candidate.artist)) {
                 return IdentityVerdict.Rejected(
@@ -244,7 +271,7 @@ object MetadataIdentityAuditor {
         }
 
         val normalizedWantedIsrc = normalizeIsrc(target.isrc)
-        val normalizedGotIsrc = normalizeIsrc(candidateIsrc)
+        val normalizedGotIsrc = normalizeIsrc(candidateIsrc ?: candidate.isrc)
         val isrcMatch = if (normalizedWantedIsrc != null && normalizedGotIsrc != null) {
             if (normalizedWantedIsrc != normalizedGotIsrc) {
                 return IdentityVerdict.Rejected(
@@ -259,18 +286,18 @@ object MetadataIdentityAuditor {
 
         val durationBonus = if (target.durationSec != null) {
             val gotSec = TrackMatcher.secondsOf(candidate.durationText)
-            if (gotSec != null) {
-                val drift = abs(target.durationSec - gotSec)
-                if (drift > maxDriftSec) {
-                    return IdentityVerdict.Rejected(
-                        code = IdentityRejectionCode.DURATION_MISMATCH,
-                        reason = "duration drift ${drift}s exceeds ${maxDriftSec}s limit",
-                    )
-                }
-                if (drift <= 1) SCORE_DURATION_EXACT else SCORE_DURATION_CLOSE
-            } else {
-                0
+                ?: return IdentityVerdict.Rejected(
+                    code = IdentityRejectionCode.INSUFFICIENT_METADATA,
+                    reason = "candidate is missing duration metadata",
+                )
+            val drift = abs(target.durationSec - gotSec)
+            if (drift > maxDriftSec) {
+                return IdentityVerdict.Rejected(
+                    code = IdentityRejectionCode.DURATION_MISMATCH,
+                    reason = "duration drift ${drift}s exceeds ${maxDriftSec}s limit",
+                )
             }
+            if (drift <= 1) SCORE_DURATION_EXACT else SCORE_DURATION_CLOSE
         } else {
             0
         }
@@ -304,11 +331,12 @@ object MetadataIdentityAuditor {
         candidates: List<StrictCandidateInput>,
         target: TrackMatcher.Target,
         maxDriftSec: Int = DEFAULT_MAX_DRIFT_SEC,
+        requireCatalogIdConfirmation: Boolean = false,
     ): StrictSelectionResult {
         if (candidates.isEmpty()) {
             return StrictSelectionResult(
                 selected = null,
-                verdict = IdentityVerdict.Rejected(IdentityRejectionCode.TITLE_MISMATCH, "no candidates"),
+                verdict = IdentityVerdict.Rejected(IdentityRejectionCode.INSUFFICIENT_METADATA, "no candidates"),
             )
         }
 
@@ -319,10 +347,11 @@ object MetadataIdentityAuditor {
                 val verdict = evaluate(
                     target = target,
                     candidate = input.candidate,
-                    candidateIsrc = input.candidateIsrc,
+                    candidateIsrc = input.candidateIsrc ?: input.candidate.isrc,
                     requestedCatalogId = input.requestedCatalogId,
                     returnedCatalogId = input.returnedCatalogId,
                     maxDriftSec = maxDriftSec,
+                    requireCatalogIdConfirmation = requireCatalogIdConfirmation,
                 )
             ) {
                 is IdentityVerdict.Accepted -> accepted += input to verdict

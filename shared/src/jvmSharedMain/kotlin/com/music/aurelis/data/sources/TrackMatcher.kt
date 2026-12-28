@@ -65,6 +65,7 @@ object TrackMatcher {
         song.albumName,
         song.isExplicit,
         song.isVideo,
+        song.isrc,
     )
 
     // ── Asking ──────────────────────────────────────────────────────────────
