@@ -2739,4 +2739,8 @@
     <string name="destination_hint_performance">ทรัพยากรและภาพเคลื่อนไหว</string>
     <string name="destination_hint_your_data">ประวัติ การสำรองและกู้คืนข้อมูล</string>
     <string name="destination_hint_miscellaneous">ตัวเลือกอื่นของแอป</string>
+    <string name="jiosaavn_catalog_header">แคตตาล็อกค้นหาเพลง</string>
+    <string name="jiosaavn_catalog_notice">เฉพาะแคตตาล็อก อาจจับคู่เพลง ศิลปิน หรือเวอร์ชันบรรเลงผิดพลาด การเปิดใช้จะให้เฉพาะลิงก์เว็บไซต์ทางการ การเข้าถึงแคตตาล็อกที่ได้รับอนุญาตใน Aurelis ยังไม่พร้อม ไม่มีการเล่นหรือดาวน์โหลดจาก JioSaavn</string>
+    <string name="jiosaavn_catalog_open">เปิดแคตตาล็อกทางการของ JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">ไม่สามารถเปิดเว็บไซต์ JioSaavn ได้</string>
 </resources>

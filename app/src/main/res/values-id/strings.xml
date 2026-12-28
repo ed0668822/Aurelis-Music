@@ -2733,4 +2733,8 @@
     <string name="destination_hint_performance">Sumber daya dan animasi</string>
     <string name="destination_hint_your_data">Riwayat, pencadangan, dan pemulihan</string>
     <string name="destination_hint_miscellaneous">Opsi aplikasi lainnya</string>
+    <string name="jiosaavn_catalog_header">Katalog penemuan</string>
+    <string name="jiosaavn_catalog_notice">Hanya katalog. Lagu, artis, atau versi instrumental dapat tertukar. Mengaktifkan hanya menyediakan tautan situs resmi. Akses katalog dalam Aurelis yang diizinkan masih tertunda; tidak ada pemutaran atau unduhan JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">Buka katalog resmi JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">Situs JioSaavn tidak dapat dibuka.</string>
 </resources>

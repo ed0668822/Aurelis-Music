@@ -2763,4 +2763,8 @@
     <string name="destination_hint_performance">संसाधन और ऐनिमेशन</string>
     <string name="destination_hint_your_data">इतिहास, बैकअप और बहाली</string>
     <string name="destination_hint_miscellaneous">ऐप के अन्य विकल्प</string>
+    <string name="jiosaavn_catalog_header">संगीत खोज कैटलॉग</string>
+    <string name="jiosaavn_catalog_notice">केवल कैटलॉग। गाने, कलाकार या वाद्य संस्करण गलत पहचाने जा सकते हैं। सक्षम करने पर केवल आधिकारिक वेबसाइट का लिंक उपलब्ध होगा। Aurelis में अधिकृत कैटलॉग एक्सेस अभी लंबित है; JioSaavn से प्लेबैक या डाउनलोड नहीं होगा।</string>
+    <string name="jiosaavn_catalog_open">JioSaavn का आधिकारिक कैटलॉग खोलें</string>
+    <string name="jiosaavn_catalog_browser_error">JioSaavn वेबसाइट नहीं खुल सकी।</string>
 </resources>

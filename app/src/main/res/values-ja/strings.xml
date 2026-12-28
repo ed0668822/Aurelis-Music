@@ -2734,4 +2734,8 @@
     <string name="destination_hint_performance">リソースとアニメーション</string>
     <string name="destination_hint_your_data">履歴、バックアップ、復元</string>
     <string name="destination_hint_miscellaneous">その他のアプリ設定</string>
+    <string name="jiosaavn_catalog_header">音楽発見カタログ</string>
+    <string name="jiosaavn_catalog_notice">カタログのみ。楽曲、アーティスト、インストゥルメンタル版を誤って判別する場合があります。有効にすると公式サイトへのリンクのみが利用できます。Aurelis 内の正式なカタログアクセスは未対応で、JioSaavn の再生やダウンロードはできません。</string>
+    <string name="jiosaavn_catalog_open">JioSaavn 公式カタログを開く</string>
+    <string name="jiosaavn_catalog_browser_error">JioSaavn のサイトを開けませんでした。</string>
 </resources>

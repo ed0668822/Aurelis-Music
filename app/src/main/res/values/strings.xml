@@ -745,10 +745,10 @@
     <string name="sources_order_header">Sources, tried in this order</string>
     <string name="sources_quality_capped">This connection is set below High quality, so streams are transcoded to fit that limit. Downloads are unaffected.</string>
     <string name="jiosaavn_mismatch_warning">Can play the wrong song or artist, or a track with no vocals. It has errors: enable at your own risk.</string>
-    <string name="jiosaavn_catalog_header" tools:ignore="MissingTranslation">Discovery catalogue</string>
-    <string name="jiosaavn_catalog_notice" tools:ignore="MissingTranslation">Catalogue only. Song or artist matches may be wrong or refer to an instrumental version. This enables the official website link only. Authorized in-app catalogue access is pending; no JioSaavn playback or downloads in Aurelis.</string>
-    <string name="jiosaavn_catalog_open" tools:ignore="MissingTranslation">Open official JioSaavn catalogue</string>
-    <string name="jiosaavn_catalog_browser_error" tools:ignore="MissingTranslation">Could not open the JioSaavn website.</string>
+    <string name="jiosaavn_catalog_header">Discovery catalogue</string>
+    <string name="jiosaavn_catalog_notice">Catalogue only. Song or artist matches may be wrong or refer to an instrumental version. This enables the official website link only. Authorized in-app catalogue access is pending; no JioSaavn playback or downloads in Aurelis.</string>
+    <string name="jiosaavn_catalog_open">Open official JioSaavn catalogue</string>
+    <string name="jiosaavn_catalog_browser_error">Could not open the JioSaavn website.</string>
     <string name="enable_jiosaavn">Enable JioSaavn?</string>
     <string name="enable_anyway">Enable anyway</string>
     <string name="sources_active_count" tools:ignore="MissingTranslation">Active: %1$d</string>

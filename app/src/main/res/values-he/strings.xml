@@ -2797,4 +2797,8 @@
     <string name="destination_hint_performance">משאבים והנפשות</string>
     <string name="destination_hint_your_data">היסטוריה, גיבוי ושחזור</string>
     <string name="destination_hint_miscellaneous">אפשרויות נוספות באפליקציה</string>
+    <string name="jiosaavn_catalog_header">קטלוג לגילוי מוזיקה</string>
+    <string name="jiosaavn_catalog_notice">קטלוג בלבד. ייתכן בלבול בין שירים, אמנים או גרסאות אינסטרומנטליות. ההפעלה מאפשרת רק קישור לאתר הרשמי. הגישה המורשית לקטלוג בתוך Aurelis עדיין לא זמינה; אין השמעה או הורדות מ-JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">פתיחת הקטלוג הרשמי של JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">לא ניתן לפתוח את האתר של JioSaavn.</string>
 </resources>

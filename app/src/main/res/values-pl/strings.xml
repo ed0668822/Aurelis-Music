@@ -2829,4 +2829,8 @@
     <string name="destination_hint_performance">Zasoby i animacje</string>
     <string name="destination_hint_your_data">Historia, kopia zapasowa i przywracanie</string>
     <string name="destination_hint_miscellaneous">Dodatkowe opcje aplikacji</string>
+    <string name="jiosaavn_catalog_header">Katalog odkrywania</string>
+    <string name="jiosaavn_catalog_notice">Tylko katalog. Utwory, wykonawcy lub wersje instrumentalne mogą zostać pomylone. Włączenie udostępnia jedynie odnośnik do oficjalnej strony. Autoryzowany dostęp do katalogu w Aurelis jest w przygotowaniu; bez odtwarzania i pobierania z JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">Otwórz oficjalny katalog JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">Nie udało się otworzyć strony JioSaavn.</string>
 </resources>

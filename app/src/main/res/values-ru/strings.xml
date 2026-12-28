@@ -2809,4 +2809,8 @@
     <string name="destination_hint_performance">Ресурсы и анимация</string>
     <string name="destination_hint_your_data">История, резервные копии и восстановление</string>
     <string name="destination_hint_miscellaneous">Дополнительные параметры приложения</string>
+    <string name="jiosaavn_catalog_header">Каталог для поиска музыки</string>
+    <string name="jiosaavn_catalog_notice">Только каталог. Возможна путаница песен, исполнителей или инструментальных версий. Включение открывает только ссылку на официальный сайт. Авторизованный доступ к каталогу в Aurelis пока недоступен; без воспроизведения и загрузок JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">Открыть официальный каталог JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">Не удалось открыть сайт JioSaavn.</string>
 </resources>

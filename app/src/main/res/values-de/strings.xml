@@ -2763,4 +2763,8 @@
     <string name="destination_hint_performance">Ressourcen und Animationen</string>
     <string name="destination_hint_your_data">Verlauf, Sicherung und Wiederherstellung</string>
     <string name="destination_hint_miscellaneous">Weitere App-Optionen</string>
+    <string name="jiosaavn_catalog_header">Musik entdecken</string>
+    <string name="jiosaavn_catalog_notice">Nur Katalog. Titel, Künstler oder Instrumentalversionen können verwechselt werden. Die Aktivierung ermöglicht nur den Link zur offiziellen Website. Der autorisierte Katalogzugriff in Aurelis steht noch aus; keine Wiedergabe oder Downloads über JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">Offiziellen JioSaavn-Katalog öffnen</string>
+    <string name="jiosaavn_catalog_browser_error">Die JioSaavn-Website konnte nicht geöffnet werden.</string>
 </resources>

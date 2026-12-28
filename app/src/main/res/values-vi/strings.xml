@@ -2673,4 +2673,8 @@
     <string name="destination_hint_performance">Tài nguyên và hiệu ứng động</string>
     <string name="destination_hint_your_data">Lịch sử, sao lưu và khôi phục</string>
     <string name="destination_hint_miscellaneous">Tùy chọn khác của ứng dụng</string>
+    <string name="jiosaavn_catalog_header">Danh mục khám phá</string>
+    <string name="jiosaavn_catalog_notice">Chỉ danh mục. Có thể nhầm bài hát, nghệ sĩ hoặc bản hòa tấu. Bật tùy chọn chỉ cung cấp liên kết đến trang web chính thức. Quyền truy cập danh mục trong Aurelis vẫn đang chờ; không phát hoặc tải nhạc từ JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">Mở danh mục chính thức của JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">Không thể mở trang web JioSaavn.</string>
 </resources>

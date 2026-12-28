@@ -2733,4 +2733,8 @@
     <string name="destination_hint_performance">资源和动画</string>
     <string name="destination_hint_your_data">历史记录、备份和恢复</string>
     <string name="destination_hint_miscellaneous">其他应用选项</string>
+    <string name="jiosaavn_catalog_header">音乐发现目录</string>
+    <string name="jiosaavn_catalog_notice">仅限目录。歌曲、艺人或纯音乐版本可能被误判。启用后仅提供官方网站链接。Aurelis 内的授权目录访问尚未开放，不支持 JioSaavn 播放或下载。</string>
+    <string name="jiosaavn_catalog_open">打开 JioSaavn 官方目录</string>
+    <string name="jiosaavn_catalog_browser_error">无法打开 JioSaavn 网站。</string>
 </resources>

@@ -2720,4 +2720,8 @@
     <string name="destination_hint_performance">Kaynaklar ve animasyonlar</string>
     <string name="destination_hint_your_data">Geçmiş, yedekleme ve geri yükleme</string>
     <string name="destination_hint_miscellaneous">Diğer uygulama seçenekleri</string>
+    <string name="jiosaavn_catalog_header">Keşif kataloğu</string>
+    <string name="jiosaavn_catalog_notice">Yalnızca katalog. Şarkılar, sanatçılar veya enstrümantal sürümler karıştırılabilir. Etkinleştirme yalnızca resmî site bağlantısını açar. Aurelis içinde yetkili katalog erişimi beklemede; JioSaavn oynatma veya indirme yoktur.</string>
+    <string name="jiosaavn_catalog_open">Resmî JioSaavn kataloğunu aç</string>
+    <string name="jiosaavn_catalog_browser_error">JioSaavn sitesi açılamadı.</string>
 </resources>
