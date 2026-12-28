@@ -1,0 +1,7 @@
+# V2.1 · Integrated P0–P7 delivery
+
+Owner authorizes an integrated APK from the existing P7 branch, no additional provider trials, no main merge, no local database change. The P0/P1 latest corrections are merged into the P7 stack. P2–P7 components are bundled in the same branch; experimental flags and selector remain default-off. No evidence of cutover readiness, acoustic equivalence, operational target, or measured mobile/Wi-Fi budgets is claimed. P4 external experiments are not run; P5/P6 experimental behavior and cross-platform substitution remain gated and no remote telemetry is introduced. JioSaavn remains retired in this delivery baseline. The original P0 incident remains unmeasured on physical hardware.
+
+The budget exporter is provisional-only, never certifying P2 or mixed network reports; rounds require distinct IDs, confirmed network, matching event PID, and the expected UID for energy measurement. Missing network counters and unsigned APKs cannot become a measurement. Addon/module conflicting identities fail closed in strict audit; missing artists need matching ISRC; conflicting explicit/clean metadata is refused. Feature flags initialize in the isolated preferences namespace. The existing Android workflow is the only requested compilation. No claims about current main changes outside the delivery baseline.
+
+Do not enable strict substitution, acoustic prototype, learning or cutover until validated and approved. Keep the legacy selector and original playback available. No modifications to database schema, Replay, ranking or playback UI.

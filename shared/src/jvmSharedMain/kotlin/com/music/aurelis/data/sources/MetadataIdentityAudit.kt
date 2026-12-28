@@ -205,13 +205,14 @@ object MetadataIdentityAuditor {
 
         val wantedArtistNames = TrackMatcher.artistNames(target.artist)
         val gotArtistNames = TrackMatcher.artistNames(candidate.artist)
-        if (wantedArtistNames.isEmpty() && target.durationSec == null && target.isrc.isNullOrBlank()) {
+        val confirmedIsrc = normalizeIsrc(target.isrc)?.let { it == normalizeIsrc(candidateIsrc ?: candidate.isrc) } == true
+        if (wantedArtistNames.isEmpty() && !confirmedIsrc) {
             return IdentityVerdict.Rejected(
                 code = IdentityRejectionCode.INSUFFICIENT_METADATA,
-                reason = "target lacks artist, duration, and ISRC metadata",
+                reason = "target lacks artist and a confirmed ISRC",
             )
         }
-        if (wantedArtistNames.isNotEmpty() && gotArtistNames.isEmpty()) {
+        if (gotArtistNames.isEmpty() && !confirmedIsrc) {
             return IdentityVerdict.Rejected(
                 code = IdentityRejectionCode.INSUFFICIENT_METADATA,
                 reason = "candidate is missing artist metadata",
@@ -265,6 +266,14 @@ object MetadataIdentityAuditor {
             )
         }
 
+        if (explicitContradiction(target.isExplicit, wantedText) ||
+            explicitContradiction(candidate.isExplicit, gotText)
+        ) {
+            return IdentityVerdict.Rejected(
+                code = IdentityRejectionCode.EXPLICIT_MISMATCH,
+                reason = "contradictory explicit/clean metadata",
+            )
+        }
         val wantedExplicit = resolveExplicitState(target.isExplicit, wantedText)
         val gotExplicit = resolveExplicitState(candidate.isExplicit, gotText)
         if (wantedExplicit != null && gotExplicit != null && wantedExplicit != gotExplicit) {
@@ -405,6 +414,12 @@ object MetadataIdentityAuditor {
 
         val (winner, verdict) = topWinners.single()
         return StrictSelectionResult(selected = winner.candidate, verdict = verdict)
+    }
+
+    private fun explicitContradiction(flag: Boolean?, searchableText: String): Boolean {
+        val clean = hasAnyPhrase(searchableText, CLEAN_MARKERS)
+        val explicit = hasAnyPhrase(searchableText, EXPLICIT_MARKERS)
+        return (clean && explicit) || (flag == true && clean) || (flag == false && explicit)
     }
 
     private fun resolveExplicitState(flag: Boolean?, searchableText: String): Boolean? {

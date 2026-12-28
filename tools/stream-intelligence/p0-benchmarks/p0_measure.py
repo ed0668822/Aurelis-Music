@@ -63,7 +63,7 @@ BATTERY_VOLTAGE_RE = re.compile(r"voltage:\s*(\d+)", re.IGNORECASE)
 BATTERY_STATUS_RE = re.compile(r"status:\s*(\d+)", re.IGNORECASE)
 POWERED_TRUE_RE = re.compile(r"(AC|USB|Wireless)\s+powered:\s*true", re.IGNORECASE)
 UID_BATTERY_RE = re.compile(r"Uid\s+u\d+a\d+:\s*([0-9]+(?:\.[0-9]+)?)\s*(?:\(|mAh)?", re.IGNORECASE)
-LOGCAT_EPOCH_RE = re.compile(r"^\s*(\d+\.\d+)\s+")
+LOGCAT_EPOCH_RE = re.compile(r"^\s*(\d+\.\d+)\s+(\d+)\s+\d+\s+")
 TRACK_ID_RE = re.compile(r"\b(?:trackId|mediaId|id)\s*[:=]\s*([^\s,;|]+)", re.IGNORECASE)
 AAPT_PACKAGE_RE = re.compile(
     r"package:\s*name='([^']+)'\s+versionCode='([^']+)'\s+versionName='([^']*)'"
@@ -195,8 +195,7 @@ def parse_batterystats_uid_mah(dumpsys_batterystats: str, uid_label: str | None 
     if uid_label:
         pattern = re.compile(rf"Uid\s+{re.escape(uid_label)}:\s*([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
         match = pattern.search(dumpsys_batterystats)
-        if match:
-            return float(match.group(1))
+        return float(match.group(1)) if match else None
     match = UID_BATTERY_RE.search(dumpsys_batterystats)
     return float(match.group(1)) if match else None
 
@@ -258,11 +257,12 @@ def compute_energy_delta(
     }
 
 
-def parse_netstats_uid_bytes(dumpsys_netstats: str, uid: int, network_type: str | None = None) -> dict[str, int]:
+def parse_netstats_uid_bytes(dumpsys_netstats: str, uid: int, network_type: str | None = None) -> dict[str, int] | None:
     """Sum rxBytes and txBytes for a given UID from `dumpsys netstats detail`."""
     rx_total = 0
     tx_total = 0
     in_matching_block = False
+    saw_counters = False
     for line in dumpsys_netstats.splitlines():
         if "ident=" in line:
             uid_match = re.search(rf"\buid={uid}\b", line)
@@ -277,13 +277,14 @@ def parse_netstats_uid_bytes(dumpsys_netstats: str, uid: int, network_type: str 
             rb = re.search(r"\brb=(\d+)", line)
             tb = re.search(r"\btb=(\d+)", line)
             if rb or tb:
+                saw_counters = True
                 if rb:
                     rx_total += int(rb.group(1))
                 if tb:
                     tx_total += int(tb.group(1))
             elif line.strip() and not line.startswith(" "):
                 in_matching_block = False
-    return {"rx_bytes": rx_total, "tx_bytes": tx_total, "total_bytes": rx_total + tx_total}
+    return {"rx_bytes": rx_total, "tx_bytes": tx_total, "total_bytes": rx_total + tx_total} if saw_counters else None
 
 
 def detect_active_network_type(dumpsys_connectivity: str, dumpsys_wifi: str = "") -> str:
@@ -325,7 +326,8 @@ def parse_playback_events(
     events: list[dict[str, Any]] = []
     pending_start: float | None = None
     pending_track_id: str | None = None
-    upper_bound = (end_epoch + 1.0) if end_epoch is not None else None
+    pending_pid: str | None = None
+    upper_bound = end_epoch
     for line in logcat_output.splitlines():
         match = LOGCAT_EPOCH_RE.match(line)
         if not match:
@@ -337,9 +339,10 @@ def parse_playback_events(
             continue
         if start_marker in line:
             pending_start = ts
+            pending_pid = match.group(2)
             id_match = TRACK_ID_RE.search(line)
             pending_track_id = id_match.group(1) if id_match else None
-        elif audio_marker in line and pending_start is not None:
+        elif audio_marker in line and pending_start is not None and pending_pid == match.group(2):
             delta_ms = (ts - pending_start) * 1000.0
             if 0.0 <= delta_ms <= 60_000.0:
                 events.append(
@@ -429,7 +432,7 @@ def verify_round_playbacks(
             invalid_reason = (
                 f"Observed {len(events)} verified playback(s) (< {required_tracks} required)."
             )
-        elif observed_ids and len(distinct_observed) < required_tracks:
+        elif len(distinct_observed) < required_tracks:
             invalid_reason = (
                 f"Only {len(distinct_observed)} distinct track ID(s) across {len(events)} playback(s) "
                 f"(< {required_tracks} distinct required)."
@@ -860,8 +863,10 @@ def execute_single_round(
     battery_before_raw = adb_shell(serial, "dumpsys battery")
     charging_before = is_battery_charging(battery_before_raw)
     voltage_before = parse_battery_voltage_v(battery_before_raw)
+    uid_label = f"u{uid // 100000}a{uid % 100000 - 10000}" if uid is not None and uid % 100000 >= 10000 else None
     mah_before = (
-        None if is_emulator else parse_batterystats_uid_mah(adb_shell(serial, f"dumpsys batterystats {PACKAGE_NAME}"))
+        None if is_emulator or uid_label is None else
+        parse_batterystats_uid_mah(adb_shell(serial, f"dumpsys batterystats {PACKAGE_NAME}"), uid_label)
     )
     net_start = (
         parse_netstats_uid_bytes(adb_shell(serial, "dumpsys netstats detail"), uid, network_type)
@@ -922,15 +927,15 @@ def execute_single_round(
         adb_shell(serial, "dumpsys wifi"),
     )
     net_mismatch = (
-        (detected_net_start not in (network_type, "unknown"))
-        or (detected_net_end not in (network_type, "unknown"))
+        detected_net_start != network_type or detected_net_end != network_type
     )
 
     battery_after_raw = adb_shell(serial, "dumpsys battery")
     charging_after = is_battery_charging(battery_after_raw)
     voltage_after = parse_battery_voltage_v(battery_after_raw)
     mah_after = (
-        None if is_emulator else parse_batterystats_uid_mah(adb_shell(serial, f"dumpsys batterystats {PACKAGE_NAME}"))
+        None if is_emulator or uid_label is None else
+        parse_batterystats_uid_mah(adb_shell(serial, f"dumpsys batterystats {PACKAGE_NAME}"), uid_label)
     )
     energy_info: dict[str, Any] = (
         {"status": "EMULATOR_UNSUPPORTED", "charging_detected": False, "delta_mah": None, "energy_mwh_per_30min": None}
@@ -998,10 +1003,11 @@ def execute_single_round(
             round_record["energy_mwh_per_30min"] = energy_info["energy_mwh_per_30min"]
         if net_start is not None and uid is not None and network_type == "mobile":
             net_end = parse_netstats_uid_bytes(adb_shell(serial, "dumpsys netstats detail"), uid, "mobile")
-            delta_bytes = max(0, net_end["total_bytes"] - net_start["total_bytes"])
-            round_record["mobile_data_bytes_per_track"] = round(
-                delta_bytes / float(playback_check["verified_playbacks"]), 2
-            )
+            if net_end is not None and net_end["total_bytes"] >= net_start["total_bytes"]:
+                delta_bytes = net_end["total_bytes"] - net_start["total_bytes"]
+                round_record["mobile_data_bytes_per_track"] = round(
+                    delta_bytes / float(playback_check["verified_playbacks"]), 2
+                )
 
     return round_record
 
@@ -1198,7 +1204,9 @@ def is_verified_round(round_obj: dict[str, Any]) -> bool:
     if round_obj.get("status") != "VALID_30_PLAYBACKS":
         return False
     pv = round_obj.get("playback_verification") or {}
-    return int(pv.get("verified_playbacks") or 0) >= REQUIRED_TRACKS_PER_ROUND and bool(pv.get("valid", False))
+    return (int(pv.get("verified_playbacks") or 0) >= REQUIRED_TRACKS_PER_ROUND
+            and int(pv.get("distinct_track_ids") or 0) >= REQUIRED_TRACKS_PER_ROUND
+            and bool(pv.get("valid", False)))
 
 
 def compute_rule_limit(unit: str, baseline: float, rule_type: str, multiplier: float | None, additive: float | None) -> tuple[float | int, str]:
@@ -1402,7 +1410,7 @@ def cmd_budgets(args: argparse.Namespace) -> int:
     }
     for abi in ("arm64-v8a", "armeabi-v7a"):
         apk_entry = (apk_data or {}).get("apks", {}).get(abi)
-        if apk_entry and apk_entry.get("source_type") in accepted_apk_types:
+        if apk_entry and apk_entry.get("source_type") in accepted_apk_types and apk_entry.get("apksigner_verified") is True:
             size_vals = [float(apk_entry["size_bytes"])]
             note = f"{apk_entry.get('source_type')}: {apk_entry.get('name')} (sha256={apk_entry.get('sha256')})"
             budgets[f"apk_{abi}"] = build_budget_entry(
@@ -1421,7 +1429,7 @@ def cmd_budgets(args: argparse.Namespace) -> int:
                 multiplier=1.03,
                 min_count=1,
                 override_status="INVALID_ZIP_CONTAINER_ONLY",
-                source_note="Outer ZIP artifact size cannot be used as real APK size.",
+                source_note="Reject an outer ZIP or an APK without successful signature verification.",
             )
         else:
             budgets[f"apk_{abi}"] = build_budget_entry("bytes", [], "multiplier", multiplier=1.03, min_count=1)
@@ -1430,7 +1438,10 @@ def cmd_budgets(args: argparse.Namespace) -> int:
         k for k, v in budgets.items()
         if v.get("status") in ("PENDING", "EMULATOR_UNSUPPORTED", "INVALID_ZIP_CONTAINER_ONLY")
     ]
-    can_freeze = (not pending_keys) and (not provenance_mismatches) and (not saw_emulator or len(energy_vals) >= MIN_ROUNDS)
+    # The exporter only computes provisional references. A signed-off, device-and-network
+    # specific benchmark and independent P2 observation are still required; a pooled
+    # report must never masquerade as evidence of either. This delivery has no such data.
+    can_freeze = False
 
     if can_freeze:
         for k, entry in budgets.items():

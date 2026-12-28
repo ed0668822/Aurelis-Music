@@ -330,9 +330,8 @@ data class AddonStream(
 ) {
     /** Catalog ID actually returned by the addon `/stream` payload, or null when omitted. */
     val returnedCatalogId: String?
-        get() = id?.trim()?.takeIf { it.isNotEmpty() }
-            ?: trackId?.trim()?.takeIf { it.isNotEmpty() }
-            ?: track?.id?.trim()?.takeIf { it.isNotEmpty() }
+        get() = listOfNotNull(id, trackId, track?.id)
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct().singleOrNull()
 
     /** Whichever codec field the addon filled in, lowercased. */
     val statedCodec: String?

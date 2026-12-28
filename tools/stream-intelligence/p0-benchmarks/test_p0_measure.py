@@ -347,8 +347,8 @@ class P0MeasureTest(unittest.TestCase):
             apk_payload = {
                 "provenance": {"git_sha": "sha-ok", "version_name": "2.2", "version_code": 1050, "abis": ["arm64-v8a", "armeabi-v7a"]},
                 "apks": {
-                    "arm64-v8a": {"source_type": "unpacked_apk_from_gh_artifact", "name": "a.apk", "size_bytes": 1000, "sha256": "abc"},
-                    "armeabi-v7a": {"source_type": "unpacked_apk_from_gh_artifact", "name": "b.apk", "size_bytes": 800, "sha256": "def"},
+                    "arm64-v8a": {"source_type": "unpacked_apk_from_gh_artifact", "name": "a.apk", "size_bytes": 1000, "sha256": "abc", "apksigner_verified": True},
+                    "armeabi-v7a": {"source_type": "unpacked_apk_from_gh_artifact", "name": "b.apk", "size_bytes": 800, "sha256": "def", "apksigner_verified": True},
                 },
             }
             apk_path.write_text(json.dumps(apk_payload), encoding="utf-8")
@@ -373,7 +373,7 @@ class P0MeasureTest(unittest.TestCase):
             self.assertEqual(res_inc["budgets"]["apk_arm64-v8a"]["status"], "MEASURED_NOT_FROZEN")
             self.assertEqual(res_inc["budgets"]["apk_arm64-v8a"]["provisional_reference_limit"], 1030)
 
-            # 2. Complete physical phone with 3 valid cold + 3 valid warm 30-playback rounds -> frozen!
+            # 2. A single simulated mobile report is not independent evidence: provisional only.
             dev_complete = {
                 "provenance": {"git_sha": "sha-ok", "version_name": "2.2", "version_code": 1050, "abi": "arm64-v8a", "network_type": "mobile"},
                 "device": {"is_emulator": False, "abi": "arm64-v8a"},
@@ -392,12 +392,10 @@ class P0MeasureTest(unittest.TestCase):
             )
             self.assertEqual(args.func(args), 0)
             res_ok = json.loads(out_complete.read_text(encoding="utf-8"))
-            self.assertTrue(res_ok["budgets_frozen"])
-            self.assertEqual(res_ok["overall_conformity"], "ALL_BUDGETS_FROZEN_READY_FOR_REVIEW")
-            self.assertEqual(res_ok["budgets"]["apk_arm64-v8a"]["frozen_limit"], 1030)
-            self.assertEqual(res_ok["budgets"]["first_audio_p50_cold"]["frozen_limit"], round(720 * 1.05, 2))
-            self.assertEqual(res_ok["budgets"]["first_audio_p50_warm"]["frozen_limit"], round(320 * 1.05, 2))
-            self.assertEqual(res_ok["budgets"]["p2_observer_requests"]["frozen_limit"], 0)
+            self.assertFalse(res_ok["budgets_frozen"])
+            self.assertEqual(res_ok["overall_conformity"], "INCOMPLETE_NOT_FROZEN")
+            for entry in res_ok["budgets"].values():
+                self.assertIsNone(entry["frozen_limit"])
 
             # 3. Provenance mismatch -> refuse to freeze!
             dev_bad_sha = dict(dev_complete)

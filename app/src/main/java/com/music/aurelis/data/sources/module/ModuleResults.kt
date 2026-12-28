@@ -51,9 +51,8 @@ data class ModuleStreamResponse(
 ) {
     /** Catalog ID actually reported by the module response payload, or null when absent. */
     val returnedUpstreamId: String?
-        get() = track?.id?.trim()?.takeIf { it.isNotEmpty() }
-            ?: trackId?.trim()?.takeIf { it.isNotEmpty() }
-            ?: id?.trim()?.takeIf { it.isNotEmpty() }
+        get() = listOfNotNull(track?.id, trackId, id)
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct().singleOrNull()
 }
 
 /** Format metadata the module reports alongside the stream URL. */
