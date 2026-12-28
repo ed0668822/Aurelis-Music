@@ -1,10 +1,10 @@
 # P0 · Runbook de reproducción de la pérdida de voz (V2.1)
 
-Estado: **Pendiente en teléfono del propietario · 0/20 intentos realizados**.  
+Estado: **Observación registrada (sin síntoma tras retirar JioSaavn) · validación experimental pendiente en teléfono del propietario · 0/20 intentos realizados**.  
 Rama: `feat/si-v21-p0-voice-loss-baseline` · Base `main`: `acc5921cf4b8259b8d75a31a51d1675da3cd8f8e` (contiene `ac17de8b86757ac77619b07cddbe7bed313dd921`).
 
 > [!IMPORTANT]
-> Este documento NO inventa mediciones ni marca pruebas de teléfono como realizadas. No reactivar JioSaavn para reproducir el incidente (D22). No desinstalar, borrar datos ni forzar un downgrade de la aplicación oficial.
+> **Observación del propietario (28 dic 2026):** la pérdida de voz dejó de ocurrir después de retirar JioSaavn (`ac17de8`). JioSaavn permanece retirado (D22). **La ausencia del síntoma no demuestra causalidad por sí sola**; la validación experimental controlada (`0/20` intentos) se conserva como **pendiente**. Este documento NO inventa mediciones ni marca pruebas de teléfono como realizadas. No desinstalar, borrar datos ni forzar un downgrade de la aplicación oficial.
 
 ## 1. Auditoría verificada del retiro de JioSaavn (`ac17de8`)
 

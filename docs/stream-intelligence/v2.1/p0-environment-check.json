@@ -1,0 +1,12 @@
+{
+  "schema": "aurelis.si.v21.p0.device_check.v1",
+  "checked_at_utc": "2026-12-28T17:59:58Z",
+  "status": "BLOCKED_NO_DEVICE",
+  "adb_devices": [],
+  "kvm_available": false,
+  "limitations": [
+    "No physical Android phone or running emulator connected via ADB.",
+    "/dev/kvm is not available; hardware-accelerated Android emulator cannot run in this VM.",
+    "No latency, CPU, RAM, energy, or network metrics were fabricated."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "aurelis.si.v21.p0.apk_baseline.v1",
+  "measured_at_utc": "2026-12-28T17:59:58Z",
+  "source": {
+    "mode": "github_actions_artifact_zip",
+    "repo": "ed0668822/Aurelis-Music",
+    "run_id": 52250214609,
+    "head_sha": "acc5921cf4b8259b8d75a31a51d1675da3cd8f8e",
+    "conclusion": "success",
+    "run_url": "https://github.com/ed0668822/Aurelis-Music/actions/runs/52250214609",
+    "note": "size_in_bytes reflects the GitHub Actions ZIP artifact container holding the signed APK."
+  },
+  "apks": {
+    "arm64-v8a": {
+      "source_type": "github_actions_artifact_zip",
+      "name": "Aurelis Music V2.2_arm64-v8a.apk",
+      "size_bytes": 130396456,
+      "size_mib": 124.3558,
+      "max_allowed_bytes_1_03x": 134308349
+    },
+    "armeabi-v7a": {
+      "source_type": "github_actions_artifact_zip",
+      "name": "Aurelis Music V2.2_armeabi-v7a.apk",
+      "size_bytes": 110651386,
+      "size_mib": 105.5254,
+      "max_allowed_bytes_1_03x": 113970927
+    }
+  }
+}
