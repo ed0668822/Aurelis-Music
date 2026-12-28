@@ -611,16 +611,25 @@ class SourcesTest {
     @Test
     fun `the opt-in migration turns providers off once and preserves later user toggles`() {
         val migrated = SourceRegistry.sourcesForInit(
-            listOf(SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true)),
+            listOf(SourceConfig(kind = SourceKind.AUDIUS, enabled = true)),
             applyProviderOptIn = true,
         )
-        assertFalse(migrated.single { it.kind == SourceKind.JIOSAAVN }.enabled)
+        assertFalse(migrated.single { it.kind == SourceKind.AUDIUS }.enabled)
 
         val userEnabled = migrated.map {
-            if (it.kind == SourceKind.JIOSAAVN) it.copy(enabled = true) else it
+            if (it.kind == SourceKind.AUDIUS) it.copy(enabled = true) else it
         }
         val nextLaunch = SourceRegistry.sourcesForInit(userEnabled, applyProviderOptIn = false)
-        assertTrue(nextLaunch.single { it.kind == SourceKind.JIOSAAVN }.enabled)
+        assertTrue(nextLaunch.single { it.kind == SourceKind.AUDIUS }.enabled)
+    }
+
+    @Test
+    fun `a stored JioSaavn source is dropped on start`() {
+        val migrated = SourceRegistry.sourcesForInit(
+            listOf(SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true)),
+        )
+
+        assertTrue(migrated.none { it.kind == SourceKind.JIOSAAVN })
     }
 
     @Test

@@ -104,6 +104,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import com.music.aurelis.data.radio.RadioGenre
 import com.music.aurelis.data.radio.RadioUi
+import com.music.aurelis.data.radiobrowser.CuratedStations
 import com.music.aurelis.data.radiobrowser.RadioBrowserService
 import com.music.aurelis.data.sources.AddonSource
 import com.music.aurelis.data.sources.SourceKind
@@ -2191,12 +2192,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadRadioFeatured(configId: String, forceRefresh: Boolean) {
         radioFeaturedJob?.cancel()
-        _radioLive.update { it.copy(liveLoading = true, error = null) }
+        val curated = CuratedStations.all.map { it.toRadioSong(configId) }
+        _radioLive.update {
+            it.copy(liveFeatured = it.liveFeatured.ifEmpty { curated }, liveLoading = true, error = null)
+        }
         radioFeaturedJob = viewModelScope.launch {
             RadioBrowserService.topStations(limit = 20, forceRefresh = forceRefresh).fold(
                 onSuccess = { stations ->
                     radioFeaturedLoaded = true
-                    val mapped = stations.map { it.toRadioSong(configId) }
+                    val mapped = curated + stations.map { it.toRadioSong(configId) }
                     _radioLive.update {
                         it.copy(liveFeatured = mapped, liveLoading = false, error = null)
                     }

@@ -201,7 +201,8 @@ object RadioBrowserService {
         }
     }
 
-    fun cachedStation(uuid: String): RadioStation? = synchronized(stationCache) { stationCache[uuid] }
+    fun cachedStation(uuid: String): RadioStation? =
+        CuratedStations.byUuid(uuid) ?: synchronized(stationCache) { stationCache[uuid] }
 
     suspend fun searchStations(query: String, limit: Int = 25): List<RadioStation> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()

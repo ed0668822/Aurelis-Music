@@ -132,7 +132,7 @@ object SourceRegistry {
             .map { SourceConfig(kind = it) }
 
         return seeded
-            .filterNot { it.kind == SourceKind.MODULE }
+            .filterNot { it.kind == SourceKind.MODULE || it.kind == SourceKind.JIOSAAVN }
             .map { config ->
                 when {
                     config.kind == SourceKind.YOUTUBE && !config.enabled -> config.copy(enabled = true)
@@ -434,7 +434,6 @@ object SourceRegistry {
             .toString()
 
     internal val OPT_IN_BUILT_IN_KINDS = listOf(
-        SourceKind.JIOSAAVN,
         SourceKind.AUDIUS,
         SourceKind.SOUNDCLOUD,
         SourceKind.BANDCAMP,
@@ -443,7 +442,6 @@ object SourceRegistry {
     )
 
     internal val BUILT_IN_KINDS = listOf(
-        SourceKind.JIOSAAVN,
         SourceKind.AUDIUS,
         SourceKind.SOUNDCLOUD,
         SourceKind.BANDCAMP,
