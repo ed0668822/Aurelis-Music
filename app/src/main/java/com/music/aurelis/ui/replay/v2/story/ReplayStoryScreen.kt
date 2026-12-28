@@ -5,6 +5,7 @@
 
 package com.music.aurelis.ui.replay.v2.story
 
+import androidx.compose.ui.graphics.Brush
 import com.music.aurelis.ui.replay.v2.replayZoom
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
@@ -141,6 +142,8 @@ fun ReplayStoryScreen(
     onHoldingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     sceneArtworkUrl: String? = null,
+    holder: String = "",
+    memberSince: String? = null,
 ) {
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
@@ -246,6 +249,16 @@ fun ReplayStoryScreen(
             reducedMotion = perf.reducedMotion,
             elapsedUsProvider = { elapsedUsState.longValue },
         )
+
+        if (activeScene?.kind == ReplaySceneKind.FINAL) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xF2353533), Color(0xF22B2A24), Color(0xFA171413), Color(0xFF0A0909)),
+                    ),
+                ),
+            )
+        }
 
         when {
             state.loading -> {
@@ -354,7 +367,10 @@ fun ReplayStoryScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()
-                                .padding(top = 80.dp),
+                                .padding(
+                                    top = if (activeScene.kind == ReplaySceneKind.FINAL) 72.dp else 80.dp,
+                                    bottom = if (activeScene.kind == ReplaySceneKind.FINAL) 0.dp else 64.dp,
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             AnimatedContent(
@@ -394,6 +410,9 @@ fun ReplayStoryScreen(
                                         onSavePlaylist = { onIntent(ReplayIntent.SavePlaylist) },
                                         onOpenDashboard = { onIntent(ReplayIntent.OpenDashboard) },
                                         onExport = { onIntent(ReplayIntent.Export) },
+                                        holder = holder,
+                                        memberSince = memberSince,
+                                        globalRank = globalRank,
                                     )
                                 }
                             }
@@ -407,16 +426,16 @@ fun ReplayStoryScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        if (globalRank != null) ReplayTopBadge(
+                        if (globalRank != null && activeScene.kind != ReplaySceneKind.FINAL) ReplayTopBadge(
                             rank = globalRank,
                             palette = palette,
                             reducedMotion = perf.reducedMotion,
                         )
                         ReplayCloseButton(palette = palette, onClick = { onIntent(ReplayIntent.Close) })
                     }
-                    if (showTools) {
                         Column(
-                            Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.54f))
+                            Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                                .background(if (showTools) Color.Black.copy(alpha = 0.54f) else Color.Transparent)
                                 .statusBarsPadding().displayCutoutPadding(),
                             horizontalAlignment = Alignment.End,
                         ) {
@@ -466,6 +485,22 @@ fun ReplayStoryScreen(
                             }
                         }
                         }
+                    if (!showTools && activeScene.kind != ReplaySceneKind.FINAL) {
+                        Button(
+                            onClick = { onIntent(ReplayIntent.Export) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White,
+                                contentColor = Color.Black,
+                            ),
+                            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                                .padding(bottom = 12.dp),
+                        ) {
+                            Icon(Icons.Rounded.IosShare, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(8.dp))
+                            Text(stringResource(R.string.replay_v2_action_export), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (showTools) {
                         Row(
                             modifier = Modifier.align(Alignment.BottomCenter)
                                 .background(Color.Black.copy(alpha = 0.78f)).navigationBarsPadding()

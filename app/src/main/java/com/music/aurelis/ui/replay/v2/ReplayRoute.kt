@@ -2,6 +2,11 @@
 
 package com.music.aurelis.ui.replay.v2
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.util.Locale
+import com.music.aurelis.data.stats.ListeningStats
+import androidx.compose.runtime.produceState
 import com.music.aurelis.ui.replay.v2.export.ReplayExportAudioTimeline
 import com.music.aurelis.data.stats.ReplayPeriod
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -486,7 +491,16 @@ fun ReplayRoute(
             )
         }
         else -> {
+            val memberSince by produceState<String?>(initialValue = null) {
+                value = withContext(Dispatchers.IO) {
+                    ListeningStats.months().minOrNull()?.let {
+                        "%02d/%02d".format(Locale.ROOT, it.monthValue, it.year % 100)
+                    }
+                }
+            }
             ReplayStoryScreen(
+                holder = owner.orEmpty(),
+                memberSince = memberSince,
                 state = state,
                 palette = palette,
                 insight = insight,
