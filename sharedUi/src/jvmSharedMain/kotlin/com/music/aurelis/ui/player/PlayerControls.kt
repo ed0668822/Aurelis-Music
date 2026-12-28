@@ -486,7 +486,6 @@ private fun NerdStatsLines(song: Song) {
         // report on analysis nothing is going to use, which is noise rather
         // than a stat.
         if (smartFadeOn) {
-            val karaokeOn by PlayerSettings.karaokeEnabled.collectAsStateWithLifecycle()
             Text(
                 // Both sides always named, even when they agree, so the line
                 // reads the same way every time and the eye can find the half
@@ -497,7 +496,6 @@ private fun NerdStatsLines(song: Song) {
                     // not, so naming the video limitation there would describe
                     // a rule that is not the one in force.
                     inParty -> stringResource(Res.string.automix_stopped_in_party)
-                    karaokeOn -> stringResource(Res.string.automix_stopped_karaoke)
                     song.isVideoOrigin ->
                         stringResource(Res.string.automix_not_supported_video)
                     // The detailed line once the controller has one: each song's

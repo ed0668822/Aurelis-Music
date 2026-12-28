@@ -418,8 +418,6 @@ class PrecisionAudioSink(
             }
 
             // Process normalized Float32 samples through custom DSP chain
-            dspChain.karaoke.blockTrackUs =
-                if (loopBlockUs == C.TIME_UNSET) C.TIME_UNSET else loopBlockUs - loop.streamOffsetUs
             dspChain.process(audioBlock)
             captureForLiveCastIfActive()
 
@@ -521,8 +519,7 @@ class PrecisionAudioSink(
             port.positionUs = position - port.streamOffsetUs
             port.positionNanos = System.nanoTime()
         }
-        // Karaoke holds the audio back a fixed amount; the player is told what is heard.
-        return position - dspChain.karaoke.latencyUs
+        return position
     }
 
     // ---- The Automix loop mix ---------------------------------------------------------------

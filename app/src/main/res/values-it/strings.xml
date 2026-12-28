@@ -2439,12 +2439,6 @@
     <string name="hide_home_chips">Nascondi i chip delle categorie</string>
     <string name="hide_player_handle">Nascondi maniglia del player</string>
     <string name="hide_player_handle_subtitle">Rimuove il trattino in alto nel player principale</string>
-    <string name="karaoke_enable">Attiva</string>
-    <string name="karaoke_enable_title">Attivare il karaoke?</string>
-    <string name="karaoke_enable_warning">Automix si ferma finché il karaoke è attivo. Il karaoke separa ogni brano sul telefono mentre suona, quindi il telefono può scaldarsi e potrebbe non funzionare su telefoni di fascia media o economica.</string>
-    <string name="karaoke_setting">Karaoke</string>
-    <string name="karaoke_setting_subtitle">Un microfono nel testo alza o abbassa voce, batteria, basso e strumenti</string>
-    <string name="karaoke_setting_unsupported">Questo telefono non è abbastanza veloce per il karaoke</string>
     <string name="keep_screen_on">Mantieni lo schermo acceso</string>
     <string name="keep_screen_on_subtitle">Mantiene lo schermo acceso mentre In riproduzione è aperto; il timeout del dispositivo resta invariato</string>
     <string name="lyrics_share_apple_canvas">Apple</string>

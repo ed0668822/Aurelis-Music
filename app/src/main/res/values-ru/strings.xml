@@ -2534,12 +2534,6 @@
     <string name="hide_home_chips">Скрыть чипы категорий</string>
     <string name="hide_player_handle">Скрыть ручку плеера</string>
     <string name="hide_player_handle_subtitle">Убирает полоску вверху главного плеера</string>
-    <string name="karaoke_enable">Включить</string>
-    <string name="karaoke_enable_title">Включить караоке?</string>
-    <string name="karaoke_enable_warning">Пока караоке включено, Automix не работает. Караоке разделяет каждую песню прямо на телефоне во время воспроизведения, поэтому телефон может нагреваться, а на телефонах среднего и бюджетного класса караоке может не работать.</string>
-    <string name="karaoke_setting">Караоке</string>
-    <string name="karaoke_setting_subtitle">Микрофон в тексте песни делает вокал, ударные, бас и инструменты громче или тише</string>
-    <string name="karaoke_setting_unsupported">Этот телефон недостаточно быстрый для караоке</string>
     <string name="keep_screen_on">Не выключать экран</string>
     <string name="keep_screen_on_subtitle">Экран не гаснет, пока открыт экран воспроизведения; тайм-аут экрана устройства не меняется</string>
     <string name="lyrics_share_apple_canvas">Apple</string>

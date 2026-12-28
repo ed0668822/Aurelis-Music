@@ -2476,12 +2476,6 @@
     <string name="hide_home_chips">Sembunyikan chip kategori</string>
     <string name="hide_player_handle">Sembunyikan pegangan pemutar</string>
     <string name="hide_player_handle_subtitle">Menghapus garis di bagian atas pemutar utama</string>
-    <string name="karaoke_enable">Aktifkan</string>
-    <string name="karaoke_enable_title">Aktifkan Karaoke?</string>
-    <string name="karaoke_enable_warning">Automix berhenti selama Karaoke aktif. Karaoke memisahkan setiap lagu di ponsel Anda saat diputar, jadi ponsel bisa panas, dan mungkin tidak berfungsi di ponsel kelas menengah atau murah.</string>
-    <string name="karaoke_setting">Karaoke</string>
-    <string name="karaoke_setting_subtitle">Mikrofon di lirik mengeraskan atau mengecilkan vokal, drum, bas, dan instrumen</string>
-    <string name="karaoke_setting_unsupported">Ponsel ini tidak cukup cepat untuk menjalankan Karaoke</string>
     <string name="keep_screen_on">Biarkan layar menyala</string>
     <string name="keep_screen_on_subtitle">Menjaga layar tetap menyala selama Sedang Diputar terbuka; batas waktu layar perangkat tidak berubah</string>
     <string name="lyrics_share_apple_canvas">Apple</string>

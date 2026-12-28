@@ -1358,15 +1358,10 @@ fun NowPlayingScreen(
     // Never while a finger is on the scrubber or the volume bar: those are the
     // two controls that are *being used* while nothing else on screen moves,
     // and timing out underneath them would take the thing away mid-gesture.
-    val karaokeFeature by PlayerSettings.karaokeFeature.collectAsStateWithLifecycle()
-    val karaokeOn by PlayerSettings.karaokeEnabled.collectAsStateWithLifecycle()
-    val karaokeStatus by PlayerSettings.karaokeStatus.collectAsStateWithLifecycle()
-    val karaokePreparing = karaokeOn && karaokeStatus == KaraokeStatus.Preparing
-    var lyricsControlsTouches by remember { mutableIntStateOf(0) }
     LaunchedEffect(
-        lyricsOpen, lyricsControlsOpen, scrub.scrubbing, volume.dragging, karaokePreparing, lyricsControlsTouches,
+        lyricsOpen, lyricsControlsOpen, scrub.scrubbing, volume.dragging,
     ) {
-        if (lyricsOpen && lyricsControlsOpen && !scrub.scrubbing && !volume.dragging && !karaokePreparing) {
+        if (lyricsOpen && lyricsControlsOpen && !scrub.scrubbing && !volume.dragging) {
             delay(LYRICS_CONTROLS_IDLE_MS)
             lyricsControlsOpen = false
         }
@@ -2421,10 +2416,10 @@ fun NowPlayingScreen(
                                 )
                             },
                             romanizationToggle = {
-                                LyricsToggles(lyricsTranslation, lyrics, karaokeFeature, left = true)
+                                LyricsToggles(lyricsTranslation, lyrics, left = true)
                             },
                             translationToggle = {
-                                LyricsToggles(lyricsTranslation, lyrics, karaokeFeature, left = false)
+                                LyricsToggles(lyricsTranslation, lyrics, left = false)
                             },
                         ) { panelModifier ->
                             LyricsTranslationMotion(
@@ -4095,7 +4090,7 @@ fun NowPlayingScreen(
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
                                     LyricsToggles(
-                                        lyricsTranslation, lyrics, karaokeFeature, left = true,
+                                        lyricsTranslation, lyrics, left = true,
                                         enabled = translateShown,
                                     )
                                 }
@@ -4105,9 +4100,8 @@ fun NowPlayingScreen(
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
                                     LyricsToggles(
-                                        lyricsTranslation, lyrics, karaokeFeature, left = false,
+                                        lyricsTranslation, lyrics, left = false,
                                         enabled = translateShown,
-                                        onKaraokeTouch = { lyricsControlsTouches++ },
                                     )
                                 }
                             }

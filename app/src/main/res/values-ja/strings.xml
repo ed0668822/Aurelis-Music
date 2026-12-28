@@ -2477,12 +2477,6 @@
     <string name="hide_home_chips">カテゴリチップを非表示</string>
     <string name="hide_player_handle">プレイヤーのハンドルを隠す</string>
     <string name="hide_player_handle_subtitle">メインプレイヤー上部のバーを削除します</string>
-    <string name="karaoke_enable">オンにする</string>
-    <string name="karaoke_enable_title">カラオケをオンにしますか？</string>
-    <string name="karaoke_enable_warning">カラオケがオンの間、Automix は停止します。カラオケは再生中の曲を端末上で分離するため、端末が熱くなることがあり、ミドルレンジやエントリー向けの端末では動作しない場合があります。</string>
-    <string name="karaoke_setting">カラオケ</string>
-    <string name="karaoke_setting_subtitle">歌詞画面のマイクで、ボーカル・ドラム・ベース・楽器の音量を調整できます</string>
-    <string name="karaoke_setting_unsupported">この端末はカラオケを動かすには性能が足りません</string>
     <string name="keep_screen_on">画面をオンのままにする</string>
     <string name="keep_screen_on_subtitle">再生画面を開いている間は画面をオンのままにします。端末のスリープ設定は変わりません</string>
     <string name="lyrics_share_apple_canvas">Apple</string>

@@ -70,7 +70,6 @@ internal class AurelisUnifiedIntelligenceScheduler(
 
     enum class HeavySessionKind(val estimatedRamMb: Int, val ttlMs: Long) {
         FUNCTION_GEMMA(280, FUNCTION_GEMMA_TTL_MS),
-        KARAOKE_STEMS(850, 0L),
         AUTOMIX_ONNX(140, 0L),
     }
 
@@ -92,7 +91,6 @@ internal class AurelisUnifiedIntelligenceScheduler(
         val p3Paused: Boolean = false,
         val estimatedActiveRamMb: Int = 0,
         val autoMixBoostActive: Boolean = false,
-        val karaokeActive: Boolean = false,
     )
 
     private val threadCounter = AtomicInteger(0)
@@ -145,10 +143,6 @@ internal class AurelisUnifiedIntelligenceScheduler(
         HeavySessionKind.AUTOMIX_ONNX in activeSessions
     }
 
-    fun isKaraokeActive(): Boolean = synchronized(sessionLock) {
-        HeavySessionKind.KARAOKE_STEMS in activeSessions
-    }
-
     fun effectiveWorkerLimit(): Int {
         val intelCap = IntelligenceComputeBudget.intelligenceLimit()
         val thermalCap = when (currentThermalTier()) {
@@ -164,8 +158,6 @@ internal class AurelisUnifiedIntelligenceScheduler(
             avail < SAFE_AVAILABLE_RAM_BYTES -> minOf(MODERATE_MAX_WORKERS, thermalCap)
             else -> thermalCap
         }
-        // Keep secondary AI workers throttled while 4-stem Karaoke (~850 MB) is running (< 2 GB RAM budget).
-        if (isKaraokeActive()) return minOf(1, ramCap)
         if (!isAutoMixActive()) return ramCap
         val hasHeadroom = avail == Long.MAX_VALUE || avail >= SAFE_AVAILABLE_RAM_BYTES
         // In dedicated 5-thread split (3 AI + 2 AutoMix), AutoMix has its own 2 slots, so AI keeps its dedicated cap.
@@ -179,8 +171,6 @@ internal class AurelisUnifiedIntelligenceScheduler(
         if (tier == ThermalTier.SEVERE) return false
         if (tier == ThermalTier.MODERATE && priority == Priority.P3_DEFERRABLE) return false
         if (playbackUrgentFlag && priority.level >= Priority.P2_BACKGROUND.level) return false
-        // Pause background/deferrable ONNX specialists while Karaoke stems run to stay strictly < 2 GB RAM.
-        if (isKaraokeActive() && priority.level >= Priority.P2_BACKGROUND.level) return false
         val avail = availableRamBytesProvider()
         if (avail != Long.MAX_VALUE && avail < LOW_RAM_BYTES && priority.level >= Priority.P2_BACKGROUND.level) {
             return false
@@ -197,16 +187,13 @@ internal class AurelisUnifiedIntelligenceScheduler(
 
     /**
      * Acquires a heavy neural session with RAM-aware coexistence:
-     * - [HeavySessionKind.KARAOKE_STEMS] (~850 MB peak) runs exclusively and immediately evicts all
-     *   other heavy ONNX sessions to strictly preserve the < 2 GB RAM budget.
-     * - While Karaoke is active, secondary heavy sessions are refused so memory never spikes.
-     * - Otherwise, if available RAM >= [SAFE_AVAILABLE_RAM_BYTES] (768 MB), AutoMix ONNX and
+     * - If available RAM >= [SAFE_AVAILABLE_RAM_BYTES] (768 MB), AutoMix ONNX and
      *   SmolLM2-135M coexist while background workers throttle to [MODERATE_MAX_WORKERS].
      */
     fun acquireHeavySession(kind: HeavySessionKind): Boolean {
         val tier = currentThermalTier()
         if (tier == ThermalTier.SEVERE) return false
-        if (playbackUrgentFlag && kind != HeavySessionKind.AUTOMIX_ONNX && kind != HeavySessionKind.KARAOKE_STEMS) {
+        if (playbackUrgentFlag && kind != HeavySessionKind.AUTOMIX_ONNX) {
             return false
         }
 
@@ -214,16 +201,12 @@ internal class AurelisUnifiedIntelligenceScheduler(
         synchronized(sessionLock) {
             val now = clockMs()
             evictExpiredLocked(now, toEvict)
-            if (kind != HeavySessionKind.KARAOKE_STEMS && HeavySessionKind.KARAOKE_STEMS in activeSessions) {
-                return false
-            }
             val avail = availableRamBytesProvider()
             val lowRam = avail != Long.MAX_VALUE && avail < LOW_RAM_BYTES
             val constrained = avail != Long.MAX_VALUE && avail < SAFE_AVAILABLE_RAM_BYTES
             val conflicts = activeSessions.keys.filter { existing ->
                 existing != kind && (
-                    kind == HeavySessionKind.KARAOKE_STEMS ||
-                        lowRam ||
+                    lowRam ||
                         (constrained && kind == HeavySessionKind.AUTOMIX_ONNX)
                     )
             }
@@ -350,7 +333,7 @@ internal class AurelisUnifiedIntelligenceScheduler(
             HeavySessionKind.entries.forEach { evictHeavySession(it) }
         } else {
             if (avail != Long.MAX_VALUE && avail < LOW_RAM_BYTES) {
-                // Preserve AutoMix / Karaoke ONNX headroom under memory pressure.
+                // Preserve AutoMix ONNX headroom under memory pressure.
                 evictHeavySession(HeavySessionKind.FUNCTION_GEMMA)
             }
         }
@@ -363,7 +346,6 @@ internal class AurelisUnifiedIntelligenceScheduler(
         val sessions = synchronized(sessionLock) { activeSessions.keys.toSet() }
         val estimatedRamMb = sessions.sumOf { it.estimatedRamMb }
         val autoMixActive = HeavySessionKind.AUTOMIX_ONNX in sessions
-        val karaokeActive = HeavySessionKind.KARAOKE_STEMS in sessions
         _state.value = SchedulerSnapshot(
             maxWorkers = MAX_WORKERS,
             effectiveWorkerLimit = effectiveWorkerLimit(),
@@ -373,11 +355,10 @@ internal class AurelisUnifiedIntelligenceScheduler(
             availableRamMb = if (avail == Long.MAX_VALUE) null else avail / (1024L * 1024L),
             activeHeavySessions = sessions,
             neuralAllowed = tier != ThermalTier.SEVERE,
-            p3Paused = tier != ThermalTier.NORMAL || playbackUrgentFlag || karaokeActive ||
+            p3Paused = tier != ThermalTier.NORMAL || playbackUrgentFlag ||
                 (autoMixActive && avail != Long.MAX_VALUE && avail < SAFE_AVAILABLE_RAM_BYTES),
             estimatedActiveRamMb = estimatedRamMb,
             autoMixBoostActive = autoMixActive,
-            karaokeActive = karaokeActive,
         )
     }
 

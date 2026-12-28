@@ -6740,7 +6740,6 @@ private fun AurelisApp(
             )
         }
 
-        com.music.aurelis.ui.screens.KaraokeAlertHost(hazeState)
 
         if (showHomeLayoutDialog) {
             com.music.aurelis.ui.components.HomeLayoutDialog(

@@ -121,20 +121,12 @@ class Aui2EqAndCatalogTest {
     }
 
     @Test
-    fun bundledKaraokeStemsModelMatchesPinnedSizeAndSha256Offline() {
-        val assetsDir = listOf(
-            File("src/main/assets"),
-            File("app/src/main/assets"),
-        ).firstOrNull { it.isDirectory }
+    fun retiredStemModelIsNotShipped() {
+        val assetsDir = listOf(File("src/main/assets"), File("app/src/main/assets"))
+            .firstOrNull { it.isDirectory }
         requireNotNull(assetsDir) { "Could not locate app/src/main/assets directory" }
-
-        val stems = File(assetsDir, "stems_scnet_q8.onnx")
-        assertTrue("stems_scnet_q8.onnx must be bundled in app/src/main/assets", stems.isFile)
-        assertEquals(26_844_182L, stems.length())
-        assertEquals(
-            "2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5",
-            Aui2ModelCatalog.sha256Of(stems),
-        )
+        assertTrue("Retired stem-separation model must not be bundled",
+            !File(assetsDir, "stems_scnet_q8.onnx").exists())
     }
 
     @Test

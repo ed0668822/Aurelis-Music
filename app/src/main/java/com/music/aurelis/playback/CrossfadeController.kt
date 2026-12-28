@@ -1216,7 +1216,7 @@ class CrossfadeController(
     }
 
     private fun mixingHeld(): Boolean =
-        ListenTogether.state.value.inParty || AppSettings.karaokeEnabled.value
+        ListenTogether.state.value.inParty
 
     private var pausedMarkerAt = 0L
 
@@ -1241,7 +1241,7 @@ class CrossfadeController(
         // same item, so the transition window and mix flag it would have
         // armed still describe the next track correctly once the swap lets go.
         if (versionSwapActive()) return
-        // Not while listening together or running Karaoke.
+        // Not while listening together.
         if (mixingHeld()) {
             AppSettings.smartTransitionWindow.value = null
             AppSettings.smartMixInProgress.value = false
