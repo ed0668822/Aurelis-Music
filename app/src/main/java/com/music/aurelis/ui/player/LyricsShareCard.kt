@@ -356,7 +356,12 @@ internal class LyricsCardPainter internal constructor(
             val last = rows.last()
             val top = first.baseline + first.row.paint.ascent()
             val bottom = last.baseline + last.row.paint.ascent() + last.row.height
-            ((top + bottom) / 2f - layout.top - viewport * 0.46f).coerceIn(0f, excess)
+            val target = (top + bottom) / 2f - layout.top - viewport * 0.46f
+            // Even short passages follow the singer. Keep the entire active group visible.
+            val travel = if (sungStarts.size > 1) viewport * 0.18f else 0f
+            val lower = maxOf(-travel, bottom - layout.bottom)
+            val upper = minOf(excess + travel, top - layout.top)
+            if (lower <= upper) target.coerceIn(lower, upper) else top - layout.top
         }
     }
     private val backgroundRect = RectF()

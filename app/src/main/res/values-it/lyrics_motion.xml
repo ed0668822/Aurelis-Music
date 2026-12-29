@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Copertina</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Testo sincronizzato</string>
+    <string name="lyrics_motion_error">Video non disponibile. Salva il brano completo sul dispositivo e riprova o seleziona meno righe per creare una foto.</string>
+</resources>

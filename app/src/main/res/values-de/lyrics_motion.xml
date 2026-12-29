@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Cover</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Synchronisierter Liedtext</string>
+    <string name="lyrics_motion_error">Video nicht verfügbar. Speichere den vollständigen Titel auf diesem Gerät und versuche es erneut oder wähle weniger Zeilen für ein Bild.</string>
+</resources>

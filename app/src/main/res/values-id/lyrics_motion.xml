@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Sampul</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Lirik tersinkron</string>
+    <string name="lyrics_motion_error">Video tidak tersedia. Simpan lagu lengkap di perangkat ini dan coba lagi atau pilih lebih sedikit baris untuk gambar.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">कवर</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · सिंक किए गए बोल</string>
+    <string name="lyrics_motion_error">वीडियो उपलब्ध नहीं है। पूरा गाना इस डिवाइस पर सेव करके फिर कोशिश करें या तस्वीर के लिए कम पंक्तियाँ चुनें।</string>
+</resources>

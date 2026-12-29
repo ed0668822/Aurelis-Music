@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Ảnh bìa</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Lời bài hát đồng bộ</string>
+    <string name="lyrics_motion_error">Video không khả dụng. Hãy lưu toàn bộ bài hát trên thiết bị rồi thử lại hoặc chọn ít dòng hơn để tạo ảnh.</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Kapak</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Eşzamanlı şarkı sözleri</string>
+    <string name="lyrics_motion_error">Video oluşturulamadı. Şarkının tamamını bu cihaza kaydedip tekrar deneyin veya görsel için daha az satır seçin.</string>
+</resources>
