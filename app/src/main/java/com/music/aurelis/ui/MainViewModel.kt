@@ -234,8 +234,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val submittedQuery = MutableStateFlow("")
     val results: StateFlow<UiState<List<SearchResult>>?> =
         combine(_results, submittedQuery, searchPersonalization) { state, query, policy ->
-            if (state is UiState.Success && policy.enabled && policy.online) {
-                UiState.Success(personalizeSearch(state.data, query, policy))
+            if (state is UiState.Success) {
+                val rows = if (policy.enabled && policy.online) personalizeSearch(state.data, query, policy) else state.data
+                UiState.Success(SearchPrecision(query).order(rows, highlight = _filter.value == SearchFilter.ALL, original = state.data))
             } else state
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -285,7 +286,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         combine(_typeaheadResults, _query, searchPersonalization) { page, query, policy ->
             val rows = page?.takeIf { it.input == query }?.rows.orEmpty()
             val ranked = if (policy.enabled && policy.online) personalizeSearch(rows, query, policy) else rows
-            ranked.take(TYPEAHEAD_MAX_RESULTS)
+            SearchPrecision(query).order(ranked, highlight = false, original = rows).take(TYPEAHEAD_MAX_RESULTS)
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -327,7 +328,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val songs = if (com.music.aurelis.intelligence.SearchIntentClassifier
                             .classify(term, forceLocal = true).matchedAcousticTags.isEmpty()
                     ) {
-                        state.data.filter { it.matchesSearch(term) }
+                        val precision = SearchPrecision(term)
+                        state.data.filter { it.matchesSearch(term) || precision.tier(it) >= 90 }
                     } else {
                         com.music.aurelis.data.LocalSearchEngine.search(term, state.data).songs
                     }
@@ -337,7 +339,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 else -> {
                     val ranked = withContext(Dispatchers.IO) {
                         val ranker = searchRanker(term, policy, readLocalAudio = true)
-                        val matches = state.data.filter { it.matchesSearch(term) || ranker.relevance(it) > 0 }
+                        val precision = SearchPrecision(term)
+                        val matches = state.data.filter { it.matchesSearch(term) || ranker.relevance(it) > 0 || precision.tier(it) >= 90 }
                         ranker.rankSongs(matches).also {
                             AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.SEARCH, ranker.decisionMode)
                         }
@@ -415,6 +418,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val rows: List<SearchResult>,
         val continuation: String?,
         val anonymous: Boolean,
+        val cachedAt: Long = android.os.SystemClock.elapsedRealtime(),
     )
 
     private data class SearchSession(
@@ -2719,71 +2723,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * a suggestion, result row, or typeahead card so the recents list shows
      * real artwork and metadata instead of raw text.
      */
-    fun recordEntity(entity: SearchHistoryEntity) = SearchHistory.record(entity)
+    fun recordEntity(entity: SearchHistoryEntity) {
+        if (_searchSource.value == SearchSource.YOUTUBE) SearchHistory.record(entity)
+    }
 
-    /**
-     * Records a track entity from a search hit.
-     * Checks _typeaheadResults first (live media while typing), then _results
-     * (committed search). Falls back to recording the raw query if no song data
-     * is available.
-     */
+    fun searchRecent(entity: SearchHistoryEntity) {
+        val credit = when {
+            entity.id.startsWith("q:") -> ""
+            entity.entityType == EntityType.TRACK -> entity.subtitle.substringAfter(" • ")
+            entity.entityType == EntityType.ALBUM -> entity.subtitle.split(" • ", " · ")
+                .firstOrNull { it.isNotBlank() && it.toIntOrNull() == null &&
+                    it.lowercase() !in setOf("album", "álbum", "ep", "single", "sencillo") }.orEmpty()
+            else -> ""
+        }
+        val term = listOf(entity.title.trim(), credit.trim()).filter { it.isNotBlank() }.joinToString(" ")
+        if (term.isBlank()) return
+        _filter.value = SearchFilter.ALL
+        SearchHistory.record(entity.copy(timestamp = System.currentTimeMillis()))
+        searchFor(term)
+    }
+
+    /** Keep the submitted text independent from any subsequently opened result. */
     fun recordSearch() {
-        val q = _query.value.trim()
-        if (q.isEmpty()) return
-        // Prefer typeahead results — they are live and always available while typing.
-        val fromTypeahead = _typeaheadResults.value?.rows?.firstOrNull {
-            it is SearchResult.TopTrack || it is SearchResult.Track
-        }
-        if (fromTypeahead is SearchResult.Track) {
-            recordEntity(SearchHistoryEntity(
-                id = fromTypeahead.song.videoId,
-                title = fromTypeahead.song.title,
-                subtitle = listOfNotNull(fromTypeahead.song.artist).joinToString(" · "),
-                artworkUrl = fromTypeahead.song.thumbnailUrl,
-                entityType = EntityType.TRACK,
-            ))
-            return
-        }
-        if (fromTypeahead is SearchResult.TopTrack) {
-            recordEntity(SearchHistoryEntity(
-                id = fromTypeahead.song.videoId,
-                title = fromTypeahead.song.title,
-                subtitle = listOfNotNull(fromTypeahead.song.artist).joinToString(" · "),
-                artworkUrl = fromTypeahead.song.thumbnailUrl,
-                entityType = EntityType.TRACK,
-            ))
-            return
-        }
-        // Fall back to committed search results.
-        val topResult = (_results.value as? UiState.Success)?.data?.firstOrNull {
-            it is SearchResult.TopTrack || it is SearchResult.Track
-        }
-        if (topResult is SearchResult.Track) {
-            recordEntity(SearchHistoryEntity(
-                id = topResult.song.videoId,
-                title = topResult.song.title,
-                subtitle = listOfNotNull(topResult.song.artist).joinToString(" · "),
-                artworkUrl = topResult.song.thumbnailUrl,
-                entityType = EntityType.TRACK,
-            ))
-        } else if (topResult is SearchResult.TopTrack) {
-            recordEntity(SearchHistoryEntity(
-                id = topResult.song.videoId,
-                title = topResult.song.title,
-                subtitle = listOfNotNull(topResult.song.artist).joinToString(" · "),
-                artworkUrl = topResult.song.thumbnailUrl,
-                entityType = EntityType.TRACK,
-            ))
-        } else {
-            // Fallback: record as a raw-text entity for backwards compatibility
-            recordEntity(SearchHistoryEntity(
-                id = "q:$q",
-                title = q,
-                subtitle = "",
-                artworkUrl = null,
-                entityType = EntityType.TRACK,
-            ))
-        }
+        val term = _query.value.trim()
+        if (term.isEmpty()) return
+        recordEntity(SearchHistoryEntity(id = "q:$term", title = term, subtitle = "",
+            artworkUrl = null, entityType = EntityType.TRACK))
     }
 
     /**
@@ -2792,10 +2757,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * history. Picking is as deliberate as submitting, so it searches on the
      * spot.
      *
-     * Recording happens downstream via [recordSearch] when the user actually
-     * interacts with a result (taps a song, album, or artist card), which
-     * ensures the saved entity carries real artwork and metadata instead of
-     * a blank placeholder.
+     * Preserve the original typed query separately from selected media.
      */
     fun searchFor(term: String) {
         _query.value = term
@@ -2846,9 +2808,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_searchSource.value != SearchSource.YOUTUBE) return
         // While typing, surface text completions — the pipeline already feeds
         // them through [suggestRequests] and publishes results via typeahead.
-        if (AppSettings.intelligenceEnabled.value && AppSettings.intelligenceOnlineDiscovery.value) {
-            _suggestions.value = listOf(newValue)
-        }
+        _suggestions.value = listOf(newValue)
         suggestRequests.tryEmit(newValue)
     }
 
@@ -2866,6 +2826,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runAddonSearch(q)
             return
         }
+        recordSearch()
         runSearch(anonymous = !_signedIn.value)
     }
 
@@ -3017,7 +2978,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (request.requestId != newestRequestId.get()) return@collectLatest
                 val key = cacheKey(request.query, request.filter)
                 submittedQuery.value = request.query
-                val exact = searchCache.get(key)
+                val exact = searchCache.get(key)?.takeIf {
+                    it.anonymous == request.anonymous && android.os.SystemClock.elapsedRealtime() - it.cachedAt < 300_000L
+                }
                 _results.value = exact?.rows?.let { UiState.Success(it) } ?: UiState.Loading
                 // An explicit submit still has to reach the server even when
                 // an anonymous lookup cached the same query: that call is what
@@ -3040,8 +3003,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // A search that has been superseded shouldn't land on screen,
                 // whether it succeeded or failed.
                 if (request.requestId != newestRequestId.get()) return@collectLatest
+                val firstRows = result.getOrNull()?.rows
+                val precision = SearchPrecision(request.query)
+                val extra = if (request.filter == SearchFilter.ALL && firstRows != null &&
+                    precision.needsSongs(firstRows)
+                ) {
+                    // The only automatic follow-up. Never record it in the account or reuse its cursor.
+                    withTimeoutOrNull(1200L) {
+                        YtMusicRepository.searchPage(request.query, SearchFilter.SONGS, true)
+                            .getOrNull()?.rows?.filter { it is SearchResult.Track || it is SearchResult.TopTrack }
+                    }.orEmpty()
+                } else emptyList()
+                if (request.requestId != newestRequestId.get()) return@collectLatest
                 _results.value = result.fold(
-                    onSuccess = { page -> published(page, key, request.requestId) },
+                    onSuccess = { page -> published(page, key, request.requestId, extra) },
                     onFailure = { failure ->
                         if (exact != null && exact.anonymous) {
                             searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation, exact.anonymous)
@@ -3070,7 +3045,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (stillCurrent) {
                 next.onSuccess { page ->
                     val current = (_results.value as? UiState.Success)?.data.orEmpty()
-                    val merged = (current + page.rows).distinctBy(::searchResultKey)
+                    val merged = SearchPrecision(submittedQuery.value).order(
+                        (current + page.rows).distinctBy(::searchResultKey), highlight = session.filter == SearchFilter.ALL,
+                    )
                     searchCache.put(session.key, SearchCacheEntry(merged, page.continuation, page.anonymous))
                     searchSession = session.copy(continuation = page.continuation?.takeUnless { it == token })
                     _results.value = UiState.Success(merged)
@@ -3116,7 +3093,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Asked again on the way back; the field is live throughout.
                 if (!stillWanted(input)) return@collectLatest
                 _suggestions.value = listOf(input) +
-                    fetched.filterNot { it.equals(input, ignoreCase = true) }
+            fetched.filterNot { it.equals(input, ignoreCase = true) }.distinctBy { it.lowercase() }.take(5)
             }
     }
 
@@ -3156,9 +3133,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         page: YtMusicRepository.SearchPage,
         key: String,
         requestId: Long,
-    ): UiState<List<SearchResult>> {
-        val rows = page.rows
-        if (rows.isEmpty()) return UiState.Error(text(R.string.no_results))
+        extra: List<SearchResult>,
+        ): UiState<List<SearchResult>> {
+        val rows = SearchPrecision(submittedQuery.value).order(page.rows + extra, highlight = _filter.value == SearchFilter.ALL)
+        if (rows.isEmpty()) return UiState.Success(emptyList<SearchResult>())
         searchCache.put(key, SearchCacheEntry(rows, page.continuation, page.anonymous))
         searchSession = SearchSession(key, requestId, _filter.value, page.continuation, page.anonymous)
         prefetchTopResult(rows)

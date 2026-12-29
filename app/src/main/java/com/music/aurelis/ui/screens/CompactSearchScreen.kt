@@ -99,7 +99,11 @@ import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactTrackRow
 import com.music.aurelis.ui.components.EditorialFilterChip
 import com.music.aurelis.ui.components.EditorialSearchField
-import com.music.aurelis.ui.components.EditorialSegmentedControl
+import com.music.aurelis.ui.SearchPrecision
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.animateDpAsState
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberArtworkRequest
@@ -349,13 +353,29 @@ fun CompactSearchScreen(
                     }
                     source to label
                 }
-                EditorialSegmentedControl(
-                    options = segmentedOptions,
-                    selected = searchSource,
-                    onSelect = onSearchSourceChange,
-                    itemTestTag = { source -> "search_source_${source.name.lowercase()}" },
-                    modifier = Modifier.testTag("compact_search_source_segmented"),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = CompactSpacing.PageMargin)
+                        .testTag("compact_search_source_segmented"),
+                ) {
+                    segmentedOptions.forEach { (source, label) ->
+                        val active = searchSource == source
+                        val underline by animateDpAsState(if (active) 40.dp else 0.dp, label = "scope")
+                        Column(
+                            modifier = Modifier.weight(1f).clip(CompactShapes.Medium)
+                                .selectable(selected = active, role = Role.Tab, onClick = { onSearchSourceChange(source) })
+                                .testTag("search_source_${source.name.lowercase()}").heightIn(min = 48.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(label, style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.width(underline).height(3.dp).background(AccentRed, CircleShape))
+                        }
+                    }
+                }
             }
         }
 
@@ -479,12 +499,11 @@ fun CompactSearchScreen(
                                 SearchRecentRow(
                                     title = entity.title,
                                     subtitle = entity.subtitle.takeIf { it.isNotBlank() && !entity.id.startsWith("q:") },
+                                    artwork = entity.artworkUrl,
+                                    roundArtwork = entity.entityType == com.music.aurelis.data.model.EntityType.ARTIST,
                                     onClick = {
-                                        if (entity.id.startsWith("q:")) {
-                                            onSuggestionClick(entity.title)
-                                        } else {
-                                            onHistoryClick(entity)
-                                        }
+                                        keyboard?.hide()
+                                        onHistoryClick(entity)
                                     },
                                     onLongClick = { onHistoryRemove(entity) },
                                     onRemove = { onHistoryRemove(entity) },
@@ -501,42 +520,6 @@ fun CompactSearchScreen(
             }
 
             if (searchSource != SearchSource.ADDONS) {
-                if (quickArtists.names.isNotEmpty()) {
-                    item(key = "search:quick_artists") {
-                        QuickArtistRow(quickArtists) { artist ->
-                            if (searchSource == SearchSource.LIBRARY) {
-                                SearchHistory.recordLocalQuery(artist)
-                                onQueryChange(artist)
-                            } else onSuggestionClick(artist)
-                        }
-                    }
-                }
-                item(key = "search:local_moods") {
-                    Column(
-                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
-                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                    ) {
-                        CompactSectionHeader(title = stringResource(if (searchSource == SearchSource.LIBRARY) R.string.compact_search_local_moods else R.string.compact_explore_filter_moods))
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                        ) {
-                            items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
-                                EditorialFilterChip(
-                                    label = mood,
-                                    selected = false,
-                                    onClick = {
-                                        if (searchSource == SearchSource.LIBRARY) {
-                                            SearchHistory.recordLocalQuery(mood)
-                                            onQueryChange(mood)
-                                        } else onSuggestionClick(mood)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             // Browse Categories Responsive Visual Grid (Catalogue only)
             if (searchSource == SearchSource.YOUTUBE) item(key = "search:categories_section") {
                 Column(
@@ -583,6 +566,44 @@ fun CompactSearchScreen(
                         }
                     }
                 }
+                if (quickArtists.names.isNotEmpty()) {
+                    item(key = "search:quick_artists") {
+                        QuickArtistRow(quickArtists, if (searchSource == SearchSource.YOUTUBE) history else emptyList()) { artist ->
+                            if (searchSource == SearchSource.LIBRARY) {
+                                SearchHistory.recordLocalQuery(artist)
+                                onQueryChange(artist)
+                            } else onSuggestionClick(artist)
+                        }
+                    }
+                }
+                item(key = "search:local_moods") {
+                    Column(
+                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
+                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                    ) {
+                        CompactSectionHeader(title = stringResource(if (searchSource == SearchSource.LIBRARY) R.string.compact_search_local_moods else R.string.compact_explore_filter_moods))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                        ) {
+                            items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
+                                Box(Modifier.width(128.dp).heightIn(min = 68.dp).clip(CompactShapes.Medium)
+                                    .background(Brush.linearGradient(SearchCategoryFallbackGradients[
+                                        (mood.hashCode() and Int.MAX_VALUE) % SearchCategoryFallbackGradients.size]))
+                                    .clickable {
+                                        if (searchSource == SearchSource.LIBRARY) {
+                                            SearchHistory.recordLocalQuery(mood)
+                                            onQueryChange(mood)
+                                        } else onSuggestionClick(mood)
+                                    } .padding(12.dp), contentAlignment = Alignment.CenterStart) {
+                                        Text(mood, color = Color.White, fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                            }
+                        }
+                    }
+                }
+            }
             }
             // AI Recommended Songs for Blank Search State (Catalogue only)
             if (effectiveAiRecs.isNotEmpty() && searchSource == SearchSource.YOUTUBE) {
@@ -629,7 +650,13 @@ fun CompactSearchScreen(
             when (searchSource) {
                 SearchSource.LIBRARY -> {
                     val sectioned = localSectioned
-                    val displaySongs = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
+                    val displaySongs = remember(sectioned, libraryResults, query) {
+                        val precision = SearchPrecision(query)
+                        val matches = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
+                        if (query.isBlank()) matches else
+                            (matches + libraryResults.filter { precision.tier(it) >= 90 })
+                                .distinctBy { it.localUri ?: it.videoId }.sortedByDescending { precision.tier(it) }
+                    }
                     if (libraryError != null) {
                         item(key = "search:local_error") {
                             CompactEmptyCard(
@@ -875,6 +902,14 @@ fun CompactSearchScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f),
                                         )
+                                    if (suggestion != query) IconButton(onClick = {
+                                        onQueryChange(suggestion)
+                                        focusRequester.requestFocus()
+                                        keyboard?.show()
+                                    }) {
+                                        Icon(Icons.Rounded.ChevronRight, contentDescription = suggestion,
+                                            tint = AccentRed, modifier = Modifier.rotate(-135f))
+                                    }
                                     }
                                     if (index < refinedSuggestions.lastIndex) {
                                         CompactHairlineDivider(startInset = 50.dp)
@@ -944,12 +979,13 @@ fun CompactSearchScreen(
                         }
                     } else {
                         // Filter pills for YouTube results
-                        item(key = "search:filter_pills") {
+                        stickyHeader(key = "search:filter_pills") {
                             LazyRow(
                                 contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                                 horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                                 modifier = Modifier
-                                    .padding(bottom = CompactSpacing.GutterMd)
+                                    .fillMaxWidth().background(MaterialTheme.colorScheme.background)
+                                    .padding(vertical = CompactSpacing.GutterSm)
                                     .testTag("search_filter_chips"),
                             ) {
                                 items(SearchFilter.entries, key = { it.name }) { option ->
@@ -993,7 +1029,24 @@ fun CompactSearchScreen(
                                         CompactEmptyCard(
                                             title = stringResource(R.string.compact_search_no_results, query),
                                             icon = Icons.Rounded.Search,
-                                        )
+                                            )
+                                            val alternatives = remember(query, history) {
+                                                val terms = query.trim().split(' ').filter { it.length > 2 }
+                                                val title = query.substringBefore(" - ").substringBefore(" de ").trim()
+                                                (listOf(title) + history.map { it.title }.filter { name ->
+                                                    terms.any { name.contains(it, ignoreCase = true) || it.contains(name, ignoreCase = true) }
+                                                }).filter { it.isNotBlank() && !it.equals(query.trim(), true) }.distinct().take(3)
+                                            }
+                                            if (alternatives.isNotEmpty()) {
+                                                Column(Modifier.padding(horizontal = CompactSpacing.PageMargin)) {
+                                                    CompactSectionHeader(title = stringResource(R.string.compact_search_suggestions))
+                                                    alternatives.forEach { term ->
+                                                        androidx.compose.material3.TextButton(onClick = { onSuggestionClick(term) }) {
+                                                            Text(term, color = AccentRed)
+                                                        }
+                                                    }
+                                                }
+                                            }
                                     }
                                 } else {
                                     val trackList = rows.mapNotNull {
@@ -1005,7 +1058,7 @@ fun CompactSearchScreen(
                                     }
                                     val isCurrentRow = playingRowMatcher(trackList, currentSong)
                                     if (filter == SearchFilter.ALL) {
-                                        val topTrack = rows.filterIsInstance<SearchResult.TopTrack>().firstOrNull()
+                                        val topTrack = rows.firstOrNull() as? SearchResult.TopTrack
                                         val topBrowse = if (topTrack == null) rows.firstOrNull() as? SearchResult.Browse else null
                                         val songsSection = rows.filterIsInstance<SearchResult.Track>()
                                         val browseRows = rows.filterIsInstance<SearchResult.Browse>().filterNot { it === topBrowse }
@@ -1234,6 +1287,8 @@ private fun SearchRecentRow(
     onRemove: () -> Unit,
     removeContentDescription: String,
     subtitle: String? = null,
+    artwork: String? = null,
+    roundArtwork: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     showDivider: Boolean = false,
 ) {
@@ -1252,12 +1307,17 @@ private fun SearchRecentRow(
                 .padding(start = CompactSpacing.PageMargin, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.History,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            if (!artwork.isNullOrBlank()) {
+                CompactArtworkBox(artworkUrl = artwork, contentDescription = title,
+                    shape = if (roundArtwork) CircleShape else CompactShapes.Small,
+                    artPx = CARD_ART_PX, modifier = Modifier.size(44.dp))
+            } else {
+                Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp))
+                }
+            }
             Spacer(Modifier.width(CompactSpacing.GutterMd))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1374,7 +1434,7 @@ private fun SearchCategoryTile(
     }
     Box(
         modifier = modifier
-            .height(100.dp)
+            .height(112.dp)
             .clip(shape)
             .background(Brush.linearGradient(resolvedBackground))
             .thumbnailBorder(shape)
@@ -1422,7 +1482,7 @@ private fun SearchCategoryTile(
             }
         }
         if (request != null) {
-            AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = sleeve)
+            AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Box(
             modifier = Modifier
@@ -1431,7 +1491,7 @@ private fun SearchCategoryTile(
                     Brush.verticalGradient(
                         0.0f to Color.Black.copy(alpha = if (request != null) 0.14f else 0.06f),
                         0.48f to Color.Black.copy(alpha = if (request != null) 0.34f else 0.16f),
-                        1.0f to Color.Black.copy(alpha = if (request != null) 0.80f else 0.62f),
+                        1.0f to Color.Black.copy(alpha = 0.82f),
                     ),
                 ),
         )
@@ -1442,10 +1502,8 @@ private fun SearchCategoryTile(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 12.dp, top = 12.dp, end = 30.dp)
-                .background(Color.Black.copy(alpha = 0.52f), CompactShapes.Large)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
         )
     }
 }
@@ -1500,7 +1558,7 @@ private fun CompactTopResultCard(
             contentDescription = song.title,
             shape = CompactShapes.Medium,
             artPx = CARD_ART_PX,
-            modifier = Modifier.size(72.dp),
+            modifier = Modifier.size(80.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1789,7 +1847,7 @@ internal fun selectQuickArtists(
 }
 
 @Composable
-internal fun QuickArtistRow(artists: QuickArtists, onSelect: (String) -> Unit) {
+internal fun QuickArtistRow(artists: QuickArtists, history: List<SearchHistoryEntity> = emptyList(), onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
         CompactSectionHeader(title = stringResource(
             if (artists.frequent) R.string.top_artists else R.string.compact_search_filter_artists,
@@ -1800,7 +1858,23 @@ internal fun QuickArtistRow(artists: QuickArtists, onSelect: (String) -> Unit) {
             modifier = Modifier.testTag("search_quick_artists"),
         ) {
             items(artists.names, key = { it }) { artist ->
-                EditorialFilterChip(label = artist, selected = false, onClick = { onSelect(artist) })
+                val photo = history.firstOrNull {
+                    it.entityType == com.music.aurelis.data.model.EntityType.ARTIST && it.title.equals(artist, true)
+                }?.artworkUrl
+                Column(modifier = Modifier.width(84.dp).clip(CompactShapes.Medium).clickable { onSelect(artist) },
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(68.dp).clip(CircleShape).background(Brush.linearGradient(
+                        SearchCategoryFallbackGradients[(artist.hashCode() and Int.MAX_VALUE) % SearchCategoryFallbackGradients.size])),
+                        contentAlignment = Alignment.Center) {
+                        Text(artist.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1) }.uppercase(),
+                            color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        if (!photo.isNullOrBlank()) AsyncImage(model = photo, contentDescription = null,
+                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(artist, style = MaterialTheme.typography.labelMedium, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                }
             }
         }
     }

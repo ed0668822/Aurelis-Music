@@ -4339,29 +4339,7 @@ private fun AurelisApp(
                                     typeaheadResults = viewModel.typeaheadResults.collectAsStateWithLifecycle().value,
                                     onSubmit = viewModel::submitSearch,
                                     onSuggestionClick = viewModel::searchFor,
-                                    onHistoryClick = { entity ->
-                                        when (entity.entityType) {
-                                            EntityType.TRACK -> {
-                                                playRadio(
-                                                    Song(
-                                                        videoId = entity.id,
-                                                        title = entity.title,
-                                                        artist = entity.subtitle,
-                                                        thumbnailUrl = entity.artworkUrl,
-                                                    ),
-                                                    QueueSource(entity.title, PlaybackSourceType.SEARCH),
-                                                )
-                                            }
-                                            EntityType.ALBUM, EntityType.ARTIST, EntityType.PLAYLIST, EntityType.OTHER -> {
-                                                viewModel.openDetail(
-                                                    browseId = entity.id,
-                                                    title = entity.title,
-                                                    subtitle = entity.subtitle,
-                                                    thumbnailUrl = entity.artworkUrl,
-                                                )
-                                            }
-                                        }
-                                    },
+                                    onHistoryClick = viewModel::searchRecent,
                                     onHistoryRemove = { entity -> viewModel.removeSearch(entity.id) },
                                     onHistoryClear = viewModel::clearSearchHistory,
                                     onTypeaheadLongPress = openSongMenu,
