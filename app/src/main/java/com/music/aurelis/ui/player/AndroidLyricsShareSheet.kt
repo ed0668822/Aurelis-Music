@@ -1,6 +1,9 @@
 package com.music.aurelis.ui.player
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import android.graphics.Bitmap
 import com.music.aurelis.ui.screens.SegmentedControl
 import java.io.File
@@ -91,13 +94,25 @@ internal fun AndroidLyricsShareSheet(
     // The 9:16 story is what these are mostly made for, so it is where the
     // sheet opens; the card cut to its lines is one tap away.
     var story by remember(request) { mutableStateOf(true) }
-    var asVideo by remember(request) { mutableStateOf(true) }
+
     // Synced lines carry where they are sung: the share becomes a video of
     // that stretch of the song, each line lighting up as the vocal reaches it.
     val timeline = remember(request) { shareTimeline(request.lines) }
-    val videoPossible = timeline != null
+    var asVideo by remember(request) { mutableStateOf(timeline != null) }
     val stillFits = remember(request) { fitsStaticLyrics(context, request.lines) }
+    val videoPossible = timeline != null || (stillFits && request.lines.none { it.startMs != null })
     val isVideo = asVideo && videoPossible
+    val moving = isVideo && timeline != null
+    var selectedAudio by remember(request) { mutableStateOf<android.net.Uri?>(null) }
+    var problem by remember(request) { mutableStateOf<Int?>(null) }
+    val chooseAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            selectedAudio = uri
+            saved = false
+            failed = false
+            problem = null
+        }
+    }
     // Saving runs from the tap until the file is in the gallery: the export,
     // then the copy. "Saved!" only once both are done.
     var saving by remember(request) { mutableStateOf(false) }
@@ -112,7 +127,7 @@ internal fun AndroidLyricsShareSheet(
         failed = false
         saved = false
         runCatching {
-            val paint = lyricsCardPainter(context, request, story, showLogo = true, moving = isVideo)
+            val paint = lyricsCardPainter(context, request, story, showLogo = true, moving = moving)
             image = withContext(Dispatchers.Default) { paint.render(if (isVideo) timeline?.trackMsAt(0L) else null) }
             painter = paint
         }.onFailure { failed = true }
@@ -121,21 +136,28 @@ internal fun AndroidLyricsShareSheet(
     // One export per look, reused by Save and Share alike.
     var exporting by remember(request) { mutableStateOf(false) }
     var exportProgress by remember(request) { mutableStateOf<Int?>(null) }
-    var exported by remember(request) { mutableStateOf<Pair<Boolean, File>?>(null) }
+    var exported by remember(request, selectedAudio) { mutableStateOf<Pair<Boolean, File>?>(null) }
     suspend fun videoFile(): File? {
         val look = story
-        exported?.takeIf { it.first == look && it.second.exists() }?.let { return it.second }
         failed = false
+        problem = null
+        exported?.takeIf { it.first == look && it.second.exists() }?.let { return it.second }
         exporting = true
         exportProgress = 0
         return try {
-            val overlay = lyricsCardPainter(context, request, story, showLogo = true, transparent = true, moving = true)
-            exportLyricsVideo(context, request, overlay) { progress ->
+            val overlay = lyricsCardPainter(context, request, story, showLogo = true, transparent = true, moving = moving)
+            exportLyricsVideo(context, request, overlay, selectedAudio) { progress ->
                 exportProgress = progress
-            }?.also { exported = look to it }
+            }.also { file ->
+                if (file != null) exported = look to file else problem = R.string.lyric_encode_failed
+            }
+        } catch (_: MissingLyricsAudio) {
+            problem = R.string.lyric_audio_missing
+            null
         } catch (cancel: kotlinx.coroutines.CancellationException) {
             throw cancel
         } catch (_: Exception) {
+            problem = R.string.lyric_encode_failed
             null
         } finally {
             exporting = false
@@ -160,6 +182,8 @@ internal fun AndroidLyricsShareSheet(
             Text(
                 text = if (isVideo && timeline != null) {
                     stringResource(R.string.lyrics_motion_length, (timeline.durationMs + 999L) / 1000L)
+                } else if (isVideo) {
+                    stringResource(R.string.lyric_static_length, STATIC_CLIP_MS / 1000L)
                 } else stringResource(R.string.lyrics_share_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.7f),
@@ -175,7 +199,7 @@ internal fun AndroidLyricsShareSheet(
                 selectedIndex = if (asVideo && videoPossible) 0 else 1,
                 onSelect = {
                     haptics.play(Haptic.Tap)
-                    asVideo = it == 0
+                    if (!saving && !exporting) asVideo = it == 0
                 },
                 disabled = when { !videoPossible -> setOf(0); !stillFits -> setOf(1); else -> emptySet() },
             )
@@ -216,7 +240,7 @@ internal fun AndroidLyricsShareSheet(
                 label = stringResource(if (story) R.string.lyrics_share_story_revert else R.string.lyrics_share_story),
                 icon = if (story) Icons.Rounded.Image else ImageVector.vectorResource(R.drawable.ic_instagram),
                 accent = false,
-                enabled = image != null,
+                enabled = image != null && !saving && !exporting,
                 plainFill = PlainFill,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -225,9 +249,18 @@ internal fun AndroidLyricsShareSheet(
                 },
             )
 
+            if (isVideo && (failed || selectedAudio != null)) {
+                Text(
+                    text = stringResource(if (selectedAudio == null) R.string.lyric_pick_audio else R.string.lyric_change_audio),
+                    color = Color.White,
+                    modifier = Modifier.clickable(enabled = !saving && !exporting) {
+                        chooseAudio.launch(arrayOf("audio/*"))
+                    }.padding(6.dp),
+                )
+            }
             if (failed) {
                 Text(
-                    text = stringResource(if (isVideo) R.string.lyrics_motion_error else R.string.couldnt_draw_picture),
+                    text = stringResource(if (isVideo) (problem ?: R.string.lyric_output_failed) else R.string.couldnt_draw_picture),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
@@ -307,9 +340,11 @@ internal fun AndroidLyricsShareSheet(
                                     failed = true
                                     saved = false
                                 } else {
-                                    context.startActivity(
-                                        Intent.createChooser(send, shareYourLyrics),
-                                    )
+                                    try {
+                                        context.startActivity(Intent.createChooser(send, shareYourLyrics))
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        failed = true
+                                    }
                                 }
                             }
                         }

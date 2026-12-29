@@ -120,6 +120,7 @@ internal suspend fun exportLyricsVideo(
     request: LyricsShareRequest,
     /** The card without its backdrop, drawn at any moment of the song. */
     painter: LyricsCardPainter,
+    selectedAudio: Uri? = null,
     onProgress: ((Int) -> Unit)? = null,
 ): File? {
     val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
@@ -128,18 +129,24 @@ internal suspend fun exportLyricsVideo(
             System.currentTimeMillis() - it.lastModified() > 86_400_000L }?.forEach { it.delete() }
     }
     val out = File(folder, "lyrics-${java.util.UUID.randomUUID()}.mp4")
-    val timeline = shareTimeline(request.lines) ?: return null
+    val synced = shareTimeline(request.lines)
+    if (synced == null && (request.lines.any { it.startMs != null } || !fitsStaticLyrics(context, request.lines))) return null
+    val timeline = synced ?: ShareTimeline(listOf(0L to STATIC_CLIP_MS), emptyList(), STATIC_CLIP_MS)
+    val sources = if (selectedAudio != null) {
+        listOf(ShareAudio(androidx.media3.datasource.DefaultDataSource.Factory(context), selectedAudio, timeline))
+    } else songSources(context, request.song, timeline)
+    if (sources.isEmpty()) throw MissingLyricsAudio()
     // H.264 wants even sides; the card's height is whatever its lines came to.
     val width = painter.width and 1.inv()
     val height = painter.height and 1.inv()
-    val overlay = SyncedOverlay(painter, timeline, width, height)
+    val overlay = SyncedOverlay(painter, synced, width, height)
     // Leave one AAC frame and one video frame for encoder rounding at the boundary.
     val lengthMs = minOf(timeline.durationMs, MAX_SHARE_MS - 50L)
 
     // The still backdrop, as an image the export can hold for the video's length.
     val backdrop = withContext(Dispatchers.IO) {
         runCatching {
-            val file = File(folder, BACKDROP_FILE_NAME)
+            val file = File(folder, out.nameWithoutExtension + ".png")
             val picture = renderLyricsShareBackdrop(request, height)
             file.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
             file
@@ -160,15 +167,24 @@ internal suspend fun exportLyricsVideo(
         return transform(context, EditedMediaItemSequence.Builder(still).build(), audio, overlay, out, onProgress)
     }
 
-    for (source in songSources(context, request.song, timeline)) {
-        try {
-            if (attempt(source) && validLyricsMovie(out, lengthMs)) return out
-        } catch (cancel: kotlinx.coroutines.CancellationException) {
-            throw cancel
-        } catch (failure: Exception) {
-            Log.w(TAG, "Lyrics export failed", failure)
+    var complete = false
+    try {
+        for (source in sources) {
+            try {
+                if (attempt(source) && validLyricsMovie(out, lengthMs)) {
+                    complete = true
+                    return out
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                Log.w(TAG, "Lyrics export failed", failure)
+            }
+            out.delete()
         }
-        out.delete()
+    } finally {
+        backdrop.delete()
+        if (!complete) out.delete()
     }
     return null
 }
@@ -235,15 +251,15 @@ private object SongAudio
 @androidx.annotation.OptIn(UnstableApi::class)
 private class ShareAudio(val factory: DataSource.Factory, val uri: Uri, val timeline: ShareTimeline)
 
-/** Use the exact local recording, a download, or a complete read-only playback cache. */
+/** Use the exact local recording, a download, or a read-only playback cache. */
 @androidx.annotation.OptIn(UnstableApi::class)
 private suspend fun songSources(context: Context, song: Song, timeline: ShareTimeline): List<ShareAudio> =
     withContext(Dispatchers.IO) {
         val id = song.videoId
         val local = listOfNotNull(id, com.music.aurelis.download.Downloads.saved.value[id])
-            .distinct().map { Uri.parse(it) }.filter { it.scheme == "content" || it.scheme == "file" }
+            .distinct().map { if (it.startsWith("/")) Uri.fromFile(File(it)) else Uri.parse(it) }.filter { it.scheme == "content" || it.scheme == "file" }
         val cached = try {
-            AudioCache.replayCachedSources(listOf(song))[id]?.let { Uri.parse(it) }
+            AudioCache.lyricsCachedSource(song)?.let { Uri.parse(it) }
         } catch (cancel: kotlinx.coroutines.CancellationException) {
             throw cancel
         } catch (_: Exception) {
@@ -266,7 +282,7 @@ private suspend fun validLyricsMovie(file: File, expectedMs: Long): Boolean = wi
             val mime = format.getString(android.media.MediaFormat.KEY_MIME) ?: continue
             if (!mime.startsWith("video/") && !mime.startsWith("audio/")) continue
             val duration = format.getLong(android.media.MediaFormat.KEY_DURATION)
-            if (duration !in ((expectedMs - 150L) * 1000L)..(MAX_SHARE_MS * 1000L)) return@withContext false
+            if (duration !in ((expectedMs - 150L) * 1000L)..(minOf(MAX_SHARE_MS, expectedMs + 150L) * 1000L)) return@withContext false
             reader.selectTrack(index)
             reader.seekTo(0L, android.media.MediaExtractor.SEEK_TO_CLOSEST_SYNC)
             if (reader.sampleTrackIndex != index || !reader.advance()) return@withContext false
@@ -457,7 +473,8 @@ private const val MAX_SHARE_MS = 60_000L
 private const val MIN_LINE_MS = 300L
 
 private const val FRAME_RATE = 60
-private const val BACKDROP_FILE_NAME = "lyrics-backdrop.png"
+internal const val STATIC_CLIP_MS = 15_000L
+internal class MissingLyricsAudio : java.io.IOException()
 private const val TAG = "LyricsShareVideo"
 /** Comfortably past what Instagram re-encodes a 1080p story to. */
 private const val VIDEO_BITRATE = 10_000_000

@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">Primeros %1$d s · Letra fija</string>
+    <string name="lyric_pick_audio">Elegir una copia local de esta grabación</string>
+    <string name="lyric_change_audio">Audio local elegido · Cambiar</string>
+    <string name="lyric_audio_missing">Falta el audio. Elige la misma versión en este dispositivo.</string>
+    <string name="lyric_encode_failed">No se pudo leer el fragmento completo o codificar el video. Prueba con una copia local o menos líneas.</string>
+    <string name="lyric_output_failed">No se pudo guardar o compartir. Revisa el almacenamiento y vuelve a intentarlo.</string>
+</resources>

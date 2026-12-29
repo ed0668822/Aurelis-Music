@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">First %1$d s · Fixed lyrics</string>
+    <string name="lyric_pick_audio">Choose a local copy of this recording</string>
+    <string name="lyric_change_audio">Local audio selected · Change</string>
+    <string name="lyric_audio_missing">No readable recording found. Choose the same version on this device.</string>
+    <string name="lyric_encode_failed">Could not read the whole clip or encode the video. Try a local copy or fewer lines.</string>
+    <string name="lyric_output_failed">Could not save or share the file. Check storage and try again.</string>
+</resources>

@@ -1205,6 +1205,13 @@ object AudioCache {
      */
     /** Replay reads only complete, previously played renditions; no network or new files. */
     internal suspend fun replayCachedSources(songs: List<Song>): Map<String, String> =
+        cachedShareSources(songs, requireComplete = true)
+
+    /** Only the decoder knows which byte ranges a clip needs. Never fill holes from the network. */
+    internal suspend fun lyricsCachedSource(song: Song): String? =
+        cachedShareSources(listOf(song), requireComplete = false)[song.videoId]
+
+    private suspend fun cachedShareSources(songs: List<Song>, requireComplete: Boolean): Map<String, String> =
         withContext(Dispatchers.IO) {
             if (!::cache.isInitialized) return@withContext emptyMap()
             songs.mapNotNull { song ->
@@ -1217,7 +1224,7 @@ object AudioCache {
                 if (meta.get(META_MEDIA_ID, null as String?) != song.videoId ||
                     meta.get(META_PLAYED, null as String?) == null ||
                     (origin != Origin.YOUTUBE.name && origin != Origin.JIOSAAVN.name) ||
-                    !isComplete(key)
+                    (if (requireComplete) !isComplete(key) else !cache.isCached(key, 0L, 1L))
                 ) return@mapNotNull null
                 song.videoId to Uri.Builder().scheme("aurelis").authority("replay")
                     .appendQueryParameter("key", key).build().toString()
