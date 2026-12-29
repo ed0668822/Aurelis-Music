@@ -199,7 +199,7 @@ fun CompactExploreScreen(
         )
     }
 
-    val featuredItem = remember(newReleases, homeShelves, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
+    val featuredItems = remember(newReleases, homeShelves, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
         val personalizedPool = IntelligenceFeedRanker.rankExploreItems(
             items = (newReleases + homeShelves.flatMap { it.items })
                 .filter { !it.thumbnailUrl.isNullOrBlank() && (it.browseId != null || it.videoId != null) }
@@ -208,20 +208,25 @@ fun CompactExploreScreen(
             preferredGenres = effectiveGenres,
             ranker = if (aiEnabled) exploreRanker else null,
         )
-        personalizedPool.firstOrNull()
-            ?: newReleases.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }
-            ?: newReleases.firstOrNull()
-            ?: homeShelves.firstOrNull()?.items?.firstOrNull()
+        personalizedPool.take(6).ifEmpty {
+            listOfNotNull(newReleases.firstOrNull() ?: homeShelves.firstOrNull()?.items?.firstOrNull())
+        }
     }
 
-    val topChartSongs = remember(homeShelves, newReleaseShelves, fallbackSongs, effectiveArtists, effectiveGenres, aiEnabled) {
-        val chartShelf = (homeShelves + newReleaseShelves).firstOrNull { shelf ->
-            val lower = shelf.title.lowercase()
-            (lower.contains("chart") || lower.contains("top") ||
-                lower.contains("éxito") || lower.contains("trending") ||
-                lower.contains("popular")) && shelf.items.any { it.videoId != null }
+    val featuredItem = featuredItems.firstOrNull()
+    val chart = remember(homeShelves, newReleaseShelves) {
+        (homeShelves + newReleaseShelves).firstOrNull { shelf ->
+            val label = shelf.title.lowercase()
+            listOf("chart", "top ", "éxito", "trending", "popular").any { label.contains(it) } &&
+                shelf.items.any { it.videoId != null }
         }
-        val fromShelves = (chartShelf?.items.orEmpty() + homeShelves.flatMap { it.items } + newReleaseShelves.flatMap { it.items })
+    }
+    val chartTracks = remember(chart) {
+        chart?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem).distinctBy { it.videoId }
+    }
+    val topChartSongs = remember(homeShelves, newReleaseShelves, fallbackSongs, effectiveArtists, effectiveGenres, aiEnabled) {
+        if (chartTracks.isNotEmpty()) return@remember chartTracks.take(12)
+        val fromShelves = (homeShelves.flatMap { it.items } + newReleaseShelves.flatMap { it.items })
             .mapNotNull(InnertubeParser::songFromShelfItem)
         val chartCandidates = if (fromShelves.isNotEmpty()) fromShelves else fallbackSongs
         val combined = if (fromShelves.isNotEmpty()) {
@@ -266,7 +271,7 @@ fun CompactExploreScreen(
         }.take(5)
     }
 
-    val topSongsLabel = stringResource(R.string.compact_explore_top_songs)
+    val topSongsLabel = chart?.title?.takeIf { chartTracks.isNotEmpty() } ?: stringResource(R.string.compact_home_recommendations)
     val newReleasesLabel = stringResource(R.string.compact_explore_new_releases)
     val chipLabels = mapOf(
         ExploreFilterChip.NEW to stringResource(ExploreFilterChip.NEW.labelRes),
@@ -330,38 +335,64 @@ fun CompactExploreScreen(
                             R.string.compact_explore_featured_eyebrow
                         },
                     )
-                    val resolvedFeaturedArt = remember(featuredItem, topChartSongs, newReleases) {
-                        AppleMusicRedesignCoordinator.selectFeaturedArtworkUrl(
-                            primaryUrl = featuredItem.thumbnailUrl,
-                            chartFallbackUrls = topChartSongs.map { it.thumbnailUrl },
-                            releaseFallbackUrls = newReleases.map { it.thumbnailUrl },
-                        )
-                    }
                     Column(
-                        modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                     ) {
                         Text(
+                            modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
                             text = eyebrowText.uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
-                        EditorialSpotlightCard(
-                            title = featuredItem.title,
-                            subtitle = featuredItem.subtitle,
-                            artworkUrl = resolvedFeaturedArt,
-                            playContentDescription = stringResource(R.string.play),
-                            onClick = { onItemClick(featuredItem, newReleasesLabel) },
-                            onLongPress = { onItemLongPress(featuredItem) },
-                            modifier = Modifier.testTag("explore_featured_card"),
-                        )
+                        val carousel = rememberLazyListState()
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val width = if (featuredItems.size == 1) maxWidth - 32.dp else (maxWidth * .84f).coerceAtMost(440.dp)
+                            LazyRow(
+                                state = carousel,
+                                contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                flingBehavior = rememberSnapFlingBehavior(lazyListState = carousel),
+                            ) {
+                                items(featuredItems, key = { it.browseId ?: it.videoId ?: it.title }) { feature ->
+                                    Box(Modifier.width(width)) {
+                                        EditorialSpotlightCard(
+                                            title = feature.title,
+                                            subtitle = feature.subtitle,
+                                            artworkUrl = feature.thumbnailUrl,
+                                            playContentDescription = stringResource(R.string.play),
+                                            onClick = { onItemClick(feature, newReleasesLabel) },
+                                            onLongPress = { onItemLongPress(feature) },
+                                            modifier = Modifier.testTag("explore_featured_card"),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (featuredItems.size > 1) {
+                            Text(
+                                text = "${(if (!carousel.canScrollForward) featuredItems.size else carousel.firstVisibleItemIndex + 1).coerceAtMost(featuredItems.size)} / ${featuredItems.size}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
+                            )
+                        }
                     }
                 }
             }
 
             // Top Canciones (Compact Numbered List)
-            if ((activeFilter == null || activeFilter == ExploreFilterChip.CHARTS) && topChartSongs.isNotEmpty()) {
+            if (activeFilter == ExploreFilterChip.CHARTS && chartTracks.isEmpty()) {
+                item(key = "explore:no_chart") {
+                    CompactEmptyCard(
+                        title = stringResource(R.string.no_results),
+                        actionLabel = stringResource(R.string.try_again),
+                        onAction = onRetry,
+                    )
+                }
+            }
+            if (topChartSongs.isNotEmpty() && (activeFilter == null || (activeFilter == ExploreFilterChip.CHARTS && chartTracks.isNotEmpty()))) {
                 item(key = "explore:top_songs") {
                     val isCurrentRow = remember(topChartSongs, currentSong) {
                         playingRowMatcher(topChartSongs, currentSong)
@@ -374,7 +405,7 @@ fun CompactExploreScreen(
                                 onShowAllShelf(
                                     HomeShelf(
                                         title = topSongsLabel,
-                                        items = topChartSongs.map { song ->
+                                        items = chartTracks.ifEmpty { topChartSongs }.map { song ->
                                             ShelfItem(
                                                 title = song.title,
                                                 subtitle = song.artist,
@@ -391,7 +422,7 @@ fun CompactExploreScreen(
                             songs = topChartSongs,
                             isCurrentRow = isCurrentRow,
                             isPlaying = isPlaying,
-                            showRank = true,
+                            showRank = chartTracks.isNotEmpty(),
                             showDuration = false,
                             onSongClick = { index -> onSongClick(topChartSongs, index, topSongsLabel) },
                             onSongMoreClick = onSongLongPress,

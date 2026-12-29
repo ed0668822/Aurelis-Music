@@ -415,19 +415,33 @@ fun CompactLibraryScreen(
             .distinctBy { it.browseId ?: it.title }
             .size
     }
-    val bentoAlbumCount = remember(shelves, localAlbums) {
-        val remoteAlbums = shelves
-            .filter { it.title.contains("album", ignoreCase = true) || it.title.contains("álbum", ignoreCase = true) }
-            .flatMap { it.items }
-        (remoteAlbums + localAlbums).distinctBy { it.browseId ?: it.title }.size
+    val albumPreview = remember(shelves, localAlbums) {
+        val remote = shelves.filter {
+            it.title.contains("album", ignoreCase = true) || it.title.contains("álbum", ignoreCase = true)
+        }.flatMap { it.items }
+        (remote + localAlbums).distinctBy { it.browseId ?: it.title }
     }
-    val bentoArtistCount = remember(shelves, localArtists) {
-        val remoteArtists = shelves
-            .filter { it.title.contains("artist", ignoreCase = true) || it.title.contains("artista", ignoreCase = true) }
-            .flatMap { it.items }
-        (remoteArtists.map { it.title.lowercase(Locale.ROOT) } + localArtists.map { it.title.lowercase(Locale.ROOT) })
-            .distinct()
-            .size
+    val artistPreview = remember(shelves) {
+        shelves.filter {
+            it.title.contains("artist", ignoreCase = true) || it.title.contains("artista", ignoreCase = true)
+        }.flatMap { it.items }.distinctBy { it.title.lowercase(Locale.ROOT) }
+    }
+    val bentoAlbumCount = albumPreview.size
+    val bentoArtistCount = remember(artistPreview, localArtists) {
+        (artistPreview.map { it.title.lowercase(Locale.ROOT) } + localArtists.map { it.title.lowercase(Locale.ROOT) })
+            .distinct().size
+    }
+    val additions = remember(deviceSongs) {
+        deviceSongs.asSequence().filter { (it.localDateAddedSeconds ?: 0L) > 0L }
+            .sortedByDescending { it.localDateAddedSeconds }.take(8).toList()
+    }
+    val playPreview: (List<Song>, Int) -> Unit = { tracks, index ->
+        val target = controller
+        if (target != null) {
+            coroutineScope.launch { target.playSongs(tracks, index) }
+        } else {
+            onOpenCategory(LibraryCategoryKind.SONGS)
+        }
     }
 
     val playlistsLabel = stringResource(R.string.compact_library_playlists)
@@ -503,19 +517,6 @@ fun CompactLibraryScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            EditorialTonalIconButton(
-                                icon = SfIcons.Cached,
-                                contentDescription = stringResource(R.string.compact_library_scan),
-                                tint = headerAccent,
-                                onClick = triggerScanOrPermission,
-                                modifier = Modifier.testTag("library_scan_button"),
-                            )
-                            EditorialTonalIconButton(
-                                icon = if (recentItemsAsList) Icons.Rounded.GridView else Icons.Rounded.ViewList,
-                                contentDescription = stringResource(R.string.compact_library_change_view),
-                                onClick = { recentItemsAsList = !recentItemsAsList },
-                                modifier = Modifier.testTag("library_toggle_view"),
-                            )
                             Box {
                                 Box(
                                     modifier = Modifier
@@ -523,7 +524,7 @@ fun CompactLibraryScreen(
                                         .background(headerAccent.copy(alpha = 0.13f))
                                         .pressScale()
                                         .clickable { editMenuOpen = true }
-                                        .heightIn(min = 38.dp)
+                                        .heightIn(min = 48.dp)
                                         .padding(horizontal = 13.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -538,6 +539,24 @@ fun CompactLibraryScreen(
                                     expanded = editMenuOpen,
                                     onDismissRequest = { editMenuOpen = false },
                                 ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.compact_library_scan)) },
+                                        leadingIcon = { Icon(SfIcons.Cached, null, tint = headerAccent) },
+                                        modifier = Modifier.testTag("library_scan_button"),
+                                        onClick = {
+                                            editMenuOpen = false
+                                            triggerScanOrPermission()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.compact_library_change_view)) },
+                                        leadingIcon = { Icon(if (recentItemsAsList) Icons.Rounded.GridView else Icons.Rounded.ViewList, null) },
+                                        modifier = Modifier.testTag("library_toggle_view"),
+                                        onClick = {
+                                            editMenuOpen = false
+                                            recentItemsAsList = !recentItemsAsList
+                                        },
+                                    )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.new_playlist)) },
                                         leadingIcon = {
@@ -630,6 +649,10 @@ fun CompactLibraryScreen(
                 }
             }
 
+            item(key = "library:summary_controls") {
+                Spacer(Modifier.height(CompactSpacing.GutterLg))
+                LibraryEditorialCategoryList(rows = categoryRows)
+            }
             // Pinned music elevated to the top of Library (max 6 local-only items)
             if (pinnedShelfItems.isNotEmpty()) {
                 item(key = "library:pinned") {
@@ -688,9 +711,17 @@ fun CompactLibraryScreen(
                 }
             }
 
-            item(key = "library:summary_controls") {
-                Spacer(Modifier.height(CompactSpacing.GutterLg))
-                LibraryEditorialCategoryList(rows = categoryRows)
+            if (additions.isNotEmpty()) {
+                item(key = "library:recent_additions") {
+                    CollectionTracks(stringResource(R.string.compact_library_recently_added), additions,
+                        onOpenLocalMusic, playPreview)
+                }
+            }
+            if (unifiedLikedSongs.isNotEmpty()) {
+                item(key = "library:liked_preview") {
+                    CollectionTracks(stringResource(R.string.auto_liked), unifiedLikedSongs.take(8),
+                        { onOpenCategory(LibraryCategoryKind.SONGS) }, playPreview)
+                }
             }
 
             // Downloads shelf (only when downloads exist; max 5 items)
@@ -775,6 +806,36 @@ fun CompactLibraryScreen(
                 }
             }
 
+            listOf(
+                Triple(playlistsLabel, LibraryCategoryKind.PLAYLISTS, sortedPlaylists.take(8)),
+                Triple(albumsLabel, LibraryCategoryKind.ALBUMS, albumPreview),
+                Triple(artistsLabel, LibraryCategoryKind.ARTISTS, artistPreview),
+            ).forEach { (title, category, entries) ->
+                if (entries.isNotEmpty()) {
+                    item(key = "library:preview:$category") {
+                        Spacer(Modifier.height(CompactSpacing.Section))
+                        CompactSectionHeader(title = title, showChevron = true,
+                            onActionClick = { onOpenCategory(category) })
+                        Spacer(Modifier.height(CompactSpacing.GutterSm))
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                        ) {
+                            items(entries.take(8)) { entry ->
+                                CompactSquareCard(
+                                    title = entry.title,
+                                    subtitle = entry.subtitle,
+                                    artworkUrl = entry.thumbnailUrl,
+                                    isCircular = category == LibraryCategoryKind.ARTISTS,
+                                    modifier = Modifier.width(124.dp),
+                                    onClick = { onShelfItemClick(entry) },
+                                    onLongPress = { onShelfItemLongPress(entry) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             // Every local album on the device (grid/list toggle)
             item(key = "library:local_albums_header") {
                 Spacer(Modifier.height(CompactSpacing.Section))
@@ -1547,6 +1608,32 @@ private fun LibraryTaggedSquareCard(
                     maxLines = 1,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CollectionTracks(
+    title: String,
+    tracks: List<Song>,
+    open: () -> Unit,
+    play: (List<Song>, Int) -> Unit,
+) {
+    Spacer(Modifier.height(CompactSpacing.Section))
+    CompactSectionHeader(title = title, showChevron = true, onActionClick = open)
+    Spacer(Modifier.height(CompactSpacing.GutterSm))
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        itemsIndexed(tracks) { index, song ->
+            CompactSquareCard(
+                title = song.title,
+                subtitle = song.artist,
+                artworkUrl = song.thumbnailUrl,
+                modifier = Modifier.width(124.dp),
+                onClick = { play(tracks, index) },
+            )
         }
     }
 }

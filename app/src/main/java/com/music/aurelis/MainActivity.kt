@@ -4193,6 +4193,13 @@ private fun AurelisApp(
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
                                     listState = radioListState,
+                                    artistSeeds = discovery.favoriteSongsForPicks,
+                                    recentSeeds = remember(visibleHomeState) {
+                                        (visibleHomeState as? UiState.Success)?.data.orEmpty()
+                                            .firstOrNull { it.title == YtMusicRepository.RECENT_TITLE }
+                                            ?.items.orEmpty().mapNotNull { shelfSong(it) }
+                                            .filterNot { isLiveStream(it) }.distinctBy { it.videoId }.take(8)
+                                    },
                                     likedFallbackArtworks = radioLikedArtworks,
                                     replayFallbackArtworks = radioReplayArtworks,
                                     onPlayFeaturedSeed = { seed ->
@@ -4931,6 +4938,10 @@ private fun AurelisApp(
                         scrollConnection = navBarScroll,
                         song = player.song,
                         isPlaying = player.isPlaying,
+                        progress = {
+                            val duration = player.durationMs
+                            if (duration > 0L) player.position.positionMs.toFloat() / duration else 0f
+                        },
                         isLoading = playPauseBusy,
                         onPlayPause = {
                             togglePlayPause()
@@ -4985,6 +4996,10 @@ private fun AurelisApp(
                             queue = player.queue,
                             queueIndex = player.queueIndex,
                             isPlaying = player.isPlaying,
+                            progress = {
+                                val duration = player.durationMs
+                                if (duration > 0L) player.position.positionMs.toFloat() / duration else 0f
+                            },
                             isLoading = playPauseBusy,
                             hazeState = hazeState,
                             onPlayPause = {

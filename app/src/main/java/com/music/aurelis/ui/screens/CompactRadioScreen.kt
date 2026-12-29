@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -140,6 +141,8 @@ fun CompactRadioScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     isStartingFeatured: Boolean = false,
+    artistSeeds: List<Song> = emptyList(),
+    recentSeeds: List<Song> = emptyList(),
     likedFallbackArtworks: List<String> = emptyList(),
     replayFallbackArtworks: List<String> = emptyList(),
 ) {
@@ -180,7 +183,7 @@ fun CompactRadioScreen(
     ) {
         AmbientRedGlassBackdrop(
             listState = listState,
-            intensity = 0.70f,
+            intensity = 0.32f,
             modifier = Modifier.align(Alignment.TopCenter),
         )
         com.music.aurelis.ui.components.CrimsonList(
@@ -199,6 +202,17 @@ fun CompactRadioScreen(
             if (radioUi.offline) {
                 item(key = "radio:offline") {
                     CompactOfflineBanner(message = stringResource(R.string.compact_offline_banner))
+                }
+            }
+
+            if (featuredSeedSong != null) {
+                item(key = "radio:featured") {
+                    RadioFeaturedCard(
+                        song = featuredSeedSong,
+                        playing = isPlaying && currentSong?.videoId == featuredSeedSong.videoId,
+                        isStarting = isStartingFeatured,
+                        onPlay = { onPlayFeaturedSeed(featuredSeedSong) },
+                    )
                 }
             }
 
@@ -231,16 +245,12 @@ fun CompactRadioScreen(
                 }
             }
 
-            if (featuredSeedSong != null) {
-                item(key = "radio:featured") {
-                    RadioFeaturedCard(
-                        song = featuredSeedSong,
-                        isStarting = isStartingFeatured,
-                        onPlay = { onPlayFeaturedSeed(featuredSeedSong) },
-                    )
+            if (recentSeeds.isNotEmpty()) {
+                item(key = "radio:recent_seeds") {
+                    RadioSeedShelf(stringResource(R.string.compact_recently_played), recentSeeds,
+                        false, isStartingFeatured, onPlayFeaturedSeed)
                 }
             }
-
             if (!signedIn) {
                 item(key = "radio:sign_in") {
                     CompactEmptyCard(
@@ -328,6 +338,12 @@ fun CompactRadioScreen(
             }
 
             // Live internet radio section backed by Radio Browser
+            if (artistSeeds.isNotEmpty()) {
+                item(key = "radio:artist_seeds") {
+                    RadioSeedShelf(stringResource(R.string.top_artists), artistSeeds,
+                        true, isStartingFeatured, onPlayFeaturedSeed)
+                }
+            }
             item(key = "radio:live_section") {
                 Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                     CompactSectionHeader(title = stringResource(R.string.radio_live_title))
@@ -474,13 +490,14 @@ fun CompactRadioScreen(
 private fun RadioFeaturedCard(
     song: Song,
     onPlay: () -> Unit,
+    playing: Boolean,
     isStarting: Boolean = false,
 ) {
     val palette = rememberArtworkPalette(imageUrl = song.thumbnailUrl, artPx = HEADER_ART_PX)
     val shape = CompactShapes.ExtraLarge
     val eyebrow = stringResource(R.string.radio_featured_for_you)
     val playDescription = stringResource(R.string.start_radio)
-    val surfaceTop = lerp(lerp(palette.wash, AccentRed, 0.15f), Color.Black, 0.28f)
+    val surfaceTop = lerp(lerp(palette.wash, AccentRed, 0.15f), Color.Black, 0.42f)
     val surfaceBottom = lerp(palette.wash, Color.Black, 0.54f)
 
     Box(
@@ -510,7 +527,7 @@ private fun RadioFeaturedCard(
                 fallbackIcon = Icons.Rounded.Radio,
                 shape = CompactShapes.Medium,
                 artPx = HEADER_ART_PX,
-                modifier = Modifier.size(100.dp),
+                modifier = Modifier.size(96.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -520,6 +537,7 @@ private fun RadioFeaturedCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    if (playing) StationPulse()
                     Text(
                         text = eyebrow.uppercase(),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
@@ -602,7 +620,7 @@ private fun RadioMixTileGrid(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin),
     ) {
-        val columns = if (maxWidth >= 600.dp) 6 else 3
+        val columns = when { maxWidth >= 660.dp -> 5; maxWidth >= 490.dp -> 4; maxWidth >= 310.dp -> 3; else -> 2 }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items.chunked(columns).forEach { rowItems ->
                 Row(
@@ -690,96 +708,82 @@ private fun RadioMixStationTile(
         )
     }
 
-    Box(
+    Column(
         modifier = modifier
-            .aspectRatio(1f)
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .background(fallbackBrush)
-            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .pressScale()
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .semantics {
-                role = Role.Button
-                contentDescription = item.title
-            },
+            .semantics { role = Role.Button },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        when {
-            usePrimary -> {
-                AsyncImage(
-                    model = artRequest,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onState = { state ->
-                        if (state is AsyncImagePainter.State.Error) {
-                            primaryFailed = true
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-
-            useCollage -> {
-                MixFallbackCollage(
-                    artworks = fallbackArtworks.take(4),
-                    onTileError = { collageFailedCount += 1 },
-                )
-            }
-
-            useSingleFallback -> {
-                AsyncImage(
-                    model = singleFallbackRequest,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onState = { state ->
-                        if (state is AsyncImagePainter.State.Error) {
-                            fallbackSingleFailed = true
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
-
-        if (showFallbackGlyph) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = 20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(width = 36.dp, height = 24.dp),
-                )
-            }
-        }
-
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.42f to Color.Transparent,
-                        1.0f to Color.Black.copy(alpha = 0.72f),
-                    ),
-                ),
-        )
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(shape)
+                .background(fallbackBrush)
+                .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape),
+        ) {
+            when {
+                usePrimary -> {
+                    AsyncImage(
+                        model = artRequest,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onState = { state ->
+                            if (state is AsyncImagePainter.State.Error) {
+                                primaryFailed = true
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
 
+                useCollage -> {
+                    MixFallbackCollage(
+                        artworks = fallbackArtworks.take(4),
+                        onTileError = { collageFailedCount += 1 },
+                    )
+                }
+
+                useSingleFallback -> {
+                    AsyncImage(
+                        model = singleFallbackRequest,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onState = { state ->
+                            if (state is AsyncImagePainter.State.Error) {
+                                fallbackSingleFailed = true
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            if (showFallbackGlyph) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 20.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_logo),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(width = 36.dp, height = 24.dp),
+                    )
+                }
+            }
+        }
         Text(
             text = item.title,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
+            color = MaterialTheme.colorScheme.onSurface,
+            minLines = 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-                .padding(bottom = 9.dp),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -837,7 +841,7 @@ private fun RadioMixFeatureCard(
     val request = rememberArtworkRequest(artworkUrl = item.thumbnailUrl, artPx = HEADER_ART_PX)
     Column(
         modifier = Modifier
-            .width(232.dp)
+            .width(174.dp)
             .clip(shape)
             .background(palette.wash)
             .thumbnailBorder(shape)
@@ -878,7 +882,7 @@ private fun RadioMixFeatureCard(
                 text = item.subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.onBackgroundVariant,
-                minLines = 2,
+                minLines = 1,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1098,6 +1102,64 @@ private fun StationArtwork(station: Song, artPx: Int, modifier: Modifier = Modif
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
             )
+        }
+    }
+}
+
+@Composable
+private fun StationPulse() {
+    val reduced = com.music.aurelis.ui.components.rememberReducedMotion()
+    if (reduced) {
+        Icon(Icons.Rounded.Radio, null, Modifier.size(18.dp), tint = Color.White)
+        return
+    }
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "station")
+    val beat = transition.animateFloat(
+        initialValue = 0.2f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(520),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "levels",
+    )
+    androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
+        repeat(4) { index ->
+            val level = if (index % 2 == 0) beat.value else 1.2f - beat.value
+            val h = size.height * level * (if (index == 1 || index == 2) .98f else .68f)
+            val x = size.width * (index + .5f) / 4f
+            drawLine(Color.White, center.copy(x = x, y = center.y - h/2),
+                center.copy(x = x, y = center.y + h/2), 2.dp.toPx())
+        }
+    }
+}
+
+@Composable
+private fun RadioSeedShelf(
+    title: String,
+    songs: List<Song>,
+    artists: Boolean,
+    busy: Boolean,
+    start: (Song) -> Unit,
+) {
+    val choices = remember(songs, artists) {
+        if (artists) songs.asSequence().filter { it.artist.isNotBlank() }
+            .distinctBy { it.artist.trim().lowercase() }.take(10).toList() else songs
+    }
+    if (choices.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CompactSectionHeader(title = title, subtitle = stringResource(R.string.start_radio))
+        LazyRow(contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(choices) { seed ->
+                CompactSquareCard(
+                    title = if (artists) seed.artist else seed.title,
+                    subtitle = if (artists) seed.title else seed.artist,
+                    artworkUrl = seed.thumbnailUrl,
+                    isCircular = artists,
+                    modifier = Modifier.width(if (artists) 112.dp else 132.dp),
+                    onClick = { if (!busy) start(seed) },
+                )
+            }
         }
     }
 }

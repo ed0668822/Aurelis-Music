@@ -108,6 +108,7 @@ fun GlassNavBar(
     dock: PlayerDock? = null,
     /** Dragging the bar's player up into the full player. */
     pull: MiniPlayerPull? = null,
+    progress: () -> Float = { 0f },
     modifier: Modifier = Modifier,
 ) {
     // Held for the same reason [tabs] is. The glass factory below closes over
@@ -115,8 +116,9 @@ fun GlassNavBar(
     // lambda, which the tab bar sees as a changed argument and recomposes on.
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val contentColor = glassContentColor()
+    val navSurface = MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)
     val selectedColor = AurelisPalette.Accent
-    val unselectedColor = contentColor.copy(alpha = 0.65f)
+    val unselectedColor = contentColor.copy(alpha = 0.86f)
     val haptics = rememberHaptics()
     val compactIconOnly = isCompactIconOnlyNavBar(tabs.size)
     val denseLabels = tabs.size >= 5
@@ -138,11 +140,12 @@ fun GlassNavBar(
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth(),
-        tabBarContentModifier = { Modifier.navigationGlass(pillShape) },
+        tabBarContentModifier = { Modifier.navigationGlass(pillShape).background(navSurface, pillShape) },
         inlineAccessory = song?.let { current ->
             { accessoryModifier, _ ->
                 GlassNowPlaying(
                     song = current,
+                    progress = progress,
                     isInline = true,
                     isPlaying = isPlaying,
                     isLoading = isLoading,
@@ -163,6 +166,7 @@ fun GlassNavBar(
             { accessoryModifier, _ ->
                 GlassNowPlaying(
                     song = current,
+                    progress = progress,
                     isInline = false,
                     isPlaying = isPlaying,
                     isLoading = isLoading,
@@ -276,6 +280,7 @@ fun GlassNavBar(
 @Composable
 private fun GlassNowPlaying(
     song: Song,
+    progress: () -> Float,
     isInline: Boolean,
     isPlaying: Boolean,
     isLoading: Boolean,
@@ -342,6 +347,8 @@ private fun GlassNowPlaying(
             )
             .liquidPress(isPressed, reduceEffects)
             .then(modifier)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.24f), RoundedCornerShape(percent = 50))
+            .then(if (isInline) Modifier else Modifier.miniPlaybackProgress(progress, AurelisPalette.Accent))
             .clickable(
                 interactionSource = pressSource,
                 indication = null,
@@ -402,7 +409,7 @@ private fun GlassNowPlaying(
             // row shares its width with the selected tab, so
             // a long line fades out at its end, as Apple's does.
             Column(Modifier.weight(1f).miniMetadataMotion(song, reduceEffects)) {
-                val secondary = contentColor.copy(alpha = 0.7f)
+                val secondary = contentColor.copy(alpha = 0.85f)
                 ExplicitSongTitle(
                     song = song,
                     style = titleStyle,

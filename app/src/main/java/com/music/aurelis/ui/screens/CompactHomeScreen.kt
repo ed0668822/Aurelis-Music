@@ -675,7 +675,7 @@ fun CompactHomeScreen(
     val speedDialTitle = stringResource(R.string.speed_dial)
     val mixesReplayTitle = stringResource(R.string.compact_home_mixes_replay)
     val recentlyPlayedTitle = stringResource(R.string.compact_recently_played)
-    val recommendationsTitle = stringResource(R.string.compact_home_recommendations)
+    val recommendationsTitle = if (selectedChip == null) quickPicksLabel else stringResource(R.string.compact_home_recommendations)
     val trendingArtistsTitle = stringResource(R.string.compact_home_trending_top_artists)
 
     val speedDialItems = remember(recentItems, quickPickSongs) {
@@ -712,14 +712,14 @@ fun CompactHomeScreen(
             if (homeSpeedDial && speedDialItems.isNotEmpty()) {
                 add(HomeSectionPref(HomeLayout.SPEED_DIAL, speedDialTitle))
             }
-            if (showDailyPicks) {
-                add(HomeSectionPref(HomeLayout.MIXES_REPLAY, mixesReplayTitle))
+            if (quickPickSongs.isNotEmpty()) {
+                add(HomeSectionPref(HomeLayout.QUICK_PICKS, recommendationsTitle))
             }
             if (recentlyPlayedLoading || recentItems.isNotEmpty()) {
                 add(HomeSectionPref(HomeLayout.RECENTS, recentlyPlayedTitle))
             }
-            if (quickPickSongs.isNotEmpty()) {
-                add(HomeSectionPref(HomeLayout.QUICK_PICKS, recommendationsTitle))
+            if (showDailyPicks) {
+                add(HomeSectionPref(HomeLayout.MIXES_REPLAY, mixesReplayTitle))
             }
             remainingShelves.forEach { shelf ->
                 add(HomeSectionPref(HomeLayout.shelfKey(shelf.title), shelf.title))
@@ -904,7 +904,7 @@ fun CompactHomeScreen(
                                                             isCircular = item.browseId?.startsWith("UC") == true,
                                                             onClick = { onItemClick(item, shelfLabel) },
                                                             onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(150.dp),
+                                                            modifier = Modifier.width(132.dp),
                                                         )
                                                     }
                                                 }
@@ -1254,6 +1254,9 @@ private fun CompactMixesReplaySection(
             onActionClick = onMoodsShowAll,
         )
         val rowState = rememberLazyListState()
+        val rememberedCards = remember(heroCards) {
+            heroCards.distinctBy { it.id }.sortedBy { if (it.id == "hero:replay") 1 else 0 }
+        }
         LazyRow(
             state = rowState,
             flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
@@ -1261,14 +1264,14 @@ private fun CompactMixesReplaySection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.testTag("home_mixes_carousel"),
         ) {
-            items(heroCards, key = { it.id }, contentType = { "hero_card" }) { card ->
+            items(rememberedCards, key = { it.id }, contentType = { "hero_card" }) { card ->
                 CompactHeroPortraitCard(
                     title = card.title,
                     subtitle = card.subtitle,
                     artworkUrl = card.artworkUrl,
                     badgeText = card.badge,
                     fallbackColors = card.fallbackColors,
-                    width = 218.dp,
+                    width = 176.dp,
                     onClick = card.onClick,
                     modifier = Modifier.testTag("home_hero_${card.id}"),
                 )
@@ -1295,8 +1298,8 @@ private fun CompactSpeedDialSection(
                 .fillMaxWidth()
                 .padding(horizontal = CompactSpacing.PageMargin),
         ) {
-            val columns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 3, maxColumns = 5)
-            val rows = remember(items, columns) { items.take(9).chunked(columns) }
+            val columns = when { maxWidth >= 700.dp -> 4; maxWidth >= 510.dp -> 3; else -> 2 }
+            val rows = remember(items, columns) { items.take(columns * 3).chunked(columns) }
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1308,10 +1311,11 @@ private fun CompactSpeedDialSection(
                     ) {
                         rowItems.forEach { item ->
                             val tileShape = RoundedCornerShape(10.dp)
-                            Box(
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .aspectRatio(1f)
+                                    .heightIn(min = 56.dp)
                                     .pressScale()
                                     .clip(tileShape)
                                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -1323,21 +1327,9 @@ private fun CompactSpeedDialSection(
                             ) {
                                 AsyncImage(
                                     model = item.thumbnailUrl?.artworkAt(CARD_ART_PX),
-                                    contentDescription = item.title,
+                                    contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colorStops = arrayOf(
-                                                    0.42f to Color.Transparent,
-                                                    1.0f to Color.Black.copy(alpha = 0.82f),
-                                                ),
-                                            ),
-                                        ),
+                                    modifier = Modifier.size(52.dp).clip(tileShape),
                                 )
                                 Text(
                                     text = item.title,
@@ -1345,12 +1337,10 @@ private fun CompactSpeedDialSection(
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                     ),
-                                    color = Color.White,
-                                    maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                                 )
                             }
                         }

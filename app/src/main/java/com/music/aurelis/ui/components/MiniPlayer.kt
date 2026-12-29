@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -387,6 +388,7 @@ fun MiniPlayer(
     queueIndex: Int = -1,
     /** False while the expanded player covers this bar. */
     animationsActive: Boolean = true,
+    progress: () -> Float = { 0f },
     modifier: Modifier = Modifier,
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
 ) {
@@ -443,6 +445,8 @@ fun MiniPlayer(
                     )
                 },
             )
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.24f))
+            .miniPlaybackProgress(progress, AccentRed)
             .then(if (reduceDynamicBlur) Modifier.border(0.5.dp, highlight, shape) else Modifier.liquidEdge(shape))
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
@@ -644,3 +648,18 @@ internal fun MiniPlayerNextGlyph(tint: Color) {
     val motion = rememberPlayerSkipMotion(active = true, reduceMotion = reduced)
     MiniPlayerNextGlyph(tint, motion)
 }
+
+// Read position only while drawing. No timer or extra player subscription.
+internal fun Modifier.miniPlaybackProgress(progress: () -> Float, tint: Color): Modifier =
+    drawWithContent {
+        drawContent()
+        val fraction = progress().coerceIn(0f, 1f)
+        if (fraction > 0f) {
+            val inset = minOf(size.width * .15f, 26.dp.toPx())
+            val width = size.width - inset * 2f
+            val start = androidx.compose.ui.geometry.Offset(inset, size.height - 3.dp.toPx())
+            val end = start.copy(x = inset + width)
+            drawLine(tint.copy(alpha = .18f), start, end, 2.dp.toPx())
+            drawLine(tint, start, end.copy(x = inset + width * fraction), 2.dp.toPx())
+        }
+    }

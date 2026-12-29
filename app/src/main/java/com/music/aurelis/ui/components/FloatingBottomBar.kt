@@ -383,7 +383,7 @@ fun FloatingBottomBar(
                     glassSpec = glassSpec,
                     reduceMotion = reduceAnimation,
                     selectedTint = AurelisPalette.Accent,
-                    unselectedTint = adaptiveTint?.copy(alpha = 0.65f),
+                    unselectedTint = adaptiveTint?.copy(alpha = 0.84f),
                     compactIconOnly = compactIconOnly,
                     denseLabels = denseLabels,
                     onClick = { onTabSelected(index) },

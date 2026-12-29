@@ -111,10 +111,10 @@ private class BackdropPalette(
 )
 
 private val DarkPalette = BackdropPalette(
-    Color(0xFF0E0204), Color(0xFFFA243C), 0.34f, Color(0xFF9E0B22), 0.42f, Color(0xFFE03A52), 0.18f,
+    Color(0xFF0C0B10), Color(0xFFDA304B), 0.19f, Color(0xFF80233E), 0.17f, Color(0xFFDC415D), 0.08f,
 )
 private val AmoledPalette = BackdropPalette(
-    Color(0xFF000000), Color(0xFFE61C36), 0.22f, Color(0xFF690516), 0.28f, Color(0xFFFA243C), 0.10f,
+    Color(0xFF000000), Color(0xFFE61C36), 0.12f, Color(0xFF690516), 0.13f, Color(0xFFFA243C), 0.04f,
 )
 private val LightPalette = BackdropPalette(
     Color(0xFFFFF6F7), Color(0xFFFA243C), 0.16f, Color(0xFFFFB3BF), 0.30f, Color(0xFFFFD6DC), 0.25f,
@@ -122,9 +122,9 @@ private val LightPalette = BackdropPalette(
 
 /** Per-tab (orb1, orb2) tint; null keeps the theme palette (Home, classic crimson). */
 private fun tabTint(tab: Int): Pair<Color, Color>? = when (tab) {
-    MotionBackdropState.TAB_EXPLORE -> Color(0xFFE81C44) to Color(0xFFFF3B5C)
-    MotionBackdropState.TAB_LIBRARY -> Color(0xFF8B0D24) to Color(0xFFC41634)
-    MotionBackdropState.TAB_SEARCH -> Color(0xFFB0122E) to Color(0xFFB0122E)
+    MotionBackdropState.TAB_EXPLORE -> Color(0xFF8F51D8) to Color(0xFFDF4164)
+    MotionBackdropState.TAB_LIBRARY -> Color(0xFF48324D) to Color(0xFF6D3344)
+    MotionBackdropState.TAB_SEARCH -> Color(0xFF303344) to Color(0xFF4D3342)
     else -> null
 }
 

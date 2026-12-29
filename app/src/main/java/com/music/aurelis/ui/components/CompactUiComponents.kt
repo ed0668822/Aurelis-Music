@@ -89,19 +89,19 @@ object CompactSpacing {
     val GutterMd = 12.dp
     val GutterLg = 16.dp
     val GutterXl = 24.dp
-    val Section = 28.dp
+    val Section = 24.dp
     val PageMargin = 16.dp
-    val TrackArtSize = 64.dp
+    val TrackArtSize = 56.dp
     val TrackTextGap = 14.dp
-    val TrackDividerInset = 94.dp
-    val RankedTrackDividerInset = 120.dp
+    val TrackDividerInset = 86.dp
+    val RankedTrackDividerInset = 112.dp
 }
 
 /** Corner radii for the Aurelis Music Compact design system. */
 object CompactShapes {
     val Small = RoundedCornerShape(6.dp)
     val Default = RoundedCornerShape(8.dp)
-    val TrackArt = RoundedCornerShape(10.dp)
+    val TrackArt = RoundedCornerShape(12.dp)
     val Medium = RoundedCornerShape(12.dp)
     val Large = RoundedCornerShape(16.dp)
     val ExtraLarge = RoundedCornerShape(20.dp)
@@ -151,7 +151,7 @@ fun CompactPageHeader(
                     }
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -199,8 +199,8 @@ fun CompactSectionHeader(
     large: Boolean = true,
 ) {
     val titleStyle = MaterialTheme.typography.titleLarge.copy(
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
+        fontSize = if (large) 22.sp else 18.sp,
+        lineHeight = if (large) 28.sp else 24.sp,
         fontWeight = FontWeight.Bold,
     )
     val inlineChevron = large && trailing == null && onActionClick != null && (showChevron || actionLabel == null)
@@ -216,7 +216,7 @@ fun CompactSectionHeader(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 32.dp)
+                .heightIn(min = if (inlineChevron) 48.dp else 32.dp)
                 .then(
                     if (inlineChevron) {
                         Modifier

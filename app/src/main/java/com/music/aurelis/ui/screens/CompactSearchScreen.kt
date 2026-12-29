@@ -318,8 +318,8 @@ fun CompactSearchScreen(
     ) {
         item(key = "search:header_block") {
             Column(
-                modifier = Modifier.padding(bottom = CompactSpacing.GutterMd),
-                verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                modifier = Modifier.padding(bottom = CompactSpacing.GutterSm),
+                verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
             ) {
                 // Neutral rounded search field using shared EditorialTokens
                 EditorialSearchField(
@@ -367,43 +367,6 @@ fun CompactSearchScreen(
 
         // Blank query state: Recent Searches + Recommendations + Browse Categories Grid
         if (query.isBlank()) {
-            if (searchSource != SearchSource.ADDONS) {
-                if (quickArtists.names.isNotEmpty()) {
-                    item(key = "search:quick_artists") {
-                        QuickArtistRow(quickArtists) { artist ->
-                            if (searchSource == SearchSource.LIBRARY) {
-                                SearchHistory.recordLocalQuery(artist)
-                                onQueryChange(artist)
-                            } else onSuggestionClick(artist)
-                        }
-                    }
-                }
-                item(key = "search:local_moods") {
-                    Column(
-                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
-                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                    ) {
-                        CompactSectionHeader(title = stringResource(if (searchSource == SearchSource.LIBRARY) R.string.compact_search_local_moods else R.string.compact_explore_filter_moods))
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                        ) {
-                            items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
-                                EditorialFilterChip(
-                                    label = mood,
-                                    selected = false,
-                                    onClick = {
-                                        if (searchSource == SearchSource.LIBRARY) {
-                                            SearchHistory.recordLocalQuery(mood)
-                                            onQueryChange(mood)
-                                        } else onSuggestionClick(mood)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
             if (searchSource == SearchSource.ADDONS) {
                 if (addonHistory.isNotEmpty()) {
                     item(key = "search:addon_history_header") {
@@ -537,47 +500,43 @@ fun CompactSearchScreen(
                 }
             }
 
-            // AI Recommended Songs for Blank Search State (Catalogue only)
-            if (effectiveAiRecs.isNotEmpty() && searchSource == SearchSource.YOUTUBE) {
-                item(key = "search:ai_recommendations_section") {
-                    val isCurrentRow = remember(effectiveAiRecs, currentSong) {
-                        playingRowMatcher(effectiveAiRecs, currentSong)
+            if (searchSource != SearchSource.ADDONS) {
+                if (quickArtists.names.isNotEmpty()) {
+                    item(key = "search:quick_artists") {
+                        QuickArtistRow(quickArtists) { artist ->
+                            if (searchSource == SearchSource.LIBRARY) {
+                                SearchHistory.recordLocalQuery(artist)
+                                onQueryChange(artist)
+                            } else onSuggestionClick(artist)
+                        }
                     }
+                }
+                item(key = "search:local_moods") {
                     Column(
                         modifier = Modifier.padding(top = CompactSpacing.GutterLg),
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                     ) {
-                        CompactSectionHeader(
-                            title = stringResource(
-                                if (aiEnabled) R.string.compact_search_ai_recommended
-                                else R.string.compact_home_recommendations,
-                            ),
-                            showChevron = true,
-                            onActionClick = { onSongClick(effectiveAiRecs, 0) },
-                        )
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("search_ai_recommendations_list"),
+                        CompactSectionHeader(title = stringResource(if (searchSource == SearchSource.LIBRARY) R.string.compact_search_local_moods else R.string.compact_explore_filter_moods))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                         ) {
-                            effectiveAiRecs.forEachIndexed { index, song ->
-                                val active = isCurrentRow(song)
-                                CompactTrackRow(
-                                    song = song,
-                                    isCurrent = active,
-                                    isPlaying = active && isPlaying,
-                                    onClick = { onSongClick(effectiveAiRecs, index) },
-                                    onMoreClick = { onSongLongPress(song) },
+                            items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
+                                EditorialFilterChip(
+                                    label = mood,
+                                    selected = false,
+                                    onClick = {
+                                        if (searchSource == SearchSource.LIBRARY) {
+                                            SearchHistory.recordLocalQuery(mood)
+                                            onQueryChange(mood)
+                                        } else onSuggestionClick(mood)
+                                    },
                                 )
-                                if (index < effectiveAiRecs.lastIndex) {
-                                    CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
-                                }
                             }
                         }
                     }
                 }
             }
-
             // Browse Categories Responsive Visual Grid (Catalogue only)
             if (searchSource == SearchSource.YOUTUBE) item(key = "search:categories_section") {
                 Column(
@@ -619,6 +578,46 @@ fun CompactSearchScreen(
                                         }
                                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // AI Recommended Songs for Blank Search State (Catalogue only)
+            if (effectiveAiRecs.isNotEmpty() && searchSource == SearchSource.YOUTUBE) {
+                item(key = "search:ai_recommendations_section") {
+                    val isCurrentRow = remember(effectiveAiRecs, currentSong) {
+                        playingRowMatcher(effectiveAiRecs, currentSong)
+                    }
+                    Column(
+                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
+                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                    ) {
+                        CompactSectionHeader(
+                            title = stringResource(
+                                if (aiEnabled) R.string.compact_search_ai_recommended
+                                else R.string.compact_home_recommendations,
+                            ),
+                            showChevron = true,
+                            onActionClick = { onSongClick(effectiveAiRecs, 0) },
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("search_ai_recommendations_list"),
+                        ) {
+                            effectiveAiRecs.forEachIndexed { index, song ->
+                                val active = isCurrentRow(song)
+                                CompactTrackRow(
+                                    song = song,
+                                    isCurrent = active,
+                                    isPlaying = active && isPlaying,
+                                    onClick = { onSongClick(effectiveAiRecs, index) },
+                                    onMoreClick = { onSongLongPress(song) },
+                                )
+                                if (index < effectiveAiRecs.lastIndex) {
+                                    CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
                                 }
                             }
                         }
@@ -1375,14 +1374,14 @@ private fun SearchCategoryTile(
     }
     Box(
         modifier = modifier
-            .height(112.dp)
+            .height(100.dp)
             .clip(shape)
             .background(Brush.linearGradient(resolvedBackground))
             .thumbnailBorder(shape)
             .pressScale()
             .clickable(onClick = onClick),
     ) {
-        val sleeve = Modifier.align(Alignment.BottomEnd).size(90.dp).rotate(13f).clip(CompactShapes.Medium)
+        val sleeve = Modifier.align(Alignment.BottomEnd).size(76.dp).rotate(13f).clip(CompactShapes.Medium)
         // A local sleeve remains visible on a missing URL, offline or while Coil loads.
         androidx.compose.foundation.Canvas(sleeve) {
             val side = size.minDimension
