@@ -54,6 +54,8 @@ data class SourceStream(
      * reproduces the stream already playing.
      */
     val sourceConfigId: String? = null,
+    /** Optional catalog track ID actually returned by the provider when opening the stream. */
+    val returnedCatalogId: String? = null,
 )
 
 /**
