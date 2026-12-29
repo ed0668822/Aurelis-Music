@@ -309,6 +309,16 @@ fun CompactSearchScreen(
         selectQuickArtists(available, plays, local)
     }
 
+    val sectioned = localSectioned
+    val displaySongs = remember(sectioned, libraryResults, query, searchSource) {
+        if (searchSource != SearchSource.LIBRARY) return@remember emptyList<Song>()
+        val precision = SearchPrecision(query)
+        val matches = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
+        if (query.isBlank()) matches else
+            (matches + libraryResults.filter { precision.tier(it) >= 90 })
+                .distinctBy { it.localUri ?: it.videoId }.map { it to precision.tier(it) }
+                .sortedByDescending { it.second }.map { it.first }
+    }
     com.music.aurelis.ui.components.CrimsonList(
         artwork = if (searchSource == SearchSource.LIBRARY) localAiRecs.firstOrNull()?.thumbnailUrl else effectiveAiRecs.firstOrNull()?.thumbnailUrl,
         state = listState,
@@ -520,46 +530,47 @@ fun CompactSearchScreen(
             }
 
             if (searchSource != SearchSource.ADDONS) {
-            // Browse Categories Responsive Visual Grid (Catalogue only)
-            if (searchSource == SearchSource.YOUTUBE) item(key = "search:categories_section") {
-                Column(
-                    modifier = Modifier.padding(top = CompactSpacing.GutterLg),
-                    verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                ) {
-                    CompactSectionHeader(title = stringResource(R.string.compact_search_browse_categories))
-                    if (browseCategories.size >= 4) {
-                        SearchBrowseCategoriesGrid(
-                            items = browseCategories,
-                            onCategoryClick = onCategoryClick,
-                        )
-                    } else {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = CompactSpacing.PageMargin),
-                        ) {
-                            val columns = searchCategoryColumns(maxWidth)
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                // Browse Categories Responsive Visual Grid (Catalogue only)
+                if (searchSource == SearchSource.YOUTUBE) item(key = "search:categories_section") {
+                    Column(
+                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
+                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                    ) {
+                        CompactSectionHeader(title = stringResource(R.string.compact_search_browse_categories))
+                        if (browseCategories.size >= 4) {
+                            SearchBrowseCategoriesGrid(
+                                items = browseCategories,
+                                onCategoryClick = onCategoryClick,
+                            )
+                        } else {
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = CompactSpacing.PageMargin),
                             ) {
-                                FallbackBrowseCategories.chunked(columns).forEach { row ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                    ) {
-                                        row.forEach { spec ->
-                                            val label = stringResource(spec.labelRes)
-                                            SearchCategoryTile(
-                                                title = label,
-                                                illustration = FallbackBrowseCategories.indexOf(spec),
-                                                artworkUrl = null,
-                                                fallbackColors = spec.colors,
-                                                onClick = { onSuggestionClick(label) },
-                                                modifier = Modifier.weight(1f),
-                                            )
+                                val columns = searchCategoryColumns(maxWidth)
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                ) {
+                                    FallbackBrowseCategories.chunked(columns).forEach { row ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                        ) {
+                                            row.forEach { spec ->
+                                                val label = stringResource(spec.labelRes)
+                                                SearchCategoryTile(
+                                                    title = label,
+                                                    illustration = FallbackBrowseCategories.indexOf(spec),
+                                                    artworkUrl = null,
+                                                    fallbackColors = spec.colors,
+                                                    onClick = { onSuggestionClick(label) },
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                            }
+                                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                                         }
-                                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
@@ -603,7 +614,6 @@ fun CompactSearchScreen(
                         }
                     }
                 }
-            }
             }
             // AI Recommended Songs for Blank Search State (Catalogue only)
             if (effectiveAiRecs.isNotEmpty() && searchSource == SearchSource.YOUTUBE) {
@@ -649,14 +659,6 @@ fun CompactSearchScreen(
             // Active query state by selected SearchSource
             when (searchSource) {
                 SearchSource.LIBRARY -> {
-                    val sectioned = localSectioned
-                    val displaySongs = remember(sectioned, libraryResults, query) {
-                        val precision = SearchPrecision(query)
-                        val matches = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
-                        if (query.isBlank()) matches else
-                            (matches + libraryResults.filter { precision.tier(it) >= 90 })
-                                .distinctBy { it.localUri ?: it.videoId }.sortedByDescending { precision.tier(it) }
-                    }
                     if (libraryError != null) {
                         item(key = "search:local_error") {
                             CompactEmptyCard(
