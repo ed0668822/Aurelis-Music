@@ -2900,4 +2900,9 @@
     <string name="destination_hint_performance">Recursos y animaciones</string>
     <string name="destination_hint_your_data">Historial, copias y restauración</string>
     <string name="destination_hint_miscellaneous">Otras opciones de la aplicación</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Solo en la navegación. Aquí tiene prioridad sobre el modo rendimiento. El desenfoque reducido conserva las superficies sólidas.</string>
+    <string name="navigation_full_unavailable">La refracción requiere Android 13 o posterior.</string>
+    <string name="navigation_glass_clarity">Claridad del cristal</string>
+    <string name="navigation_glass_outlines">Contornos luminosos</string>
 </resources>

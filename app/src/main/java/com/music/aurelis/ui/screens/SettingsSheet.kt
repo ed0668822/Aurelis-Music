@@ -296,6 +296,9 @@ fun SettingsScreen(
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
+    val fullNavigation by AppSettings.navigationFullLiquidGlass.collectAsStateWithLifecycle()
+    val clarity by AppSettings.navigationGlassClarity.collectAsStateWithLifecycle()
+    val outlines by AppSettings.navigationGlassOutlines.collectAsStateWithLifecycle()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
@@ -1848,6 +1851,41 @@ fun SettingsScreen(
             // on their own. Progressive Blur has its own switch because it costs
             // frames of its own. Reduce dynamic blur turns it off.
             if (liquidGlass && liquidGlassSupported) {
+                val fullTitle = stringResource(R.string.navigation_full_glass)
+                val supportsLens = Build.VERSION.SDK_INT >= 33
+                row(fullTitle, "glass", "navigation", "full", divided = false) {
+                    SettingsSubRow(
+                        title = fullTitle,
+                        subtitle = stringResource(
+                            if (supportsLens) R.string.navigation_full_summary else R.string.navigation_full_unavailable,
+                        ),
+                        checked = supportsLens && fullNavigation,
+                        enabled = supportsLens,
+                        onCheckedChange = AppSettings::setNavigationFullLiquidGlass,
+                    )
+                }
+                if (supportsLens && fullNavigation) {
+                    val clarityTitle = stringResource(R.string.navigation_glass_clarity)
+                    row(clarityTitle, "glass", "clarity", divided = false) {
+                        SliderRow(
+                            icon = SfIcons.AutoAwesome,
+                            title = clarityTitle,
+                            value = "$clarity%",
+                            sliderValue = clarity.toFloat(),
+                            onSliderValue = { AppSettings.setNavigationGlassClarity(it.roundToInt()) },
+                            valueRange = 0f..100f,
+                            steps = 99,
+                        )
+                    }
+                    val outlineTitle = stringResource(R.string.navigation_glass_outlines)
+                    row(outlineTitle, "glass", "outline", divided = false) {
+                        SettingsSubRow(
+                            title = outlineTitle,
+                            checked = outlines,
+                            onCheckedChange = AppSettings::setNavigationGlassOutlines,
+                        )
+                    }
+                }
                 val glassPerformanceTitle = stringResource(R.string.glass_performance)
                 row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
                     SettingsSubRow(

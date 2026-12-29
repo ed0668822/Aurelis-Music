@@ -118,6 +118,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.ui.components.GlassSpring
 import com.music.aurelis.ui.components.LocalGlassExport
+import com.music.aurelis.ui.components.navigationGlassMaterial
 import com.music.aurelis.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.aurelis.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.aurelis.ui.components.isGlassSupported
@@ -750,7 +751,9 @@ private fun SharedTransitionScope.ExpandedTabs(
     val inlineTab = scope.getInlineTab(selectedTabKey)
     val selectedTabIndex = scope.tabs.indexOfFirst { it.key == selectedTabKey }
     val currentSelectedTabIndex by rememberUpdatedState(selectedTabIndex)
-    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val navigation = navigationGlassMaterial()
+    val reduced by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceAnimation = reduced || navigation?.still == true
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val selectionSpec: AnimationSpec<Float> = if (reduceAnimation) {
         snap()
@@ -764,7 +767,7 @@ private fun SharedTransitionScope.ExpandedTabs(
     pill.reduceMotion = reduceAnimation
     // The lens samples the recorded page, and "reduce dynamic blur" stops that
     // recording. There the flat pill carries the whole motion on its own.
-    val glassPill = isGlassSupported() && !reduceDynamicBlur
+    val glassPill = isGlassSupported() && !reduceDynamicBlur && navigation?.solid != true
     val barGlass = rememberLayerBackdrop()
     val tabRow = rememberLayerBackdrop()
 
@@ -987,6 +990,7 @@ private fun SharedTransitionScope.ExpandedTabs(
 
         if (glassPill && showPill && !pill.isFlat) {
             GlassSelectionPill(
+                navigation = navigation,
                 motion = pill,
                 fillColor = colors.indicatorColor,
                 barGlass = barGlass,

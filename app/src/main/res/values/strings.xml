@@ -2808,4 +2808,9 @@
     <string name="destination_hint_performance">Resources and animations</string>
     <string name="destination_hint_your_data">History, backup and restore</string>
     <string name="destination_hint_miscellaneous">Additional app options</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Navigation only. Overrides performance mode here. Reduced blur keeps surfaces solid.</string>
+    <string name="navigation_full_unavailable">Requires Android 13 or later for refraction.</string>
+    <string name="navigation_glass_clarity">Glass clarity</string>
+    <string name="navigation_glass_outlines">Illuminated edges</string>
 </resources>

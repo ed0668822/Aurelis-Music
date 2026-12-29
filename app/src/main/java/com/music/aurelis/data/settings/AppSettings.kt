@@ -604,6 +604,11 @@ object AppSettings {
      */
     val glassPerformance = MutableStateFlow(true)
 
+    // Experimental navigation material. Never change the player performance setting.
+    val navigationFullLiquidGlass = MutableStateFlow(false)
+    val navigationGlassClarity = MutableStateFlow(75)
+    val navigationGlassOutlines = MutableStateFlow(true)
+
     /**
      * Blurs what scrolls under the status bar and the top controls, easing out
      * just below them, instead of fading it to the page colour. A Liquid Glass
@@ -1246,6 +1251,9 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        navigationFullLiquidGlass.value = prefs.getBoolean(KEY_NAVIGATION_FULL_LIQUID_GLASS, false)
+        navigationGlassClarity.value = prefs.getInt(KEY_NAVIGATION_GLASS_CLARITY, 75).coerceIn(0, 100)
+        navigationGlassOutlines.value = prefs.getBoolean(KEY_NAVIGATION_GLASS_OUTLINES, true)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, true)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, true)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
@@ -1951,6 +1959,27 @@ object AppSettings {
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+    }
+
+    fun setNavigationFullLiquidGlass(value: Boolean) {
+        val next = value
+        if (navigationFullLiquidGlass.value == next) return
+        navigationFullLiquidGlass.value = next
+        prefs.edit().putBoolean(KEY_NAVIGATION_FULL_LIQUID_GLASS, next).apply()
+    }
+
+    fun setNavigationGlassClarity(value: Int) {
+        val next = value.coerceIn(0, 100)
+        if (navigationGlassClarity.value == next) return
+        navigationGlassClarity.value = next
+        prefs.edit().putInt(KEY_NAVIGATION_GLASS_CLARITY, next).apply()
+    }
+
+    fun setNavigationGlassOutlines(value: Boolean) {
+        val next = value
+        if (navigationGlassOutlines.value == next) return
+        navigationGlassOutlines.value = next
+        prefs.edit().putBoolean(KEY_NAVIGATION_GLASS_OUTLINES, next).apply()
     }
 
     fun setGlassPerformance(value: Boolean) {
@@ -2858,6 +2887,9 @@ object AppSettings {
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_NAVIGATION_FULL_LIQUID_GLASS = "navigation_full_liquid_glass"
+    private const val KEY_NAVIGATION_GLASS_CLARITY = "navigation_glass_clarity"
+    private const val KEY_NAVIGATION_GLASS_OUTLINES = "navigation_glass_outlines"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"

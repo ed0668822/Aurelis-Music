@@ -32,7 +32,7 @@ import com.music.aurelis.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.aurelis.ui.components.backdrop.drawBackdrop
 import com.music.aurelis.ui.components.backdrop.effects.blur
 import com.music.aurelis.ui.components.backdrop.effects.colorControls
-import com.music.aurelis.ui.components.backdrop.effects.lens
+import com.music.aurelis.ui.components.backdrop.effects.lensWithDispersion
 import com.music.aurelis.ui.components.backdrop.highlight.Highlight
 import com.music.aurelis.ui.components.backdrop.highlight.HighlightElement
 import com.music.aurelis.ui.components.backdrop.internal.ShapeProvider
@@ -237,14 +237,30 @@ fun Modifier.liquidGlass(
     shape: CornerBasedShape,
     /** Drawn over the glass in place of the theme's default tint, when set. */
     surfaceTint: Color? = null,
+): Modifier = renderGlass(shape, surfaceTint, null)
+
+@Composable
+internal fun Modifier.navigationGlass(shape: CornerBasedShape): Modifier =
+    renderGlass(shape, null, navigationGlassMaterial())
+
+@Composable
+private fun Modifier.renderGlass(
+    shape: CornerBasedShape,
+    surfaceTint: Color?,
+    navigation: NavigationGlassMaterial?,
 ): Modifier {
     if (!isGlassSupported()) return this
+    if (navigation?.solid == true) {
+        val solid = background(MaterialTheme.colorScheme.surface, shape)
+        return if (navigation.outlines) solid.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape) else solid
+    }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur) {
         return background(MaterialTheme.colorScheme.surface, shape)
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
-    val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val economy by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassPerformance = navigation == null && economy
     val backdrop = LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
@@ -258,7 +274,7 @@ fun Modifier.liquidGlass(
     } else {
         Color(0xFF121212)
     }
-    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = SURFACE_OPACITY)
+    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = navigation?.tintAlpha ?: SURFACE_OPACITY)
 
     return drawBackdrop(
         backdrop = backdrop,
@@ -267,15 +283,16 @@ fun Modifier.liquidGlass(
             colorControls(saturation = 1f + 0.5f * VIBRANCY)
             blur(blurPx)
             if (!glassPerformance && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                lens(
+                lensWithDispersion(
                     refractionHeight = lensHeightPx,
-                    refractionAmount = lensAmountPx,
+                    refractionAmount = lensAmountPx * (navigation?.let { 0.6f + 0.6f * it.clarity } ?: 1f),
                     depthEffect = true,
                     chromaticAberration = true,
+                    dispersion = navigation?.dispersion ?: 1f,
                 )
             }
         },
-        highlight = { Highlight.Default },
+        highlight = { if (navigation?.outlines == false) null else Highlight.Default },
         shadow = { Shadow.Default },
         onDrawSurface = {
             drawRect(color = surfaceTintColor, size = size)

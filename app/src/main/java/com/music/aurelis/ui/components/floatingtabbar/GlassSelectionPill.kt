@@ -38,10 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.ui.components.LocalAppBackdrop
+import com.music.aurelis.ui.components.NavigationGlassMaterial
 import com.music.aurelis.ui.components.backdrop.Backdrop
 import com.music.aurelis.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.aurelis.ui.components.backdrop.drawBackdrop
-import com.music.aurelis.ui.components.backdrop.effects.lens
+import com.music.aurelis.ui.components.backdrop.effects.lensWithDispersion
 import com.music.aurelis.ui.components.backdrop.highlight.Highlight
 import com.music.aurelis.ui.components.backdrop.shadow.Shadow
 import kotlinx.coroutines.CoroutineScope
@@ -526,6 +527,7 @@ internal fun FlatSelectionPill(
  */
 @Composable
 internal fun GlassSelectionPill(
+    navigation: NavigationGlassMaterial?,
     motion: GlassPillMotion,
     fillColor: Color,
     barGlass: LayerBackdrop,
@@ -534,7 +536,8 @@ internal fun GlassSelectionPill(
 ) {
     val page = LocalAppBackdrop.current
     val shape = remember { RoundedCornerShape(percent = 50) }
-    val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val economy by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassPerformance = navigation == null && economy
     val backdrop = remember(page, barGlass, tabRow, fillColor, glassPerformance) {
         SelectionPillBackdrop(page, barGlass, tabRow) {
             if (glassPerformance) fillColor
@@ -547,16 +550,18 @@ internal fun GlassSelectionPill(
             shape = { shape },
             effects = {
                 if (!glassPerformance && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    lens(
+                    lensWithDispersion(
                         refractionHeight = LENS_HEIGHT.toPx() * motion.glassPresence,
                         refractionAmount = LENS_AMOUNT.toPx() * motion.material,
+                        depthEffect = navigation != null,
                         chromaticAberration = true,
+                        dispersion = navigation?.let { it.dispersion * motion.material } ?: 1f,
                     )
                 }
             },
             highlight = {
                 val alpha = motion.material * rimOf(motion.glassPresence)
-                if (alpha > 0f) Highlight.Default.copy(alpha = alpha) else null
+                if (alpha > 0f && navigation?.outlines != false) Highlight.Default.copy(alpha = alpha) else null
             },
             shadow = {
                 val alpha = motion.material * rimOf(motion.glassPresence)
