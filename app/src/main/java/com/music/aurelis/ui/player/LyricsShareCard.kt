@@ -79,21 +79,23 @@ internal suspend fun lyricsCardPainter(
     story: Boolean = false,
     showLogo: Boolean = true,
     transparent: Boolean = false,
+    moving: Boolean = false,
 ): LyricsCardPainter = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
     val layout = if (story) {
-        layoutStory(context, type, card, cover, showLogo, transparent)
+        layoutStory(context, type, card, cover, showLogo, transparent, moving)
     } else {
-        layoutCard(context, type, card, cover, showLogo, transparent)
+        layoutCard(context, type, card, cover, showLogo, transparent, moving)
     }
     LyricsCardPainter(layout, card.lines)
+
 }
 
 /** A row of the passage, and where it sits on the card. */
 internal class PlacedRow internal constructor(val row: Row, val x: Float, val baseline: Float)
 
-internal class CardLayout internal constructor(val width: Int, val height: Int, val base: Bitmap, val rows: List<PlacedRow>)
+internal class CardLayout internal constructor(val width: Int, val height: Int, val base: Bitmap, val rows: List<PlacedRow>, val top: Float, val bottom: Float)
 
 /** Places [plan]'s rows from [top] down, starting at [x], right-aligning RTL lines. */
 private fun place(plan: Plan, x: Float, top: Float): List<PlacedRow> {
@@ -115,6 +117,7 @@ private fun layoutCard(
     cover: Bitmap?,
     showLogo: Boolean,
     transparent: Boolean,
+    moving: Boolean,
 ): CardLayout {
     // ── Sizing ──────────────────────────────────────────────────────────────
     // No room is reserved for the words to sit in: they get their own height,
@@ -125,14 +128,14 @@ private fun layoutCard(
     // With no mark the passage starts at the same margin the footer keeps below.
     val headTop = if (showLogo) HEADER_BOTTOM + GAP_ABOVE_BODY else FOOTER_PAD
     val frameRoom = MAX_CARD_H - FOOTER_THUMB - FOOTER_PAD - GAP_BELOW_BODY - headTop
-    val plan = fittestPlan(type, card.lines, frameRoom)
+    val plan = if (moving) planAt(type, card.lines, 56f, CARD_CONTENT_W) else fittestPlan(type, card.lines, frameRoom)
     val bodyTop = headTop
     // The passage ends where its own rows end, and everything under it — the
     // gap, the sleeve credit, the foot — hangs off that. Because the card is
     // measured from the same sum the rows are drawn from, no line can ever
     // land past the bottom by a rounding error and be replaced by a mark
     // saying something was left out.
-    val bodyBottom = bodyTop + plan.content
+    val bodyBottom = bodyTop + minOf(frameRoom, plan.content)
     val cardH = bodyBottom + GAP_BELOW_BODY + FOOTER_THUMB + FOOTER_PAD
 
     val bitmap = Bitmap.createBitmap(CARD_W, cardH.roundToInt(), Bitmap.Config.ARGB_8888)
@@ -171,7 +174,7 @@ private fun layoutCard(
     // Every row that exists is drawn: the frame is measured from wherever
     // these rows end, so there is never room to be short of and nothing that
     // has to be cut to make it.
-    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, CARD_MARGIN, bodyTop))
+    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, CARD_MARGIN, bodyTop), bodyTop, bodyBottom)
 }
 
 /**
@@ -187,6 +190,7 @@ private fun layoutStory(
     cover: Bitmap?,
     showLogo: Boolean,
     transparent: Boolean,
+    moving: Boolean,
 ): CardLayout {
     val height = MAX_CARD_H
     val bitmap = Bitmap.createBitmap(CARD_W, height.roundToInt(), Bitmap.Config.ARGB_8888)
@@ -198,8 +202,8 @@ private fun layoutStory(
     // The song sits on its own lighter band across the foot of the card.
     val bandH = STORY_BAND_PAD * 2 + STORY_THUMB
     val lyricRoom = STORY_PANEL_MAX_H - STORY_PAD * 2 - bandH
-    val plan = fittestPlan(type, card.lines, lyricRoom, contentW, STORY_LADDER)
-    val panelH = STORY_PAD + plan.content + STORY_PAD + bandH
+    val plan = if (moving) planAt(type, card.lines, 48f, contentW) else fittestPlan(type, card.lines, lyricRoom, contentW, STORY_LADDER)
+    val panelH = STORY_PAD + minOf(lyricRoom, plan.content) + STORY_PAD + bandH
     val top = (height - panelH) / 2f
     val panel = RectF(left, top, left + STORY_PANEL_W, top + panelH)
 
@@ -260,7 +264,7 @@ private fun layoutStory(
         }
         canvas.drawText(BRAND, brandX, baseline, brand)
     }
-    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD))
+    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD), top + STORY_PAD, bandTop - STORY_PAD)
 }
 
 /**
@@ -338,11 +342,48 @@ internal class LyricsCardPainter internal constructor(
         return bitmap
     }
 
+    private val viewport = layout.bottom - layout.top
+    private val focusOffsets by lazy {
+        val groups = layout.rows.groupBy { it.row.line }
+        val tail = layout.rows.lastOrNull()
+        val excess = if (tail == null) 0f else
+            (tail.baseline + tail.row.paint.ascent() + tail.row.height - layout.bottom).coerceAtLeast(0f)
+        lines.indices.filter { !lines[it].isGap }.map { index ->
+            val rows = groups[index].orEmpty()
+            val first = rows.firstOrNull() ?: return@map 0f
+            val last = rows.last()
+            val top = first.baseline + first.row.paint.ascent()
+            val bottom = last.baseline + last.row.paint.ascent() + last.row.height
+            val target = (top + bottom) / 2f - layout.top - viewport * 0.46f
+            // Even short passages follow the singer. Keep the entire active group visible.
+            val travel = if (sungStarts.size > 1) viewport * 0.18f else 0f
+            val lower = maxOf(-travel, bottom - layout.bottom)
+            val upper = minOf(excess + travel, top - layout.top)
+            if (lower <= upper) target.coerceIn(lower, upper) else top - layout.top
+        }
+    }
+
     /** Draws the card onto [canvas] at the card's own pixel size. */
     fun drawOn(canvas: Canvas, positionMs: Long?) {
         canvas.drawBitmap(layout.base, 0f, 0f, basePaint)
         val activeRank = positionMs?.let(::activeRank) ?: -1f
-        for (placed in layout.rows) drawRow(canvas, placed, positionMs, activeRank)
+        if (positionMs == null || activeRank < 0f) {
+            for (placed in layout.rows) drawRow(canvas, placed, positionMs, activeRank)
+            return
+        }
+        val index = activeRank.toInt()
+        val from = focusOffsets[index]
+        val to = focusOffsets.getOrElse(index + 1) { from }
+        val offset = from + (to - from) * (activeRank - index)
+        canvas.save()
+        canvas.clipRect(0f, layout.top - 12f, width.toFloat(), layout.bottom + 12f)
+        canvas.translate(0f, -offset)
+        for (placed in layout.rows) {
+            val y = placed.baseline - offset
+            if (y + placed.row.height < layout.top || y - placed.row.height > layout.bottom) continue
+            drawRow(canvas, placed, positionMs, activeRank)
+        }
+        canvas.restore()
     }
 
     /** Continuous cursor rank across the sung lines, easing smoothly during line changes. */
@@ -841,13 +882,13 @@ internal fun renderLyricsShareBackdrop(card: LyricsShareRequest, height: Int): B
 }
 
 /**
- * The player's own backdrop — the one the lyrics were picked over — cropped to
+ * The player's own backdrop — the one the lyrics were picked over — scaled to
  * fill the card from its middle, so the card is in the colours the player was.
- * Black where none was recorded (a full-screen Canvas video draws nothing a
+ * Player fallback where none was recorded (a full-screen Canvas video draws nothing a
  * layer can keep).
  */
 private fun drawPlayerBackdrop(canvas: Canvas, backdrop: ImageBitmap?, height: Float) {
-    canvas.drawColor(Color.BLACK)
+    canvas.drawColor(0xFF121212.toInt())
     val source = backdrop?.asAndroidBitmap() ?: return
     // A software canvas can't draw a hardware bitmap, which is what a layer gives.
     val image = if (source.config == Bitmap.Config.HARDWARE) {
@@ -855,10 +896,8 @@ private fun drawPlayerBackdrop(canvas: Canvas, backdrop: ImageBitmap?, height: F
     } else {
         source
     }
-    val scale = maxOf(CARD_W / image.width.toFloat(), height / image.height)
-    val w = image.width * scale
-    val h = image.height * scale
-    val dst = RectF((CARD_W - w) / 2f, (height - h) / 2f, (CARD_W + w) / 2f, (height + h) / 2f)
+    // Match the player mesh: map the complete colour field to the available area.
+    val dst = RectF(0f, 0f, CARD_W.toFloat(), height)
     canvas.drawBitmap(image, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
 }
 
@@ -997,6 +1036,7 @@ private fun planAt(type: Fonts, lines: List<LyricsShareLine>, size: Float, width
  * their words apart lose nothing, and scripts that don't still get several lines.
  */
 private fun wrap(text: String, paint: Paint, width: Float): List<String> {
+    if ('\n' in text) return text.lines().flatMap { wrap(it, paint, width) }
     val source = text.trim()
     if (source.isEmpty()) return listOf("")
 
@@ -1254,3 +1294,12 @@ internal suspend fun renderLyricsShareCard(
 internal suspend fun cacheLyricsImage(context: Context, bitmap: Bitmap): android.net.Uri? =
     cacheForSharing(context, bitmap, fileName = null)
 
+
+
+internal fun fitsStaticLyrics(context: Context, lines: List<LyricsShareLine>): Boolean {
+    val type = Fonts(context)
+    val storyRoom = STORY_PANEL_MAX_H - 2 * STORY_PAD - 2 * STORY_BAND_PAD - STORY_THUMB
+    val cardRoom = MAX_CARD_H - FOOTER_THUMB - FOOTER_PAD - GAP_BELOW_BODY - HEADER_BOTTOM - GAP_ABOVE_BODY
+    return planAt(type, lines, STORY_LADDER.last(), STORY_PANEL_W - 2 * STORY_PAD).content <= storyRoom &&
+        planAt(type, lines, FIT_LADDER.last(), CARD_CONTENT_W).content <= cardRoom
+}

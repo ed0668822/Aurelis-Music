@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Capa</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Letra sincronizada</string>
+    <string name="lyrics_motion_error">Vídeo indisponível. Salve a música completa neste dispositivo e tente novamente ou selecione menos linhas para uma imagem.</string>
+</resources>

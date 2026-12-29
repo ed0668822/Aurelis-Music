@@ -132,6 +132,9 @@ interface PlayerHost {
     ): LyricsRomanizationResult
 
     /** A short, non-blocking notice — a Toast on the phone. */
+    fun fitsLyricsFrame(rows: List<LyricsShareLine>): Boolean =
+        rows.sumOf { it.text.length } <= SHARE_CARD_CHAR_BUDGET
+
     fun showMessage(message: String)
 
     /** The full signal-chain readout, opened from the output drawer. */

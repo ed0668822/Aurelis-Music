@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">封面</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · 同步歌詞</string>
+    <string name="lyrics_motion_error">無法製作影片。請將完整歌曲儲存到此裝置後再試一次，或減少所選歌詞行數以製作圖片。</string>
+</resources>

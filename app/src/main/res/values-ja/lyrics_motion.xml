@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">ジャケット</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · 同期歌詞</string>
+    <string name="lyrics_motion_error">動画を作成できません。曲全体を端末に保存してから再試行するか、行数を減らして画像を作成してください。</string>
+</resources>

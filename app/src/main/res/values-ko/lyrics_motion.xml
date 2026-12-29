@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">표지</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · 동기화된 가사</string>
+    <string name="lyrics_motion_error">동영상을 만들 수 없습니다. 기기에 전체 곡을 저장하고 다시 시도하거나 가사 줄 수를 줄여 이미지를 만드세요.</string>
+</resources>

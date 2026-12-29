@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">ปก</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · เนื้อเพลงที่ซิงค์</string>
+    <string name="lyrics_motion_error">สร้างวิดีโอไม่ได้ โปรดบันทึกเพลงเต็มลงในอุปกรณ์แล้วลองอีกครั้ง หรือเลือกบรรทัดให้น้อยลงเพื่อสร้างรูปภาพ</string>
+</resources>

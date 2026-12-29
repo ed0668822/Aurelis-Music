@@ -289,6 +289,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             LyricsTranslation.RomanizationResult.Unavailable -> LyricsRomanizationResult.Unavailable
         }
 
+    override fun fitsLyricsFrame(rows: List<LyricsShareLine>): Boolean =
+        fitsStaticLyrics(app, rows)
+
     override fun showMessage(message: String) {
         main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }

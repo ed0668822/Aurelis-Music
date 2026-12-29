@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Okładka</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Zsynchronizowany tekst</string>
+    <string name="lyrics_motion_error">Film jest niedostępny. Zapisz cały utwór na urządzeniu i spróbuj ponownie lub wybierz mniej wierszy do obrazu.</string>
+</resources>

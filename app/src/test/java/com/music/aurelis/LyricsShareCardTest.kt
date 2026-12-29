@@ -61,7 +61,7 @@ class LyricsShareCardTest {
         assertTrue(isRtl(arabicText))
     }
 
-    @Test fun clipTimelineNotLimitedToOneMinuteAndIncludesAllPickedLines() {
+    @Test fun clipTimelineStopsAtOneMinuteInsideTheSecondLine() {
         val lines = listOf(
             LyricsShareLine(text = "Line 1", subText = null, startMs = 0L, endMs = 40_000L),
             LyricsShareLine(text = "Line 2", subText = null, startMs = 40_000L, endMs = 80_000L),
@@ -69,14 +69,12 @@ class LyricsShareCardTest {
         )
         val timeline = shareTimeline(lines)
         assertNotNull(timeline)
-        assertEquals(110_000L, timeline!!.durationMs)
-        assertEquals(3, timeline.windows.size)
+        assertEquals(60_000L, timeline!!.durationMs)
+        assertEquals(2, timeline.windows.size)
         assertEquals(0L, timeline.windows[0].fromUs)
         assertEquals(40_000_000L, timeline.windows[0].toUs)
         assertEquals(40_000_000L, timeline.windows[1].fromUs)
-        assertEquals(80_000_000L, timeline.windows[1].toUs)
-        assertEquals(80_000_000L, timeline.windows[2].fromUs)
-        assertEquals(110_000_000L, timeline.windows[2].toUs)
+        assertEquals(60_000_000L, timeline.windows[1].toUs)
     }
 
     @Test fun englishPronunciationOrTranslationUnderArabicLineIsNotRtl() {
@@ -91,9 +89,9 @@ class LyricsShareCardTest {
     /**
      * Short lines picked across a whole song each bring a break of their own,
      * so the character budget alone does not bound the clip: a pick spread
-     * wide enough stops at three minutes rather than exporting on and on.
+     * wide enough stops at one minute rather than exporting on and on.
      */
-    @Test fun aClipSpreadAcrossTheWholeSongStopsAtThreeMinutes() {
+    @Test fun aClipSpreadAcrossTheWholeSongStopsAtOneMinute() {
         val lines = buildList {
             repeat(20) { i ->
                 if (i > 0) add(LyricsShareLine(text = "", subText = null, isGap = true, startMs = i * 30_000L - 20_000L, endMs = i * 30_000L))
@@ -101,6 +99,6 @@ class LyricsShareCardTest {
             }
         }
         val timeline = shareTimeline(lines)!!
-        assertTrue("was ${timeline.durationMs} ms", timeline.durationMs <= 180_000L)
+        assertTrue("was ${timeline.durationMs} ms", timeline.durationMs <= 60_000L)
     }
 }

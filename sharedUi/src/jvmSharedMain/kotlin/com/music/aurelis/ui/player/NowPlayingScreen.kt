@@ -349,8 +349,10 @@ private fun PlayerMeshBackdrop(
     canvasFrame: () -> ImageBitmap?,
     seamTarget: () -> Dp,
     alpha: () -> Float,
+    onMesh: (ImageBitmap?) -> Unit,
 ) {
     val mesh = key(trackKey) { rememberArtworkMesh(imageUrl, canvasFrame(), ART_PX) }
+    androidx.compose.runtime.SideEffect { onMesh(mesh?.image) }
     val currentSeamTarget by rememberUpdatedState(seamTarget)
     val seam = remember { Animatable(Snapshot.withoutReadObservation { seamTarget() }, Dp.VectorConverter) }
     // Glides to a clip's edge as the clip fades in, and is put straight where
@@ -1161,6 +1163,9 @@ fun NowPlayingScreen(
     // through [PlayerHost.LyricsShareSheet].
     var lyricsShare by remember { mutableStateOf<LyricsShareRequest?>(null) }
     val backdropLayer = rememberGraphicsLayer()
+    val legacyShareLayer = rememberGraphicsLayer()
+    // The lyrics panel obscures the main mesh with a different blurred layer.
+    val shareMesh = remember(song.videoId) { mutableStateOf<ImageBitmap?>(null) }
     val shareScope = rememberCoroutineScope()
     // Whether anything is up over the player: a drawer, a popup, the ⋯ menu.
     // A canvas holds still under them, as it does for the lyrics and the
@@ -1187,7 +1192,13 @@ fun NowPlayingScreen(
         haptics = haptics,
         onCard = { request ->
             shareScope.launch {
-                val backdrop = runCatching { backdropLayer.toImageBitmap() }.getOrNull()
+                val useMesh = !sideways && !tabletSizedPlayer(windowWidth)
+                val backdrop = when {
+                    useMesh && playerTheme == PlayerTheme.DEFAULT -> shareMesh.value
+                    useMesh && playerTheme == PlayerTheme.LEGACY ->
+                        runCatching { legacyShareLayer.toImageBitmap() }.getOrNull()
+                    else -> runCatching { backdropLayer.toImageBitmap() }.getOrNull()
+                }
                 lyricsShare = request.copy(backdrop = backdrop)
             }
         },
@@ -2535,7 +2546,7 @@ fun NowPlayingScreen(
                         imageUrl = remoteArt,
                         canvasFrame = { canvasFrame },
                         trackKey = song.videoId,
-                        modifier = Modifier.graphicsLayer { alpha = 1f - fullArtworkBackdropAlpha },
+                        modifier = Modifier.recordBackdrop(legacyShareLayer).graphicsLayer { alpha = 1f - fullArtworkBackdropAlpha },
                     )
                 }
                 if (artworkMeshBackdrop) {
@@ -2549,6 +2560,7 @@ fun NowPlayingScreen(
                     // Stays mounted under a full-screen Spotify Canvas, undrawn, for
                     // a panel opening over it to find ready.
                     PlayerMeshBackdrop(
+                        onMesh = { shareMesh.value = it },
                         trackKey = song.videoId,
                         imageUrl = remoteArt,
                         canvasFrame = { canvasFrame },

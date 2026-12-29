@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Pochette</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Paroles synchronisées</string>
+    <string name="lyrics_motion_error">Vidéo indisponible. Enregistre le morceau complet sur cet appareil et réessaie ou sélectionne moins de lignes pour une image.</string>
+</resources>
