@@ -450,7 +450,9 @@ fun CompactLibraryScreen(
     val songsLabel = stringResource(R.string.compact_library_songs)
     val downloadsLabel = stringResource(R.string.downloads)
 
+    val localMusicLabel = stringResource(R.string.compact_library_local_music)
     val categoryRows = remember(
+        localMusicLabel, deviceSongs.size, onOpenLocalMusic,
         playlistsLabel,
         artistsLabel,
         albumsLabel,
@@ -464,6 +466,8 @@ fun CompactLibraryScreen(
         links,
     ) {
         buildList {
+            // Keep device music reachable before any optional network shelf.
+            add(LibraryCategoryRowEntry(localMusicLabel, SfIcons.Folder, deviceSongs.size, onOpenLocalMusic))
             add(LibraryCategoryRowEntry(playlistsLabel, SfIcons.PlaylistPlay, bentoPlaylistCount, onClick = { onOpenCategory(LibraryCategoryKind.PLAYLISTS) }))
             add(LibraryCategoryRowEntry(artistsLabel, SfIcons.Artist, bentoArtistCount, onClick = { onOpenCategory(LibraryCategoryKind.ARTISTS) }))
             add(LibraryCategoryRowEntry(albumsLabel, SfIcons.Album, bentoAlbumCount, onClick = { onOpenCategory(LibraryCategoryKind.ALBUMS) }))
@@ -840,7 +844,7 @@ fun CompactLibraryScreen(
             item(key = "library:local_albums_header") {
                 Spacer(Modifier.height(CompactSpacing.Section))
                 CompactSectionHeader(
-                    title = stringResource(R.string.compact_library_local_music),
+                    title = stringResource(R.string.compact_library_your_local_music),
                     actionLabel = stringResource(R.string.show_all),
                     showChevron = true,
                     onActionClick = onOpenLocalMusic,
