@@ -7,6 +7,9 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -29,14 +32,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -46,10 +55,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.settings.AppSettings
+import kotlinx.coroutines.flow.collectLatest
 
 /** Smooth Apple-calibrated ease-out curve that scales cleanly from 60Hz to 144Hz+. */
 val CompactMotionEasing = CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f)
@@ -151,41 +162,58 @@ fun <T> buildStableKeyedItems(
     }
 }
 
-/**
- * Shared progress provider (`0f..1f`) for draw-phase Liquid Glass shimmers.
- * Reading the [State] inside `Modifier.drawBehind` avoids recomposing cards or
- * skeleton rows on every animation frame while keeping every tile synchronized.
- */
 val LocalShimmerProgress = compositionLocalOf<State<Float>?> { null }
 
-/**
- * Provides a single shared infinite shimmer clock to all descendants so Home
- * skeletons and loading artwork tiles animate in unison with zero per-card
- * `rememberInfiniteTransition` overhead.
- */
+private val shimmerSweep = infiniteRepeatable<Float>(
+    animation = tween(durationMillis = 1250, easing = LinearEasing),
+    repeatMode = RepeatMode.Restart,
+)
+
+private class SharedShimmerClock : State<Float> {
+    override var value by mutableFloatStateOf(-0.35f)
+    var visibleTiles by mutableIntStateOf(0)
+        private set
+
+    // Compose pairs entry with exit, including unplacement, reuse and detach.
+    val onVisibility: (Boolean) -> Unit = { visible ->
+        visibleTiles += if (visible) 1 else -1
+    }
+}
+
+/** One draw-phase clock for all visible loading art and skeletons. */
 @Composable
 fun ProvideSharedShimmerClock(
     active: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val clock = remember { SharedShimmerClock() }
     val reducedMotion = rememberReducedMotion()
-    val progressState: State<Float>? = if (active && !reducedMotion) {
-        val transition = rememberInfiniteTransition(label = "sharedLiquidGlassShimmer")
-        transition.animateFloat(
-            initialValue = -0.35f,
-            targetValue = 1.35f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1250, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "sharedShimmerSweep",
-        )
-    } else {
-        null
+    val onScreen by rememberUpdatedState(active)
+    LaunchedEffect(clock, reducedMotion) {
+        if (reducedMotion) return@LaunchedEffect
+        val scale = coroutineContext[MotionDurationScale]
+        val sweep = TargetBasedAnimation(shimmerSweep, Float.VectorConverter, -0.35f, 1.35f)
+        var start = System.nanoTime()
+        var durationScale = scale?.scaleFactor ?: 1f
+        snapshotFlow {
+            if (onScreen && clock.visibleTiles > 0) scale?.scaleFactor ?: 1f else 0f
+        }.collectLatest { speed ->
+            if (speed <= 0f) return@collectLatest
+            if (speed != durationScale) {
+                start = System.nanoTime()
+                durationScale = speed
+            }
+            // Keep the time origin while hidden, without asking for frames.
+            while (true) {
+                withInfiniteAnimationFrameNanos { now ->
+                    val elapsed = (now - start).coerceAtLeast(0L)
+                    clock.value = sweep.getValueFromNanos((elapsed / speed).toLong())
+                }
+            }
+        }
     }
-    CompositionLocalProvider(LocalShimmerProgress provides progressState) {
-        content()
-    }
+    // Keep providing the clock while covered so tiles never start local ones.
+    CompositionLocalProvider(LocalShimmerProgress provides clock, content = content)
 }
 
 /**
@@ -209,15 +237,15 @@ fun Modifier.liquidGlassShimmer(
             transition.animateFloat(
                 initialValue = -0.35f,
                 targetValue = 1.35f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1250, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
+                animationSpec = shimmerSweep,
                 label = "localShimmerSweep",
             )
         }
     }
-    drawBehind {
+    val tile = if (progressState is SharedShimmerClock) {
+        onVisibilityChanged(minFractionVisible = 0f, callback = progressState.onVisibility)
+    } else this
+    tile.drawBehind {
         drawRect(color = baseColor)
         val progress = progressState?.value ?: return@drawBehind
         val width = size.width

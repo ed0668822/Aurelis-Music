@@ -49,6 +49,7 @@ import com.music.aurelis.data.sources.SourceRegistry
 import com.music.aurelis.data.sources.SourceResolver
 import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.download.Downloads
 import com.music.aurelis.download.PlaylistSync
 import androidx.work.Configuration
@@ -69,6 +70,8 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
     override fun onCreate() {
         super.onCreate()
         com.music.aurelis.data.stats.Backup.recover(this)
+        // Overlap the private history read with session and source setup.
+        IntelligenceMemory.preload(this)
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
@@ -225,7 +228,12 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         // Initialize LastFM with saved settings if available
         initLastfm()
         com.music.aurelis.data.presence.AndroidPresence.install(this@AurelisApplication)
-        backgroundInit.join()
+        android.os.Trace.beginSection("Aurelis.startup.waitForSources")
+        try {
+            backgroundInit.join()
+        } finally {
+            android.os.Trace.endSection()
+        }
     }
 
     override fun onTrimMemory(level: Int) {

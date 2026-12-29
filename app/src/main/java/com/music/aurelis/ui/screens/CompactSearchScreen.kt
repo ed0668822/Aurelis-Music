@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.data.LocalSearchEngine
+import com.music.aurelis.data.LocalSearchSectionedResults
 import com.music.aurelis.data.settings.SearchHistory
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
@@ -99,7 +100,6 @@ import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactTrackRow
 import com.music.aurelis.ui.components.EditorialFilterChip
 import com.music.aurelis.ui.components.EditorialSearchField
-import com.music.aurelis.ui.SearchPrecision
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -163,6 +163,7 @@ fun CompactSearchScreen(
     onHistoryClear: () -> Unit,
     onTypeaheadLongPress: (Song) -> Unit,
     libraryResults: List<Song>,
+    sectioned: LocalSearchSectionedResults?,
     libraryLoading: Boolean = false,
     libraryError: String? = null,
     retryLibrary: () -> Unit = {},
@@ -215,17 +216,6 @@ fun CompactSearchScreen(
             }
         } else {
             libraryResults.asSequence().distinctBy { it.videoId }.take(6).toList()
-        }
-    }
-    val localSectioned = remember(query, libraryResults, intelligenceSnapshot, searchSource, aiEnabled) {
-        if (searchSource == SearchSource.LIBRARY && query.isNotBlank()) {
-            if (aiEnabled) {
-                LocalSearchEngine.search(query, libraryResults, intelligenceSnapshot)
-            } else {
-                LocalSearchEngine.search(query, libraryResults)
-            }
-        } else {
-            null
         }
     }
     val refinedSuggestions = remember(query, suggestions, effectiveAiRecs, preferredArtists, aiEnabled, libraryResults) {
@@ -309,16 +299,7 @@ fun CompactSearchScreen(
         selectQuickArtists(available, plays, local)
     }
 
-    val sectioned = localSectioned
-    val displaySongs = remember(sectioned, libraryResults, query, searchSource) {
-        if (searchSource != SearchSource.LIBRARY) return@remember emptyList<Song>()
-        val precision = SearchPrecision(query)
-        val matches = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
-        if (query.isBlank()) matches else
-            (matches + libraryResults.filter { precision.tier(it) >= 90 })
-                .distinctBy { it.localUri ?: it.videoId }.map { it to precision.tier(it) }
-                .sortedByDescending { it.second }.map { it.first }
-    }
+    val displaySongs = sectioned?.songs ?: libraryResults
     com.music.aurelis.ui.components.CrimsonList(
         artwork = if (searchSource == SearchSource.LIBRARY) localAiRecs.firstOrNull()?.thumbnailUrl else effectiveAiRecs.firstOrNull()?.thumbnailUrl,
         state = listState,

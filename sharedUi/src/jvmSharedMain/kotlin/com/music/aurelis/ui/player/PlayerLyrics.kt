@@ -488,16 +488,8 @@ private class ScrollRun(val id: Int, val delta: Float, val durationMs: Int) {
  * held breath in one song and half a verse in another, and neither the snap
  * nor the drift is what you want to be reading against.
  */
-private fun scrollLead(lines: List<LyricLine>, positionMs: Long): Long {
-    val current = lines.indexOfLast { it.timeMs <= positionMs }
-    // Before the first line's own timestamp there is no current line to
-    // measure a run-up from. [indexOfLast] answers -1 there, and the guard
-    // below does not catch it: `current + 1` is 0, which is a perfectly real
-    // line, so the elvis never fires and `lines[current]` indexes at -1.
-    //
-    // Only reachable while the playhead is genuinely before the first lyric —
-    // a track paused at 0:00 whose words start a few seconds in, which is
-    // every track that opens on an intro.
+private fun scrollLead(lines: List<LyricLine>, current: Int): Long {
+    // No current line to measure from during an intro before the first timestamp.
     if (current < 0) return SCROLL_LEAD_MIN_MS
     val next = lines.getOrNull(current + 1) ?: return SCROLL_LEAD_MIN_MS
     val gap = next.timeMs - lines[current].endMs
@@ -605,32 +597,28 @@ internal fun CurrentLyricStrip(
     loadingText: String,
     onClick: () -> Unit,
 ) {
-    // Compute the active lyric text so we can determine RTL direction at the
-    // strip level.  This lets us override the parent Column's forced
-    // CenterHorizontally alignment and flush RTL lines to the right edge.
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
-    var stripRtl by remember { mutableStateOf(false) }
-    var activeText by remember { mutableStateOf("") }
-    if (isSynced) {
-        val clock = rememberLyricClock(trackKey, playhead, isPlaying)
-        val index by remember(lines) {
-            derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
-        }
+    val timeline = remember(lines) { LyricTimeline(lines) }
+    val clock = if (timeline.isSynced) rememberLyricClock(trackKey, playhead, isPlaying) else null
+    val index by remember(timeline, clock) {
+        derivedStateOf { if (clock == null) -1 else timeline.latestAt(clock.longValue) }
+    }
+    // Layout direction, slide and sweep must all refer to the same reading
+    // and the very same intro string, even when a track starts with gaps.
+    val activeText = if (clock == null) {
+        ""
+    } else {
         val current = lines.getOrNull(index)
-        val instrumental = current == null || current.isGap
         val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
-        val intro = instrumental && firstSung >= 0 && index < firstSung
         val introLines = stringArrayResource(Res.array.lyrics_intro_lines)
         val introLine = remember(trackKey) { introLines.random() }
-        activeText = when {
-            intro -> introLine
-            instrumental -> stringResource(Res.string.instrumental)
-            else -> current.text
+        when {
+            current != null && !current.isGap -> current.text
+            firstSung >= 0 && index < firstSung -> introLine
+            else -> stringResource(Res.string.instrumental)
         }
-        stripRtl = isRtl(activeText)
     }
-
-    val align: Alignment = if (stripRtl) Alignment.CenterStart else Alignment.CenterStart
+    val stripRtl = remember(activeText) { isRtl(activeText) }
+    val align = Alignment.CenterStart
 
     CompositionLocalProvider(LocalLayoutDirection provides if (stripRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Box(
@@ -645,9 +633,10 @@ internal fun CurrentLyricStrip(
             if (lines.isNotEmpty()) {
                 CurrentLyricLine(
                     lines = lines,
-                    trackKey = trackKey,
-                    playhead = playhead,
-                    isPlaying = isPlaying,
+                    clock = clock,
+                    index = index,
+                    text = activeText,
+                    stripRtl = stripRtl,
                     durationMs = durationMs,
                     onClick = onClick,
                     modifier = Modifier
@@ -1844,15 +1833,16 @@ internal fun LyricsPanel(
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
 
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    val timeline = remember(lines) { LyricTimeline(lines) }
+    val isSynced = timeline.isSynced
     // Only a song that actually names a second voice is laid out as one. A
     // single-voice song has every line on the left already, so splitting the
     // panel into lanes for it would just be a narrower panel.
     val duet = remember(lines) { lines.any { it.alignment == LyricAlignment.End } }
 
-    val activeRows by remember(lines, isSynced) {
+    val activeRows by remember(timeline, clock) {
         derivedStateOf {
-            if (!isSynced) emptyList() else activeLyricRows(lines, clock.longValue)
+            if (!isSynced) emptyList() else timeline.activeRowsAt(clock.longValue)
         }
     }
     // The uppermost unfinished vocal owns the scroll anchor until its end,
@@ -1865,13 +1855,14 @@ internal fun LyricsPanel(
     //
     // Kept apart from [scrollLine] on purpose: this leads, and the sweep must
     // not. Everything lit by the clock still goes through the real one.
-    val leadLine by remember(lines, isSynced) {
+    val leadLine by remember(timeline, clock) {
         derivedStateOf {
             if (!isSynced) {
                 -1
             } else {
                 val now = clock.longValue
-                activeLyricRows(lines, now + scrollLead(lines, now)).firstOrNull() ?: -1
+                val latest = activeRows.lastOrNull() ?: -1
+                timeline.firstActiveAt(now + scrollLead(lines, latest))
             }
         }
     }
@@ -2030,7 +2021,7 @@ internal fun LyricsPanel(
                 // given the run-up's own duration and curve instead of the
                 // list's default spring.
                 visible != null -> {
-                    val span = scrollLead(lines, clock.longValue).toInt()
+                    val span = scrollLead(lines, timeline.latestAt(clock.longValue)).toInt()
                     val distance = (visible.offset - focusOffset(visible.size)).toFloat()
                     run = ScrollRun(run.id + 1, distance, span)
                     // The same curve the rows catch up on. Two different
@@ -2834,14 +2825,14 @@ private const val LYRIC_FADE_MAX_MS = 700f
 @Composable
 private fun CurrentLyricLine(
     lines: List<LyricLine>,
-    trackKey: Any,
-    playhead: LyricPlayhead,
-    isPlaying: Boolean,
+    clock: MutableLongState?,
+    index: Int,
+    text: String,
+    stripRtl: Boolean,
     durationMs: Long,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
     // One line box whatever the script: left to the font, a Devanagari or
     // Gurmukhi line is taller than a Latin one and the credits and artwork
     // above this strip shift up and down as lines change language.
@@ -2852,7 +2843,7 @@ private fun CurrentLyricLine(
             trim = LineHeightStyle.Trim.None,
         ),
     )
-    if (!isSynced) {
+    if (clock == null) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
@@ -2886,36 +2877,8 @@ private fun CurrentLyricLine(
         return
     }
 
-    val clock = rememberLyricClock(trackKey, playhead, isPlaying)
-
-    val index by remember(lines) {
-        derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
-    }
     val current = lines.getOrNull(index)
-    // Before the first line, and through instrumental breaks, show the note.
     val instrumental = current == null || current.isGap
-    // Everything ahead of the first sung line is the intro — LRC files open on a
-    // bare [00:00.00] gap, so that stretch is gap lines rather than nothing.
-    val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
-    val intro = instrumental && firstSung >= 0 && index < firstSung
-    // The intro gets one of the slang lines; mid-song breaks stay plain.
-    val introLines = stringArrayResource(Res.array.lyrics_intro_lines)
-    // `stringArrayResource` may return a new array on every recomposition.
-    // Keying this selection to that array made the intro copy change whenever
-    // the playback clock recomposed the strip. Pick it once for this track.
-    val introLine = remember(trackKey) { introLines.random() }
-    // The strip is one line and switches the moment the next one is due, so
-    // the answering vocal — where there is one — has nowhere to go: showing
-    // it would mean either cutting it short when the next line arrives or
-    // holding the strip back and leaving a gap before the next line's own
-    // words appear. [LyricsPanel] has the room to draw it properly; here it
-    // is simply left off, same as before this line had a bracket in it.
-    val text = when {
-        intro -> introLine
-        instrumental -> stringResource(Res.string.instrumental)
-        else -> current.text
-    }
-
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     // Content-based RTL: drive the row's layout direction from the active lyric's
@@ -2931,7 +2894,6 @@ private fun CurrentLyricLine(
         animationSpec = tween(durationMillis = 420),
         label = "stripLyricGlow",
     )
-    val stripRtl = isRtl(text)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,

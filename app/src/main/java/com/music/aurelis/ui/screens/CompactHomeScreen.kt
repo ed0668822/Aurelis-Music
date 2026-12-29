@@ -5,7 +5,6 @@ package com.music.aurelis.ui.screens
 
 import com.music.aurelis.ui.components.LocalCrimsonTopBarActionsWidth
 import com.music.aurelis.ui.components.TopBarContentHeight
-import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -97,11 +96,7 @@ import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.playingRowMatcher
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.data.stats.ReplaySummary
-import com.music.aurelis.intelligence.IntelligenceBudget
-import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.intelligence.LocalMusicIntelligence
-import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
@@ -144,8 +139,12 @@ private data class HomeHeroMixCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CompactHomeScreen(
+internal fun CompactHomeScreen(
+    feedCache: HomeFeedCache,
+    publishedArtists: Set<String>,
+    publishedGenres: List<String>,
     state: UiState<List<HomeShelf>>,
+    shimmerVisible: Boolean,
     offlineBanner: String?,
     listState: LazyListState,
     currentSong: Song?,
@@ -191,278 +190,48 @@ fun CompactHomeScreen(
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
     val shelves = (state as? UiState.Success)?.data.orEmpty()
 
-    // Identify authentic Recents / Listen Again and Quick Picks shelves without stealing unrelated YT Music shelves.
-    val recentShelf = remember(shelves) {
-        shelves.firstOrNull { shelf ->
-            IntelligenceFeedRanker.isRecentsOrHistoryShelf(shelf.title)
-        }
-    }
-    val topMusicShelf = remember(shelves) {
-        shelves.firstOrNull { shelf ->
-            IntelligenceFeedRanker.isTopMusicOrChartShelf(shelf.title) &&
-                shelf.items.any { it.videoId != null }
-        }
-    }
-    val quickPicksShelf = remember(shelves, recentShelf, topMusicShelf, signedIn) {
-        if (!signedIn && topMusicShelf != null) {
-            topMusicShelf
-        } else {
-            shelves.firstOrNull { shelf ->
-                val lower = shelf.title.lowercase()
-                (lower.contains("quick") || lower.contains("pick") ||
-                    lower.contains("selecci") || lower.contains("rápid") ||
-                    lower.contains("speed")) && shelf.items.any { it.videoId != null }
-            } ?: topMusicShelf ?: shelves.firstOrNull { shelf ->
-                shelf != recentShelf &&
-                    !IntelligenceFeedRanker.isRecentsOrHistoryShelf(shelf.title) &&
-                    !IntelligenceFeedRanker.isMusicVideoShelf(shelf.title) &&
-                    shelf.items.count { it.videoId != null && !it.isVideo } >= 3
-            }
-        }
-    }
-
-    val recentItems = remember(recentShelf, libraryShelves, localAlbums) {
-        val raw = when {
-            recentShelf != null && recentShelf.items.isNotEmpty() -> recentShelf.items
-            libraryShelves.isNotEmpty() -> libraryShelves.flatMap { it.items }
-            else -> localAlbums
-        }
-        val seenKeys = HashSet<String>()
-        raw.filter { item ->
-            val id = item.videoId ?: item.browseId
-            val artist = InnertubeParser.artistOf(item)
-            val semantic = IntelligenceFeedRanker.normalizedTrackKey(item.title, artist)
-            val key = semantic.ifEmpty { id ?: item.title.lowercase() }
-            seenKeys.add(key)
-        }.take(500)
-    }
-
     val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val aiOnlineEnabled by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
-    val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
-    val publishedGenres by Aui2SurfaceCoordinator.preferredGenres.collectAsStateWithLifecycle()
 
-    val homeRanker = remember(aiEnabled, intelligenceSnapshot) {
-        if (aiEnabled && intelligenceSnapshot.tracks.isNotEmpty()) {
-            LocalMusicIntelligence.prepare(
-                snapshot = intelligenceSnapshot,
-                enabled = true,
-                nowMs = SystemClock.elapsedRealtime(),
-                budget = IntelligenceBudget(64, 64),
-            )
-        } else {
-            null
-        }
-    }
-
-    val userPreferredArtists = remember(publishedArtists, favorites, replaySummary, recentItems) {
-        buildSet {
-            addAll(publishedArtists.filterNot(InnertubeParser::isNoiseArtistToken))
-            favorites.mapNotNullTo(this) { it.artist.takeUnless(InnertubeParser::isNoiseArtistToken) }
-            replaySummary?.songs.orEmpty().mapNotNullTo(this) { it.song.artist.takeUnless(InnertubeParser::isNoiseArtistToken) }
-            recentItems
-                .filter { it.videoId != null || !it.artist.isNullOrBlank() }
-                .mapNotNullTo(this) { InnertubeParser.artistOf(it).takeUnless(InnertubeParser::isNoiseArtistToken) }
-        }
-    }
-    val replayLearnedGenres = remember(replaySummary) { ListeningStats.learnedGenres() }
-    val userPreferredGenres = remember(publishedGenres, replaySummary, replayLearnedGenres) {
-        (publishedGenres + replaySummary?.genres.orEmpty().map { it.title } + replayLearnedGenres)
-            .distinctBy(IntelligenceFeedRanker::genreKey)
-    }
-
-    val hasPersonalProfile = signedIn || userPreferredArtists.isNotEmpty() || intelligenceSnapshot.tracks.isNotEmpty()
-
-    val rankedHomeFeed = remember(
-        signedIn, hasPersonalProfile, selectedChip, shelves, newReleaseShelves, recentShelf, quickPicksShelf, topMusicShelf,
-        favorites, replaySummary, dailyPicksTaste, recentItems, aiEnabled, aiOnlineEnabled,
-        userPreferredArtists, userPreferredGenres, intelligenceSnapshot, homeRanker,
-    ) {
-        val recentIds = recentItems.mapNotNull { it.videoId }.toSet()
-        val recentKeys = recentItems.map { item ->
-            IntelligenceFeedRanker.normalizedTrackKey(item.title, InnertubeParser.artistOf(item))
-        }.filter { it.isNotEmpty() }.toSet()
-        val favoriteIds = favorites.mapTo(HashSet()) { it.videoId }
-        val knownSongs = buildList {
-            addAll(favorites)
-            replaySummary?.songs.orEmpty().mapTo(this) { it.song }
-            recentItems.mapNotNullTo(this, InnertubeParser::songFromShelfItem)
-        }
-
-        val pickSourceShelf = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
-        val fromShelf = pickSourceShelf?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem)
-        val chipShelfSongs = if (selectedChip != null) {
-            (fromShelf + shelves.flatMap { it.items }.mapNotNull(InnertubeParser::songFromShelfItem))
-                .distinctBy { it.videoId }
-        } else {
-            emptyList()
-        }
-        val replaySongs = replaySummary?.songs.orEmpty().map { it.song }
-        val rawPool = when {
-            selectedChip != null && chipShelfSongs.isNotEmpty() -> chipShelfSongs
-            hasPersonalProfile && aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty() ->
-                (fromShelf + dailyPicksTaste.intelligenceMix + favorites).distinctBy { it.videoId }
-            !aiEnabled && (fromShelf.isNotEmpty() || favorites.isNotEmpty() || replaySongs.isNotEmpty()) ->
-                // Deterministic standard algorithm: blend shelf picks, favorites, and Replay top tracks
-                (fromShelf + favorites + replaySongs).distinctBy { it.videoId }
-            fromShelf.size >= 4 -> fromShelf
-            signedIn && fromShelf.isNotEmpty() -> fromShelf
-            fromShelf.isNotEmpty() -> fromShelf
-            favorites.isNotEmpty() -> favorites + replaySongs
-            else -> replaySongs
-        }
-        val uniquePool = if (selectedChip != null) {
-            rawPool.distinctBy { it.videoId }
-        } else {
-            IntelligenceFeedRanker.filterStrictRecommendations(
-                candidates = rawPool,
-                knownSongs = knownSongs,
-                preferredArtists = userPreferredArtists,
-                preferredGenres = userPreferredGenres,
-            )
-        }
-        val withoutRecents = uniquePool.filter { song ->
-            song.videoId !in recentIds &&
-                IntelligenceFeedRanker.normalizedTrackKey(song.title, song.artist) !in recentKeys
-        }
-        val dedupedPicks = if (withoutRecents.size >= 4) withoutRecents else uniquePool
-
-        val usedTitles = setOfNotNull(
-            recentShelf?.title?.let(IntelligenceFeedRanker::genreKey),
-            pickSourceShelf?.title?.let(IntelligenceFeedRanker::genreKey),
-        )
-        val candidateShelves = if (signedIn && shelves.size >= 2) {
-            shelves
-        } else {
-            shelves + newReleaseShelves
-        }.filter { shelf ->
-            val key = IntelligenceFeedRanker.genreKey(shelf.title)
-            key.isEmpty() || key !in usedTitles
-        }
-
-        val coordinated = Aui2SurfaceCoordinator.rankHomeFeed(
-            quickPickCandidates = dedupedPicks,
-            shelves = candidateShelves,
-            signedIn = signedIn,
-            preferredArtists = userPreferredArtists,
-            preferredGenres = userPreferredGenres,
-            favoriteIds = favoriteIds,
-            snapshot = intelligenceSnapshot,
-            ranker = homeRanker,
-            nowMs = SystemClock.elapsedRealtime(),
-            enabled = aiEnabled,
-            includeOnline = aiOnlineEnabled,
-        )
-
-        val ordered = (coordinated.quickPicks + dedupedPicks)
-            .distinctBy { it.localUri ?: it.videoId }
-            .take(500)
-        // Interleave artists in the first screen without losing any ranked candidates.
-        val artists = mutableSetOf<String>()
-        val (first, rest) = ordered.take(12).partition { artists.add(it.artist.trim().lowercase()) }
-        val finalQuickPicks = first + rest + ordered.drop(12)
-        val seenVideoIds = (recentItems.mapNotNull { it.videoId } + finalQuickPicks.take(12).map { it.videoId }).toMutableSet()
-        val seenBrowseIds = recentItems.mapNotNull { it.browseId }.toMutableSet()
-        val seenTrackKeys = (
-            recentItems.map { IntelligenceFeedRanker.normalizedTrackKey(it.title, InnertubeParser.artistOf(it)) } +
-                finalQuickPicks.take(12).map { IntelligenceFeedRanker.normalizedTrackKey(it.title, it.artist) }
-            ).filter { it.isNotEmpty() }.toMutableSet()
-        val seenShelfTitles = HashSet<String>(usedTitles)
-
-        val dedupedShelves = coordinated.shelves.mapNotNull { shelf ->
-            val shelfKey = IntelligenceFeedRanker.genreKey(shelf.title)
-                .ifEmpty { shelf.title.trim().lowercase() }
-            if (shelfKey.isNotEmpty() && !seenShelfTitles.add(shelfKey)) return@mapNotNull null
-            val filteredItems = shelf.items.filter { item ->
-                val vid = item.videoId?.takeIf { it.isNotBlank() }
-                val bid = item.browseId?.takeIf { it.isNotBlank() }
-                val idOk = when {
-                    vid != null -> seenVideoIds.add(vid)
-                    bid != null -> seenBrowseIds.add(bid)
-                    else -> true
-                }
-                if (!idOk) return@filter false
-                val key = IntelligenceFeedRanker.normalizedTrackKey(
-                    item.title,
-                    InnertubeParser.artistOf(item),
-                )
-                key.isEmpty() || seenTrackKeys.add(key)
-            }
-            if (filteredItems.isEmpty()) null else shelf.copy(items = filteredItems)
-        }
-
-        Aui2SurfaceCoordinator.RankedHomeFeed(
-            quickPicks = finalQuickPicks,
-            shelves = dedupedShelves,
-        )
-    }
+    val feedInput = HomeFeedInput(
+        shelves = shelves,
+        newReleaseShelves = newReleaseShelves,
+        libraryShelves = libraryShelves,
+        localAlbums = localAlbums,
+        favorites = favorites,
+        dailyPicksTaste = dailyPicksTaste,
+        replaySummary = replaySummary,
+        signedIn = signedIn,
+        selectedChip = selectedChip,
+        aiEnabled = aiEnabled,
+        aiOnlineEnabled = aiOnlineEnabled,
+        intelligenceSnapshot = intelligenceSnapshot,
+        publishedArtists = publishedArtists,
+        publishedGenres = publishedGenres,
+    )
+    val feed = feedCache.rememberPage(feedInput)
+    val feedReady = feed?.input == feedInput
+    val recentShelf = feed?.recentShelf
+    val recentItems = feed?.recentItems.orEmpty()
+    val topMusicShelf = feed?.topMusicShelf
+    val userPreferredGenres = feed?.preferredGenres.orEmpty()
+    val trendingTopArtistItems = feed?.trending.orEmpty()
+    val ytMixItems = feed?.mixes.orEmpty()
 
     // Keep a bounded number of expanded rows while the vertical list recycles its children.
-    val windows = remember(signedIn, selectedChip, shelves.firstOrNull()) {
+    val windows = remember(feedCache, feed?.input?.shelves?.firstOrNull()) {
         object : LinkedHashMap<String, DiscoveryPage<ShelfItem>>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DiscoveryPage<ShelfItem>>?): Boolean = size > 12
         }
     }
     val picksState = rememberLazyListState()
-    val pickSource = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
     val quickPickSongs = discoveryWindow(
-        rankedHomeFeed.quickPicks, pickSource, picksState, perColumn = 4,
+        feed?.ranked?.quickPicks.orEmpty(), feed?.pickSource, picksState, perColumn = 4,
         identity = { it.localUri ?: it.videoId },
         convert = { item -> if (item.isVideo) null else InnertubeParser.songFromShelfItem(item) },
     )
-    val remainingShelves = rankedHomeFeed.shelves
-
-    val trendingTopArtistItems = remember(
-        shelves, newReleaseShelves, replaySummary, userPreferredArtists, userPreferredGenres, aiEnabled, homeRanker,
-    ) {
-        val topArtists = buildSet {
-            replaySummary?.artists.orEmpty().take(10).mapTo(this) { it.title }
-            addAll(userPreferredArtists.take(12))
-        }
-        val allCandidates = (
-            shelves.filter { IntelligenceFeedRanker.isTopMusicOrChartShelf(it.title) }.flatMap { it.items } +
-                newReleaseShelves.flatMap { it.items } +
-                shelves.flatMap { it.items }
-            )
-            .filter { !it.isVideo && (it.videoId != null || it.browseId != null) }
-            .distinctBy { it.videoId ?: it.browseId ?: "${it.title}|${it.subtitle}" }
-        val ranked = IntelligenceFeedRanker.rankExploreItems(
-            items = allCandidates,
-            preferredArtists = topArtists,
-            preferredGenres = userPreferredGenres,
-            ranker = if (aiEnabled) homeRanker else null,
-        )
-        ranked.take(500)
-    }
-
-    val ytMixItems = remember(shelves, signedIn, userPreferredArtists, userPreferredGenres, aiEnabled, homeRanker) {
-        if (!signedIn) emptyList()
-        else {
-            val mixShelves = shelves.filter { IntelligenceFeedRanker.isPersonalizedMixShelf(it.title) }
-            val candidates = mixShelves.flatMap { shelf ->
-                shelf.items
-                    .filter { !it.browseId.isNullOrBlank() || !it.videoId.isNullOrBlank() }
-                    .map { item -> shelf.title to item }
-            }.distinctBy { (_, item) -> item.browseId ?: item.videoId ?: item.title }
-            if (candidates.isEmpty()) emptyList()
-            else {
-                val rankedItems = IntelligenceFeedRanker.rankExploreItems(
-                    items = candidates.map { it.second },
-                    preferredArtists = userPreferredArtists,
-                    preferredGenres = userPreferredGenres,
-                    ranker = if (aiEnabled) homeRanker else null,
-                )
-                val shelfByKey = candidates.associate { (shelfTitle, item) ->
-                    (item.browseId ?: item.videoId ?: item.title) to shelfTitle
-                }
-                rankedItems.take(480).map { item ->
-                    val sourceTitle = shelfByKey[item.browseId ?: item.videoId ?: item.title].orEmpty()
-                    sourceTitle to item
-                }
-            }
-        }
-    }
+    val remainingShelves = feed?.ranked?.shelves.orEmpty()
 
     val replayTitle = stringResource(R.string.compact_replay_your_summary)
     val replayBadge = stringResource(R.string.compact_replay_badge, currentYear)
@@ -628,8 +397,8 @@ fun CompactHomeScreen(
             info.totalItemsCount > 4 && lastVisible >= info.totalItemsCount - 3 && !loadingMore
         }
     }
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore && state is UiState.Success) {
+    LaunchedEffect(shouldLoadMore, feedReady) {
+        if (feedReady && shouldLoadMore && state is UiState.Success) {
             onLoadMore()
         }
     }
@@ -730,8 +499,8 @@ fun CompactHomeScreen(
         }
     }
 
-    LaunchedEffect(naturalSections) {
-        onNaturalSectionsChanged(naturalSections)
+    LaunchedEffect(naturalSections, feedReady) {
+        if (feedReady) onNaturalSectionsChanged(naturalSections)
     }
 
     val effectiveLayout = if (selectedChip != null) HomeLayout.Default else homeLayout
@@ -739,7 +508,7 @@ fun CompactHomeScreen(
         effectiveLayout.arrange(naturalSections)
     }
 
-    ProvideSharedShimmerClock {
+    ProvideSharedShimmerClock(active = shimmerVisible) {
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -799,7 +568,7 @@ fun CompactHomeScreen(
                 }
 
                 // Loading / Error / Content sections
-                when (state) {
+                when (val page = if (feed == null && state is UiState.Success) UiState.Loading else state) {
                     is UiState.Loading -> {
                         if (showDailyPicks && selectedChip == null && effectiveLayout.isVisible(HomeLayout.MIXES_REPLAY)) {
                             item(key = "home:mixes_replay", contentType = "hero_carousel") {
@@ -829,7 +598,7 @@ fun CompactHomeScreen(
                     is UiState.Error -> {
                         item(key = "home:error", contentType = "empty_card") {
                             CompactEmptyCard(
-                                title = state.message,
+                                title = page.message,
                                 actionLabel = stringResource(R.string.try_again),
                                 onAction = onRetry,
                             )

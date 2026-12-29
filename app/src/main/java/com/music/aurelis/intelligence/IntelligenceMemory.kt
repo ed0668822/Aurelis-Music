@@ -6,6 +6,7 @@ package com.music.aurelis.intelligence
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
+import android.os.Trace
 import com.music.aurelis.data.innertube.InnertubeParser
 import com.music.aurelis.data.model.LikeStatus
 import com.music.aurelis.data.model.Song
@@ -15,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,24 +109,73 @@ internal object IntelligenceMemory {
     private val mutableDiagnostics = MutableStateFlow(IntelligenceDiagnostics())
     val diagnostics = mutableDiagnostics.asStateFlow()
 
+    private data class InitialMemory(
+        val store: SharedPreferences?,
+        val tracks: Map<String, LearnedTrack>,
+        val damaged: Boolean,
+    )
+
+    private var initialRead: CompletableFuture<InitialMemory>? = null
+    private var workerStarted = false
+
+    /** Called after backup recovery. Reading this private store needs no account or settings. */
+    @Synchronized
+    fun preload(context: Context) {
+        if (prefs != null || initialRead != null) return
+        val app = context.applicationContext
+        initialRead = CompletableFuture.supplyAsync({
+            Trace.beginSection("Aurelis.IntelligenceMemory.load")
+            try {
+                val store = app.getSharedPreferences("aurelis_intelligence_memory_v1", Context.MODE_PRIVATE)
+                val loaded = mutableMapOf<String, LearnedTrack>()
+                var damaged = false
+                for ((key, raw) in store.all) {
+                    try {
+                        if (raw is String) loaded[key] = json.decodeFromString<LearnedTrack>(raw)
+                    } catch (_: Exception) { damaged = true }
+                }
+                val recent = loaded.entries.sortedByDescending { it.value.last }
+                    .take(MAX_TRACKS).associate { it.toPair() }
+                InitialMemory(store, recent, damaged)
+            } catch (_: Exception) {
+                // A failed read must not let early events overwrite an unread store.
+                InitialMemory(null, emptyMap(), damaged = true)
+            } finally {
+                Trace.endSection()
+            }
+        }, Dispatchers.IO.asExecutor())
+    }
+
     @Synchronized
     fun init(context: Context) {
-        if (prefs != null) return
-        val store = context.applicationContext.getSharedPreferences("aurelis_intelligence_memory_v1", Context.MODE_PRIVATE)
-        prefs = store
-        val loaded = mutableMapOf<String, LearnedTrack>()
-        var damaged = false
-        for ((key, raw) in store.all) {
-            try {
-                if (raw is String) loaded[key] = json.decodeFromString<LearnedTrack>(raw)
-            } catch (_: Exception) { damaged = true }
-        }
-        mutableSnapshot.value = IntelligenceSnapshot(
-            loaded.entries.sortedByDescending { it.value.last }.take(MAX_TRACKS).associate { it.toPair() },
-            1,
-        )
-        mutableDiagnostics.value = IntelligenceDiagnostics(storageError = damaged)
+        if (workerStarted) return
+        preload(context)
+        workerStarted = true
+        // Only start learning after AppSettings.readAll. An already restored
+        // backup has a store and a snapshot and must never be loaded over.
+        initialRead?.thenRun { publishInitialMemory() }
         startProfileWorker(context.applicationContext)
+    }
+
+    /**
+     * Normal startup never waits. A mutation or backup racing the first read
+     * must see the persisted counts first. The reader never takes this monitor,
+     * and exactly one caller publishes its result before applying any changes.
+     */
+    @Synchronized
+    private fun publishInitialMemory() {
+        val read = initialRead ?: return
+        val loaded = read.join()
+        initialRead = null
+        prefs = loaded.store
+        val previous = mutableSnapshot.value
+        mutableSnapshot.value = previous.copy(tracks = loaded.tracks, revision = previous.revision + 1)
+        mutableDiagnostics.value = mutableDiagnostics.value.copy(storageError = loaded.damaged)
+    }
+
+    private fun writableStore(): SharedPreferences? {
+        if (initialRead != null) publishInitialMemory()
+        return prefs
     }
 
     private fun startProfileWorker(context: Context) {
@@ -195,6 +247,7 @@ internal object IntelligenceMemory {
         }
     @Synchronized
     fun enrichAcoustic(song: Song, acoustic: AcousticSignature, expectedEpoch: Long? = null) {
+        publishInitialMemory()
         val key = song.localUri ?: song.videoId
         val existing = mutableSnapshot.value.tracks[key] ?: return
         if (existing.acoustic == acoustic) return
@@ -230,7 +283,7 @@ internal object IntelligenceMemory {
         recentlyLiked: Map<String, Song> = emptyMap(),
     ) {
         if (!AppSettings.intelligenceEnabled.value) return
-        val store = prefs ?: return
+        val store = writableStore() ?: return
         if (accountKey != activeAccountKey) {
             activeAccountKey = accountKey
             if (clearedForAccountKey != accountKey) {
@@ -409,7 +462,7 @@ internal object IntelligenceMemory {
         change: (LearnedTrack) -> LearnedTrack,
     ) {
         if (!AppSettings.intelligenceEnabled.value) return
-        val store = prefs ?: return
+        val store = writableStore() ?: return
         val key = (song.localUri ?: song.videoId).takeIf { it.isNotBlank() } ?: return
         val old = mutableSnapshot.value
         if (expectedEpoch != null && expectedEpoch != old.resetEpoch) return
@@ -484,7 +537,7 @@ internal object IntelligenceMemory {
     @Synchronized
     fun editRememberedTrack(key: String, rating: Int?): Boolean {
         require(rating == null || rating in -1..1)
-        val store = prefs ?: return false
+        val store = writableStore() ?: return false
         val old = mutableSnapshot.value
         val previous = old.tracks[key] ?: return false
         val replacement = rating?.let { previous.copy(rating = it, last = System.currentTimeMillis()) }
@@ -516,7 +569,7 @@ internal object IntelligenceMemory {
     @Synchronized
     fun editSelection(keys: Set<String>, rating: Int?, expectedRevision: Long): MemoryUndo? {
         require(rating == null || rating in -1..1)
-        val store = prefs ?: return null
+        val store = writableStore() ?: return null
         val old = mutableSnapshot.value
         if (old.revision != expectedRevision) return null
         val previous = old.tracks.filterKeys { it in keys }
@@ -547,7 +600,7 @@ internal object IntelligenceMemory {
 
     @Synchronized
     fun undoSelection(token: MemoryUndo): Boolean {
-        val store = prefs ?: return false
+        val store = writableStore() ?: return false
         val old = mutableSnapshot.value
         if (old.revision != token.revision || old.resetEpoch != token.epoch) return false
         val rows = old.tracks + token.previous
@@ -564,7 +617,7 @@ internal object IntelligenceMemory {
     /** Call on IO. The lock serializes reset with recording; stale evaluations are rejected. */
     @Synchronized
     fun clear(): Boolean {
-        val store = prefs ?: return false
+        val store = writableStore() ?: return false
         clearedForAccountKey = activeAccountKey
         mutablePreparedProfile.value = null
         val old = mutableSnapshot.value
@@ -580,6 +633,7 @@ internal object IntelligenceMemory {
      */
     @Synchronized
     fun exportRawJson(): String? {
+        publishInitialMemory()
         val tracks = mutableSnapshot.value.tracks
         if (tracks.isEmpty()) return null
         return runCatching { json.encodeToString(tracks) }.getOrNull()
@@ -596,7 +650,7 @@ internal object IntelligenceMemory {
             .sortedByDescending { it.value.last }
             .take(MAX_TRACKS)
             .associate { it.toPair() }
-        val store = prefs ?: context.applicationContext
+        val store = writableStore() ?: context.applicationContext
             .getSharedPreferences("aurelis_intelligence_memory_v1", Context.MODE_PRIVATE)
             .also { prefs = it }
         val editor = store.edit().clear()

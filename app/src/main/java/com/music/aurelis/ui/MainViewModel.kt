@@ -19,6 +19,8 @@ import com.music.aurelis.auth.sessionId
 import com.music.aurelis.auth.adjacentProfile
 import com.music.aurelis.data.AppUpdateChecker
 import com.music.aurelis.data.LocalMediaRepository
+import com.music.aurelis.data.LocalSearchEngine
+import com.music.aurelis.data.LocalSearchSectionedResults
 import com.music.aurelis.data.LikeState
 import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.OfflineFeedStore
@@ -90,10 +92,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -117,6 +122,8 @@ import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceReports
 import com.music.aurelis.intelligence.IntelligenceSearchRanker
+import com.music.aurelis.intelligence.IntelligenceSnapshot
+import com.music.aurelis.intelligence.SearchIntentClassifier
 import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.unified.Aui2HostBindingsController
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
@@ -311,54 +318,100 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearAddonSearchHistory() = SearchHistory.clearAddonQueries()
 
-    /** Every track in the Local Music folder, read when the Library source is picked. */
+    // One catalog for Library, discovery and local search. The host owns the
+    // permission/MediaStore observer and cancels a scan when its inputs change.
+    private val _localReload = MutableStateFlow(0)
+    internal val localReload = _localReload.asStateFlow()
     private val _librarySongs = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
+    internal val deviceCatalog = _librarySongs.asStateFlow()
 
-    /** The local source answers directly from the library as the listener types. */
-    internal data class LibrarySearchPage(val term: String, val results: UiState<List<Song>>?)
+    internal data class LibrarySearchPage(
+        val term: String,
+        val results: UiState<List<Song>>,
+        val sections: LocalSearchSectionedResults? = null,
+    )
 
+    private data class LibraryQuery(
+        val term: String,
+        val state: UiState<List<Song>>,
+        val policy: SearchPersonalization,
+        val snapshot: IntelligenceSnapshot?,
+    )
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     internal val libraryPage: StateFlow<LibrarySearchPage?> =
-        combine(_librarySongs, _query, _searchSource, searchPersonalization) { state, query, source, policy ->
-            val term = query.trim()
-            val page: UiState<List<Song>>? = when {
-                source != SearchSource.LIBRARY -> null
-                term.isEmpty() -> state
-                state !is UiState.Success -> state
-                !policy.enabled -> {
-                    val songs = if (com.music.aurelis.intelligence.SearchIntentClassifier
-                            .classify(term, forceLocal = true).matchedAcousticTags.isEmpty()
-                    ) {
-                        val precision = SearchPrecision(term)
-                        state.data.filter { it.matchesSearch(term) || precision.tier(it) >= 90 }
-                    } else {
-                        com.music.aurelis.data.LocalSearchEngine.search(term, state.data).songs
-                    }
-                    AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.SEARCH, DecisionMode.RULES)
-                    UiState.Success(songs)
+        combine(_librarySongs, _query, _searchSource, searchPersonalization, IntelligenceMemory.snapshot) {
+                state, query, source, policy, snapshot ->
+            if (source != SearchSource.LIBRARY) null
+            else LibraryQuery(query.trim(), state, policy, snapshot.takeIf { policy.enabled && query.isNotBlank() })
+        }.distinctUntilChanged()
+            .mapLatest { request -> request?.let { searchLibrary(it) } }
+            .buffer(0)
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private suspend fun searchLibrary(request: LibraryQuery): LibrarySearchPage {
+        val (term, state, policy, snapshot) = request
+        if (term.isEmpty() || state !is UiState.Success) return LibrarySearchPage(term, state)
+        val context = currentCoroutineContext()
+        val precision = SearchPrecision(term)
+        val songs = if (snapshot == null) {
+            val matches = if (SearchIntentClassifier.classify(term, forceLocal = true).matchedAcousticTags.isEmpty()) {
+                state.data.filter {
+                    context.ensureActive()
+                    it.matchesSearch(term) || precision.tier(it) >= 90
                 }
-                else -> {
-                    val ranked = withContext(Dispatchers.IO) {
-                        val ranker = searchRanker(term, policy, readLocalAudio = true)
-                        val precision = SearchPrecision(term)
-                        val matches = state.data.filter { it.matchesSearch(term) || ranker.relevance(it) > 0 || precision.tier(it) >= 90 }
-                        ranker.rankSongs(matches).also {
-                            AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.SEARCH, ranker.decisionMode)
-                        }
-                    }
-                    if (ranked.isNotEmpty()) AurelisUnifiedIntelligence.recordActivity(IntelligenceWorker.SEARCH)
-                    UiState.Success(ranked)
+            } else {
+                // This pass uses all known artists. Group only the filtered catalog below.
+                LocalSearchEngine.search(term, state.data, context = context, songsOnly = true).songs
+            }
+            AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.SEARCH, DecisionMode.RULES)
+            matches
+        } else {
+            withContext(Dispatchers.IO) {
+                val ranker = searchRanker(term, policy, readLocalAudio = true, snapshot = snapshot)
+                val matches = state.data.filter {
+                    ensureActive()
+                    it.matchesSearch(term) || ranker.relevance(it) > 0 || precision.tier(it) >= 90
+                }
+                ranker.rankSongs(matches).also {
+                    ensureActive()
+                    AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.SEARCH, ranker.decisionMode)
+                    if (it.isNotEmpty()) AurelisUnifiedIntelligence.recordActivity(IntelligenceWorker.SEARCH)
                 }
             }
-            LibrarySearchPage(term, page)
-        }.flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        }
+        context.ensureActive()
+        val sections = LocalSearchEngine.search(term, songs, snapshot ?: IntelligenceSnapshot(), context = context)
+        // Keep the original ranked list for local suggestions. Display section
+        // matches first, then missing exact hits, preserving order within a tier.
+        val seen = HashSet<String>()
+        val scored = ArrayList<Pair<Song, Int>>()
+        for (song in sections.songs.ifEmpty { songs }) {
+            context.ensureActive()
+            if (seen.add(song.localUri ?: song.videoId)) scored += song to precision.tier(song)
+        }
+        for (song in songs) {
+            context.ensureActive()
+            val key = song.localUri ?: song.videoId
+            if (key in seen) continue
+            val tier = precision.tier(song)
+            if (tier >= 90) {
+                seen.add(key)
+                scored += song to tier
+            }
+        }
+        scored.sortByDescending { it.second }
+        context.ensureActive()
+        return LibrarySearchPage(term, UiState.Success(songs), sections.copy(songs = scored.map { it.first }))
+    }
 
     private fun searchRanker(
         query: String,
         policy: SearchPersonalization,
         readLocalAudio: Boolean = false,
+        snapshot: IntelligenceSnapshot = IntelligenceMemory.snapshot.value,
     ): IntelligenceSearchRanker {
-        val snapshot = IntelligenceMemory.snapshot.value
         val budget = IntelligenceBudget.resolve(getApplication<Application>(), policy.performance)
         val cache = if (readLocalAudio && budget.candidates > 0) {
             com.music.aurelis.playback.smart.LocalAcousticCache(getApplication<Application>())
@@ -2880,34 +2933,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _typeaheadResults.value = null
         _searchScrollReset.value += 1
         when (source) {
-            SearchSource.LIBRARY -> loadLibrarySongs()
+            SearchSource.LIBRARY -> requestLocalScan()
             SearchSource.YOUTUBE -> submitSearch()
             SearchSource.ADDONS -> if (_query.value.isNotBlank()) submitSearch()
         }
     }
 
-    /**
-     * Reads the Local Music folder for the Library source. Re-read on every
-     * switch to it, so files added since — or a permission granted since —
-     * are in the next answer; the last list stays up meanwhile.
-     */
-    fun loadLibrarySongs() {
-        viewModelScope.launch {
-            val context = getApplication<Application>()
-            val result = withContext(Dispatchers.IO) {
-                if (!LocalMediaRepository.hasStoragePermission(context)) {
-                    UiState.Error(text(R.string.storage_required_read))
-                } else {
-                    runCatching { LocalMediaRepository.getLocalMusic(context) }.fold(
-                        onSuccess = { songs ->
-                            if (songs.isEmpty()) UiState.Error(text(R.string.no_local_audio_found))
-                            else UiState.Success(songs)
-                        },
-                        onFailure = { UiState.Error(text(R.string.no_local_audio_found)) },
-                    )
-                }
-            }
-            _librarySongs.value = result
+    internal fun requestLocalScan() {
+        _localReload.update { it + 1 }
+    }
+
+    internal suspend fun refreshDeviceCatalog(canRead: Boolean) {
+        val context = getApplication<Application>()
+        if (!canRead) {
+            _librarySongs.value = UiState.Error(text(R.string.storage_required_read))
+            return
+        }
+        if (_librarySongs.value is UiState.Error) _librarySongs.value = UiState.Loading
+        // Keep the last successful list during a refresh. getLocalMusic runs
+        // on IO and checks for cancellation before probing each file's tags.
+        val songs = try {
+            LocalMediaRepository.getLocalMusic(context)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+        currentCoroutineContext().ensureActive()
+        _librarySongs.value = when {
+            !LocalMediaRepository.hasStoragePermission(context) -> UiState.Error(text(R.string.storage_required_read))
+            songs.isEmpty() -> UiState.Error(text(R.string.no_local_audio_found))
+            else -> UiState.Success(songs)
         }
     }
 

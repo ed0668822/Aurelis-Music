@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import kotlinx.coroutines.flow.collectLatest
 import com.music.aurelis.ui.theme.LocalAmoledTheme
 import kotlin.math.PI
 import kotlin.math.abs
@@ -140,6 +142,7 @@ fun AurelisRedBackdrop(
     state: MotionBackdropState,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    motionVisible: () -> Boolean = { true },
 ) {
     if (!enabled) return
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -167,13 +170,19 @@ fun AurelisRedBackdrop(
 
     val running = rememberBackdropDrifting()
     val time = remember { mutableFloatStateOf(0f) }
+    val visible by rememberUpdatedState(motionVisible)
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
-        var last = 0L
-        while (true) {
-            androidx.compose.runtime.withFrameNanos { now ->
-                if (last != 0L) time.floatValue += (now - last) / 1_000_000_000f
-                last = now
+        // Keep the same origin across occlusions. A real pause (lifecycle,
+        // power, thermal or reduced motion) ends the run and freezes the phase.
+        val phase = time.floatValue
+        val start = System.nanoTime()
+        snapshotFlow { visible() }.collectLatest { onScreen ->
+            if (!onScreen) return@collectLatest
+            while (true) {
+                androidx.compose.runtime.withFrameNanos { now ->
+                    time.floatValue = phase + (now - start).coerceAtLeast(0L) / 1_000_000_000f
+                }
             }
         }
     }

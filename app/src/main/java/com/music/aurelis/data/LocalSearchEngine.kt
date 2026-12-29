@@ -9,6 +9,9 @@ import com.music.aurelis.intelligence.IntelligenceSearchRanker
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.SearchIntentClassifier
 import com.music.aurelis.intelligence.unified.LightweightIntelligenceEngine
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 data class LocalSearchSectionedResults(
     val songs: List<Song> = emptyList(),
@@ -40,11 +43,16 @@ object LocalSearchEngine {
         librarySongs: List<Song>,
         snapshot: IntelligenceSnapshot = IntelligenceSnapshot(),
         lookup: ((Song) -> AcousticSignature?)? = null,
+        context: CoroutineContext = EmptyCoroutineContext,
+        songsOnly: Boolean = false,
     ): LocalSearchSectionedResults {
         val trimmed = query.trim()
         if (trimmed.isEmpty() || librarySongs.isEmpty()) return LocalSearchSectionedResults()
 
-        val knownArtists = librarySongs.mapNotNullTo(HashSet()) { it.artist.takeIf(String::isNotBlank) }
+        val knownArtists = librarySongs.mapNotNullTo(HashSet()) {
+            context.ensureActive()
+            it.artist.takeIf(String::isNotBlank)
+        }
         val intent = SearchIntentClassifier.classify(trimmed, knownArtists = knownArtists, forceLocal = true)
         val ranker = IntelligenceSearchRanker(
             rawQuery = trimmed,
@@ -55,7 +63,12 @@ object LocalSearchEngine {
             intentOverride = intent,
         )
 
-        val matchedSongs = ranker.rankSongs(librarySongs.filter { ranker.relevance(it) > 0 })
+        val matchedSongs = ranker.rankSongs(librarySongs.filter {
+            context.ensureActive()
+            ranker.relevance(it) > 0
+        })
+        context.ensureActive()
+        if (songsOnly) return LocalSearchSectionedResults(songs = matchedSongs, matchedMoodTags = intent.matchedAcousticTags)
         val normQuery = LightweightIntelligenceEngine.normalize(trimmed)
 
         val artistGroups = matchedSongs
@@ -85,6 +98,7 @@ object LocalSearchEngine {
                 )
             }
 
+        context.ensureActive()
         val albumGroups = matchedSongs
             .filter { !it.albumName.isNullOrBlank() }
             .groupBy { it.albumName!!.trim() }

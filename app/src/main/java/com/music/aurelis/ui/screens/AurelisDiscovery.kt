@@ -69,7 +69,7 @@ internal fun rememberAurelisDiscovery(
     homeState: UiState<List<HomeShelf>>,
     exploreState: UiState<List<MoodGenreSection>>,
 ): AurelisDiscoveryState {
-    val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val intelligenceEnabled = AppSettings.intelligenceEnabled.collectAsStateWithLifecycle().value
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceOnlineDiscovery by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val useIntelligenceHome = intelligenceEnabled && intelligenceHome
@@ -77,11 +77,12 @@ internal fun rememberAurelisDiscovery(
     val signedIn by SignedIn.state(context).collectAsStateWithLifecycle()
     val likeOverrides by LikeState.overrides.collectAsStateWithLifecycle()
     val recentlyLiked by LikeState.recentlyLikedSongs.collectAsStateWithLifecycle()
-    val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
+    // Capture one immutable revision for each worker, including its publication check.
+    val intelligenceSnapshot = IntelligenceMemory.snapshot.collectAsStateWithLifecycle().value
     val preparedProfile by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
     val workerActivity by AurelisUnifiedIntelligence.workerActivity.collectAsStateWithLifecycle()
     val analysisRevision = workerActivity[IntelligenceWorker.AUDIO]
-    val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
+    val intelligencePerformance = AppSettings.intelligencePerformance.collectAsStateWithLifecycle().value
 
     val ytHistorySongs = remember(signedIn, homeState) {
         if (!signedIn) emptyList()
@@ -301,6 +302,7 @@ internal fun rememberAurelisDiscovery(
                 intelligenceMix = ranking.mix,
             ) to if (ranker == null) DecisionMode.RULES else ranking.decisionMode
         }
+        if (intelligenceSnapshot !== IntelligenceMemory.snapshot.value) return@produceState
         if (useIntelligenceHome && taste.intelligenceMix.isNotEmpty() &&
             AppSettings.intelligenceEnabled.value && AppSettings.intelligenceHome.value &&
             intelligenceSnapshot.resetEpoch == IntelligenceMemory.snapshot.value.resetEpoch
@@ -348,7 +350,7 @@ internal fun rememberAurelisDiscovery(
         intelligencePerformance,
     ) {
         val loaded = homeState as? UiState.Success
-        value = if (useIntelligenceHome && loaded != null) {
+        val next = if (useIntelligenceHome && loaded != null) {
             withContext(Dispatchers.Default) {
                 val budget = IntelligenceBudget.resolve(context, intelligencePerformance)
                 val ranker = LocalMusicIntelligence.prepare(
@@ -362,6 +364,9 @@ internal fun rememberAurelisDiscovery(
                 )
             }
         } else homeState
+        if (intelligenceSnapshot === IntelligenceMemory.snapshot.value &&
+            useIntelligenceHome == (AppSettings.intelligenceEnabled.value && AppSettings.intelligenceHome.value)
+        ) value = next
     }
     val filteredExplore = remember(intelligenceEnabled, exploreState, exploreGenres) {
         val loaded = exploreState as? UiState.Success
@@ -379,27 +384,33 @@ internal fun rememberAurelisDiscovery(
                 .forEach { add(it.artist) }
         }
     }
-    val searchRecommendations = remember(
+    val searchRecommendations by produceState<List<Song>>(
+        emptyList(),
         intelligenceEnabled,
         dailyPicksTaste.intelligenceMix,
         favoriteSongsForPicks,
         songsForPicks,
         intelligenceSnapshot,
     ) {
-        val homeTopIds = dailyPicksTaste.intelligenceMix.take(6).mapTo(HashSet()) { it.videoId }
-        val freshPool = (songsForPicks.take(40) + favoriteSongsForPicks + dailyPicksTaste.intelligenceMix.drop(6))
-            .filterNot { it.isUnresolvedSpotify || it.videoId in homeTopIds }
-        val pool = if (freshPool.size >= 5) {
-            freshPool
-        } else {
-            (freshPool + dailyPicksTaste.intelligenceMix).filterNot { it.isUnresolvedSpotify }
+        val ranked = withContext(Dispatchers.Default) {
+            val homeTopIds = dailyPicksTaste.intelligenceMix.take(6).mapTo(HashSet()) { it.videoId }
+            val freshPool = (songsForPicks.take(40) + favoriteSongsForPicks + dailyPicksTaste.intelligenceMix.drop(6))
+                .filterNot { it.isUnresolvedSpotify || it.videoId in homeTopIds }
+            val pool = if (freshPool.size >= 5) {
+                freshPool
+            } else {
+                (freshPool + dailyPicksTaste.intelligenceMix).filterNot { it.isUnresolvedSpotify }
+            }
+            com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator.rankSearchRecommendations(
+                candidates = pool,
+                snapshot = intelligenceSnapshot,
+                enabled = intelligenceEnabled,
+                limit = 5,
+            )
         }
-        com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator.rankSearchRecommendations(
-            candidates = pool,
-            snapshot = intelligenceSnapshot,
-            enabled = intelligenceEnabled,
-            limit = 5,
-        )
+        if (intelligenceSnapshot === IntelligenceMemory.snapshot.value &&
+            intelligenceEnabled == AppSettings.intelligenceEnabled.value
+        ) value = ranked
     }
     val combinedPreferredGenres = remember(exploreGenres, dailyPicksTaste.genres) {
         (exploreGenres + dailyPicksTaste.genres).distinct()
@@ -424,6 +435,6 @@ internal fun rememberAurelisDiscovery(
         },
         searchRecommendations = searchRecommendations,
         preferredArtists = preferredArtists,
-        preferredGenres = (exploreGenres + dailyPicksTaste.genres).distinct(),
+        preferredGenres = combinedPreferredGenres,
     )
 }

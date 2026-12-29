@@ -129,6 +129,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
@@ -229,6 +230,7 @@ import com.music.aurelis.data.stats.drive.GoogleDriveAuthManager
 import com.music.aurelis.data.presence.AndroidPresence
 import com.music.aurelis.ui.screens.CompactExploreScreen
 import com.music.aurelis.ui.screens.CompactHomeScreen
+import com.music.aurelis.ui.screens.HomeFeedCache
 import com.music.aurelis.ui.screens.CompactLibraryCategoryScreen
 import com.music.aurelis.ui.screens.CompactLibraryScreen
 import com.music.aurelis.ui.screens.CompactRadioScreen
@@ -1044,7 +1046,6 @@ private fun AurelisApp(
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val searchSource by viewModel.searchSource.collectAsStateWithLifecycle()
     val libraryPage by viewModel.libraryPage.collectAsStateWithLifecycle()
-    val libraryResults = libraryPage?.takeIf { it.term == query.trim() }?.results
     val addonResults by viewModel.addonResults.collectAsStateWithLifecycle()
     // Collected rather than read once, so addon rows in search re-dim the
     // moment the quality setting, the connection or the watch's cap moves.
@@ -1475,7 +1476,7 @@ private fun AurelisApp(
     LaunchedEffect(appForeground) {
         if (appForeground) canReadLocal = LocalMediaRepository.hasStoragePermission(context)
     }
-    var localReload by remember { mutableIntStateOf(0) }
+    val localReload by viewModel.localReload.collectAsStateWithLifecycle()
     var localScanRequested by remember { mutableStateOf(false) }
     // Activate once, not every time Library becomes visible after a detail page.
     LaunchedEffect(currentFeed, route) {
@@ -1488,12 +1489,13 @@ private fun AurelisApp(
     }
     // MediaStore sends several notifications for one import. Coalesce them,
     // keep the current list visible while refreshing, and release the observer.
-    DisposableEffect(context, canReadLocal, localScanRequested, hideTopPicks) {
-        if (!canReadLocal || (!localScanRequested && hideTopPicks)) {
+    val scanLocal = localScanRequested || localReload > 0 || !hideTopPicks
+    DisposableEffect(context, canReadLocal, scanLocal) {
+        if (!canReadLocal || !scanLocal) {
             onDispose { }
         } else {
             val handler = Handler(Looper.getMainLooper())
-            val refresh = Runnable { localReload++ }
+            val refresh = Runnable { viewModel.requestLocalScan() }
             val observer = object : ContentObserver(handler) {
                 override fun onChange(selfChange: Boolean) {
                     handler.removeCallbacks(refresh)
@@ -1510,34 +1512,40 @@ private fun AurelisApp(
             }
         }
     }
-    val deviceSongs by produceState<List<Song>?>(
-        initialValue = null,
-        canReadLocal,
-        localMusicFolderUri,
-        filterNonMusicAudio,
-        savedDownloads,
-        localReload,
-        localScanRequested,
-        hideTopPicks,
-    ) {
-        if (!canReadLocal) value = null
-        else if (localScanRequested || localReload > 0 || !hideTopPicks) {
-            value = LocalMediaRepository.getLocalMusic(context)
-        }
+    val localPage = libraryPage?.takeIf {
+        canReadLocal && searchSource == SearchSource.LIBRARY && it.term == query.trim()
     }
-    val discovery = rememberAurelisDiscovery(
-        context = context,
-        homeVisible = currentFeed == MainViewModel.Feed.HOME && appForeground,
-        exploreVisible = currentFeed == MainViewModel.Feed.EXPLORE && appForeground,
-        refreshKey = refreshing,
-        deviceSongs = deviceSongs,
-        localFavorites = likedGroup?.songs.orEmpty(),
-        youtubeFavorites = youtubeFavorites,
-        hideTopPicks = hideTopPicks,
-        hideHomeVideos = hideHomeVideos,
-        homeState = visibleHomeState,
-        exploreState = exploreState,
-    )
+    val libraryResults = localPage?.results
+    val deviceCatalog by viewModel.deviceCatalog.collectAsStateWithLifecycle()
+    val deviceSongs = when {
+        !canReadLocal || deviceCatalog is UiState.Loading -> null
+        else -> (deviceCatalog as? UiState.Success)?.data.orEmpty()
+    }
+    LaunchedEffect(canReadLocal, scanLocal, localMusicFolderUri, filterNonMusicAudio, savedDownloads, localReload) {
+        if (!canReadLocal || scanLocal) viewModel.refreshDeviceCatalog(canReadLocal)
+    }
+    val homeFeedCache = remember(
+        activeAccountId, activeProfileId, signedIn, selectedHomeChip, hideRecents, hideHomeVideos, hideTopPicks,
+        canReadLocal, localMusicFolderUri, filterNonMusicAudio,
+    ) { HomeFeedCache() }
+    val discovery = key(
+        activeAccountId, activeProfileId, hideRecents, hideHomeVideos, hideTopPicks,
+        canReadLocal, localMusicFolderUri, filterNonMusicAudio,
+    ) {
+        rememberAurelisDiscovery(
+            context = context,
+            homeVisible = currentFeed == MainViewModel.Feed.HOME && appForeground,
+            exploreVisible = currentFeed == MainViewModel.Feed.EXPLORE && appForeground,
+            refreshKey = refreshing,
+            deviceSongs = deviceSongs,
+            localFavorites = likedGroup?.songs.orEmpty(),
+            youtubeFavorites = youtubeFavorites,
+            hideTopPicks = hideTopPicks,
+            hideHomeVideos = hideHomeVideos,
+            homeState = visibleHomeState,
+            exploreState = exploreState,
+        )
+    }
     // The lead shelf is listening history, so opening Home after playing
     // something is exactly when it needs re-fetching.
     LaunchedEffect(currentFeed) {
@@ -2504,10 +2512,9 @@ private fun AurelisApp(
     ) { granted ->
         canReadLocal = granted
         if (granted) {
-            localReload++
+            localScanRequested = true
             viewModel.reloadLocalDetail("local:all")
             viewModel.reloadLocalDetail("local:downloads")
-            viewModel.loadLibrarySongs()
         } else {
             Toast.makeText(context, uiResources.getString(R.string.storage_required_read), Toast.LENGTH_SHORT).show()
         }
@@ -3352,6 +3359,7 @@ private fun AurelisApp(
                 com.music.aurelis.ui.components.AurelisRedBackdrop(
                     state = backdropState,
                     modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
+                    motionVisible = { !coveredByPlayer && (backdropOn || backdropAlpha > 0f) },
                 )
                 CompositionLocalProvider(LocalCrimsonTopBarActionsWidth provides crimsonTopBarActionsWidth) {
                 AnimatedContent(
@@ -4011,6 +4019,10 @@ private fun AurelisApp(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> CompactHomeScreen(
+                                feedCache = homeFeedCache,
+                                publishedArtists = discovery.preferredArtists,
+                                publishedGenres = discovery.preferredGenres,
+                                shimmerVisible = !coveredByPlayer,
                                 state = if (selectedHomeChip != null) homeChipFeed else discovery.organizedHome,
                                 offlineBanner = if (online) null else stringResource(R.string.compact_offline_banner),
                                 listState = homeListState,
@@ -4344,9 +4356,11 @@ private fun AurelisApp(
                                     onHistoryClear = viewModel::clearSearchHistory,
                                     onTypeaheadLongPress = openSongMenu,
                                     libraryResults = (libraryResults as? UiState.Success)?.data.orEmpty(),
+                                    sectioned = localPage?.sections,
                                     libraryLoading = libraryResults == null || libraryResults is UiState.Loading,
-                                    libraryError = (libraryResults as? UiState.Error)?.message,
-                                    retryLibrary = { viewModel.loadLibrarySongs() },
+                                    libraryError = if (!canReadLocal) stringResource(R.string.storage_required_read)
+                                        else (libraryResults as? UiState.Error)?.message,
+                                    retryLibrary = viewModel::requestLocalScan,
                                     artistSample = deviceSongs.orEmpty(),
                                     addonResults = addonResults,
                                     isBlocked = { song ->
@@ -4403,6 +4417,13 @@ private fun AurelisApp(
                                     deviceItems = libraryDeviceItems(downloadedReleases),
                                     localPlaylistItems = localPlaylistItems,
                                     localAlbums = discovery.localAlbumsForPicks,
+                                    deviceSongs = deviceSongs.orEmpty(),
+                                    canReadLocal = canReadLocal,
+                                    onLocalPermissionChanged = { allowed ->
+                                        // The permission change itself starts the shared scan.
+                                        canReadLocal = allowed
+                                        if (allowed) viewModel.refresh(MainViewModel.Feed.LIBRARY)
+                                    },
                                     onOpenCategory = { kind ->
                                         navigator.push(AppRoute.LibraryCategory(kind))
                                     },
@@ -4432,7 +4453,7 @@ private fun AurelisApp(
                                     refreshing = MainViewModel.Feed.LIBRARY in refreshing,
                                     onRefresh = {
                                         viewModel.refresh(MainViewModel.Feed.LIBRARY)
-                                        localReload++
+                                        viewModel.requestLocalScan()
                                     },
                                     pullState = libraryPull,
                                     contentPadding = listPadding,

@@ -165,6 +165,9 @@ fun CompactLibraryScreen(
     deviceItems: List<ShelfItem>,
     localPlaylistItems: List<ShelfItem>,
     localAlbums: List<ShelfItem>,
+    deviceSongs: List<Song>,
+    canReadLocal: Boolean,
+    onLocalPermissionChanged: (Boolean) -> Unit,
     onOpenCategory: (LibraryCategoryKind) -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenLocalMusic: () -> Unit,
@@ -192,7 +195,7 @@ fun CompactLibraryScreen(
 
     var editMenuOpen by remember { mutableStateOf(false) }
     var recentItemsAsList by rememberSaveable { mutableStateOf(false) }
-    var scanTrigger by remember { mutableIntStateOf(0) }
+    var auxiliaryReload by remember { mutableIntStateOf(0) }
     val localPinsPrefs = remember(context) {
         context.getSharedPreferences(
             AppleMusicRedesignCoordinator.LOCAL_PINS_PREFS_NAME,
@@ -223,9 +226,6 @@ fun CompactLibraryScreen(
             pinnedKeys.mapNotNull { byKey[it] }.take(AppleMusicRedesignCoordinator.MAX_LOCAL_PINNED_ITEMS)
         }
     }
-    var canReadLocal by remember(context) {
-        mutableStateOf(LocalMediaRepository.hasStoragePermission(context))
-    }
     val mediaPermission = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
@@ -236,31 +236,16 @@ fun CompactLibraryScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        canReadLocal = granted || LocalMediaRepository.hasStoragePermission(context)
-        if (canReadLocal) {
-            scanTrigger++
-            onRefresh()
-        }
-    }
-
-    val deviceSongs by produceState<List<Song>>(
-        initialValue = emptyList(),
-        canReadLocal,
-        scanTrigger,
-        savedDownloads,
-    ) {
-        value = if (canReadLocal) {
-            LocalMediaRepository.getLocalMusic(context)
-        } else {
-            emptyList()
-        }
+        val allowed = granted || LocalMediaRepository.hasStoragePermission(context)
+        onLocalPermissionChanged(allowed)
+        if (allowed) auxiliaryReload++
     }
 
     val downloadedSongs by produceState<List<Song>>(
         initialValue = emptyList(),
         savedDownloads,
         savedCollections,
-        scanTrigger,
+        auxiliaryReload,
     ) {
         value = LocalMediaRepository.getDownloadedSongs(context)
     }
@@ -269,7 +254,7 @@ fun CompactLibraryScreen(
         initialValue = emptyList(),
         canReadLocal,
         deviceSongs,
-        scanTrigger,
+        auxiliaryReload,
     ) {
         value = if (!canReadLocal || deviceSongs.isEmpty()) {
             emptyList()
@@ -278,7 +263,7 @@ fun CompactLibraryScreen(
         }
     }
 
-    val m3uPlaylistItems = m3uPlaylists.map { playlist ->
+    val m3uPlaylistItems = if (!canReadLocal) emptyList() else m3uPlaylists.map { playlist ->
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.compact_library_m3u_subtitle, playlist.songs.size),
@@ -319,7 +304,7 @@ fun CompactLibraryScreen(
     }
     val triggerScanOrPermission: () -> Unit = {
         if (canReadLocal) {
-            scanTrigger++
+            auxiliaryReload++
             onRefresh()
         } else {
             permissionLauncher.launch(mediaPermission)
@@ -406,15 +391,7 @@ fun CompactLibraryScreen(
         }
     }
 
-    val bentoPlaylistCount = remember(shelves, localPlaylistItems, m3uPlaylistItems, hiddenPlaylistIds) {
-        val remotePlaylists = shelves
-            .filter { it.title.contains("playlist", ignoreCase = true) }
-            .flatMap { it.items }
-            .filter { it.browseId == null || it.browseId !in hiddenPlaylistIds }
-        (remotePlaylists + localPlaylistItems + m3uPlaylistItems)
-            .distinctBy { it.browseId ?: it.title }
-            .size
-    }
+    val bentoPlaylistCount = unifiedPlaylists.size
     val albumPreview = remember(shelves, localAlbums) {
         val remote = shelves.filter {
             it.title.contains("album", ignoreCase = true) || it.title.contains("álbum", ignoreCase = true)
@@ -494,7 +471,7 @@ fun CompactLibraryScreen(
                 isRefreshing = refreshing,
                 state = pullState,
                 onRefresh = {
-                    if (canReadLocal) scanTrigger++
+                    if (canReadLocal) auxiliaryReload++
                     onRefresh()
                 },
             ),
@@ -1082,7 +1059,7 @@ fun CompactLibraryCategoryScreen(
         }
     }
 
-    val m3uPlaylistItems = m3uPlaylists.map { playlist ->
+    val m3uPlaylistItems = if (!canReadLocal) emptyList() else m3uPlaylists.map { playlist ->
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.compact_library_m3u_subtitle, playlist.songs.size),
