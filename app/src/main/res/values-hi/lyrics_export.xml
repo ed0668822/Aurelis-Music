@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">पहले %1$d सेकंड · स्थिर बोल</string>
+    <string name="lyric_pick_audio">इस रिकॉर्डिंग की स्थानीय कॉपी चुनें</string>
+    <string name="lyric_change_audio">स्थानीय ऑडियो बदलें</string>
+    <string name="lyric_audio_missing">ऑडियो नहीं मिला। इसी डिवाइस पर वही संस्करण चुनें।</string>
+    <string name="lyric_encode_failed">क्लिप अधूरी है या वीडियो एन्कोड नहीं हुआ। स्थानीय कॉपी या कम पंक्तियाँ चुनें।</string>
+    <string name="lyric_output_failed">फ़ाइल सहेज या साझा नहीं कर सके। खाली जगह जाँचें।</string>
+</resources>

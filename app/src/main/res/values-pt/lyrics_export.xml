@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">Primeiros %1$d s · Letra fixa</string>
+    <string name="lyric_pick_audio">Escolher cópia local desta gravação</string>
+    <string name="lyric_change_audio">Alterar áudio local</string>
+    <string name="lyric_audio_missing">Áudio ausente. Escolha a mesma versão neste dispositivo.</string>
+    <string name="lyric_encode_failed">Trecho incompleto ou falha na codificação do vídeo. Tente uma cópia local ou menos linhas.</string>
+    <string name="lyric_output_failed">Falha ao salvar ou compartilhar. Confira o espaço disponível.</string>
+</resources>

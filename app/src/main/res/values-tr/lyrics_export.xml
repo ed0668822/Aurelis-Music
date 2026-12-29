@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">İlk %1$d sn · Sabit sözler</string>
+    <string name="lyric_pick_audio">Bu kaydın yerel kopyasını seç</string>
+    <string name="lyric_change_audio">Yerel sesi değiştir</string>
+    <string name="lyric_audio_missing">Ses yok. Cihazdan aynı sürümü seçin.</string>
+    <string name="lyric_encode_failed">Kesit eksik veya video kodlanamadı. Yerel kopyayı ya da daha az satırı deneyin.</string>
+    <string name="lyric_output_failed">Dosya kaydedilemedi veya paylaşılamadı. Boş alanı kontrol edin.</string>
+</resources>

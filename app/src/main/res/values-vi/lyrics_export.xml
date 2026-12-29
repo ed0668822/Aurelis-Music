@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">%1$d giây đầu · Lời tĩnh</string>
+    <string name="lyric_pick_audio">Chọn bản sao trên thiết bị</string>
+    <string name="lyric_change_audio">Đổi âm thanh trên thiết bị</string>
+    <string name="lyric_audio_missing">Thiếu âm thanh. Chọn đúng phiên bản trên thiết bị.</string>
+    <string name="lyric_encode_failed">Đoạn nhạc không đủ hoặc mã hóa video lỗi. Thử bản sao trên máy hoặc chọn ít dòng hơn.</string>
+    <string name="lyric_output_failed">Không thể lưu hoặc chia sẻ. Kiểm tra dung lượng trống.</string>
+</resources>

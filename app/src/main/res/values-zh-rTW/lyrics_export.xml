@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">開頭 %1$d 秒 · 靜態歌詞</string>
+    <string name="lyric_pick_audio">選擇裝置上的相同錄音</string>
+    <string name="lyric_change_audio">更換本機音訊</string>
+    <string name="lyric_audio_missing">缺少音訊。請選擇裝置上的相同版本。</string>
+    <string name="lyric_encode_failed">片段不完整或影片編碼失敗。請使用本機副本或減少行數。</string>
+    <string name="lyric_output_failed">無法儲存或分享。請檢查儲存空間。</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">%1$d detik pertama · Lirik tetap</string>
+    <string name="lyric_pick_audio">Pilih salinan lokal rekaman ini</string>
+    <string name="lyric_change_audio">Ganti audio lokal</string>
+    <string name="lyric_audio_missing">Audio tidak ada. Pilih versi yang sama di perangkat ini.</string>
+    <string name="lyric_encode_failed">Klip tidak lengkap atau enkode video gagal. Coba salinan lokal atau kurangi baris.</string>
+    <string name="lyric_output_failed">Gagal menyimpan atau membagikan. Periksa ruang penyimpanan.</string>
+</resources>

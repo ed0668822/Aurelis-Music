@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">冒頭の%1$d秒 · 固定歌詞</string>
+    <string name="lyric_pick_audio">端末から同じ音源を選択</string>
+    <string name="lyric_change_audio">端末の音源を変更</string>
+    <string name="lyric_audio_missing">音声がありません。端末から同じバージョンを選んでください。</string>
+    <string name="lyric_encode_failed">音声の一部を読み込めないか、動画の変換に失敗しました。端末の音源を使うか、行数を減らしてください。</string>
+    <string name="lyric_output_failed">保存または共有できません。空き容量を確認してください。</string>
+</resources>

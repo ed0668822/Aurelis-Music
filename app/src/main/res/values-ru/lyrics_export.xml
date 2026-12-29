@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">Первые %1$d с · Статичный текст</string>
+    <string name="lyric_pick_audio">Выбрать локальную копию записи</string>
+    <string name="lyric_change_audio">Сменить аудиофайл</string>
+    <string name="lyric_audio_missing">Нет аудио. Выберите ту же версию на устройстве.</string>
+    <string name="lyric_encode_failed">Неполный фрагмент или ошибка кодирования видео. Выберите локальную копию или меньше строк.</string>
+    <string name="lyric_output_failed">Не удалось сохранить файл или поделиться им. Проверьте свободное место.</string>
+</resources>

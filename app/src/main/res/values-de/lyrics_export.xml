@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">Erste %1$d s · Fester Text</string>
+    <string name="lyric_pick_audio">Lokale Kopie dieser Aufnahme auswählen</string>
+    <string name="lyric_change_audio">Lokales Audio ändern</string>
+    <string name="lyric_audio_missing">Audio fehlt. Wähle dieselbe Aufnahme auf diesem Gerät.</string>
+    <string name="lyric_encode_failed">Ausschnitt unvollständig oder Videokodierung fehlgeschlagen. Versuche eine lokale Kopie oder weniger Zeilen.</string>
+    <string name="lyric_output_failed">Speichern oder Teilen fehlgeschlagen. Prüfe den Speicherplatz.</string>
+</resources>

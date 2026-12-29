@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">%1$d วินาทีแรก · เนื้อเพลงคงที่</string>
+    <string name="lyric_pick_audio">เลือกไฟล์เสียงเดียวกันในเครื่อง</string>
+    <string name="lyric_change_audio">เปลี่ยนเสียงในเครื่อง</string>
+    <string name="lyric_audio_missing">ไม่พบเสียง เลือกเวอร์ชันเดียวกันในเครื่อง</string>
+    <string name="lyric_encode_failed">คลิปไม่ครบหรือเข้ารหัสวิดีโอไม่สำเร็จ ลองใช้ไฟล์ในเครื่องหรือลดจำนวนบรรทัด</string>
+    <string name="lyric_output_failed">บันทึกหรือแชร์ไม่ได้ โปรดตรวจสอบพื้นที่ว่าง</string>
+</resources>

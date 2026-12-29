@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">开头 %1$d 秒 · 静态歌词</string>
+    <string name="lyric_pick_audio">选择本机上的同一录音</string>
+    <string name="lyric_change_audio">更换本地音频</string>
+    <string name="lyric_audio_missing">缺少音频。请在本机选择同一版本。</string>
+    <string name="lyric_encode_failed">片段不完整或视频编码失败。请使用本地副本或减少行数。</string>
+    <string name="lyric_output_failed">无法保存或分享。请检查存储空间。</string>
+</resources>

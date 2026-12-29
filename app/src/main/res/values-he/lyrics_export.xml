@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">%1$d שניות ראשונות · מילים קבועות</string>
+    <string name="lyric_pick_audio">בחירת עותק מקומי של ההקלטה</string>
+    <string name="lyric_change_audio">החלפת קובץ השמע</string>
+    <string name="lyric_audio_missing">חסר שמע. יש לבחור באותה גרסה במכשיר.</string>
+    <string name="lyric_encode_failed">הקטע חלקי או שקידוד הסרטון נכשל. כדאי לבחור עותק מקומי או פחות שורות.</string>
+    <string name="lyric_output_failed">השמירה או השיתוף נכשלו. יש לבדוק את שטח האחסון.</string>
+</resources>

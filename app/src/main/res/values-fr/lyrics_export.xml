@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">%1$d premières secondes · Paroles fixes</string>
+    <string name="lyric_pick_audio">Choisir une copie locale de cet enregistrement</string>
+    <string name="lyric_change_audio">Changer le fichier audio local</string>
+    <string name="lyric_audio_missing">Audio manquant. Choisissez la même version sur cet appareil.</string>
+    <string name="lyric_encode_failed">Extrait incomplet ou échec de l’encodage vidéo. Essayez une copie locale ou moins de lignes.</string>
+    <string name="lyric_output_failed">Échec de l’enregistrement ou du partage. Vérifiez l’espace disponible.</string>
+</resources>

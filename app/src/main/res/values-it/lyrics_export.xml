@@ -1,0 +1,8 @@
+<resources>
+    <string name="lyric_static_length">Primi %1$d s · Testo fisso</string>
+    <string name="lyric_pick_audio">Scegli una copia locale della registrazione</string>
+    <string name="lyric_change_audio">Cambia audio locale</string>
+    <string name="lyric_audio_missing">Audio mancante. Scegli la stessa versione sul dispositivo.</string>
+    <string name="lyric_encode_failed">Clip incompleta o codifica video non riuscita. Prova una copia locale o meno righe.</string>
+    <string name="lyric_output_failed">Salvataggio o condivisione non riusciti. Controlla lo spazio disponibile.</string>
+</resources>
