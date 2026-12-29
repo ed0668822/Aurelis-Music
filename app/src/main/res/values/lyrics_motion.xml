@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Cover</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Synced lyrics</string>
+    <string name="lyrics_motion_error">Video unavailable. Check that the full recording is saved on this device and retry, or select fewer lines for an image.</string>
+</resources>

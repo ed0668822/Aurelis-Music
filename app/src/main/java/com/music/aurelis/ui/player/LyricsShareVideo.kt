@@ -11,11 +11,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
 import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -27,20 +24,13 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.transformer.DefaultAssetLoaderFactory
 import androidx.media3.transformer.DefaultDecoderFactory
 import com.music.aurelis.playback.AudioCache
-import com.music.aurelis.data.YtMusicRepository
-import com.music.aurelis.data.model.SearchFilter
-import com.music.aurelis.data.model.SearchResult
 import com.music.aurelis.data.model.Song
-import com.music.aurelis.data.sources.SourceRegistry
-import com.music.aurelis.data.sources.TrackMatcher
-import java.util.concurrent.ConcurrentHashMap
 import com.music.aurelis.data.DebugLog as Log
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.GaussianBlur
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbAdjustment
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -55,11 +45,9 @@ import com.music.aurelis.data.canvas.CanvasArtwork
 import java.io.File
 import java.util.Locale
 import kotlin.coroutines.resume
-import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The picked lines on the share video's clock: which stretches of the track
@@ -104,13 +92,9 @@ internal fun shareTimeline(lines: List<LyricsShareLine>): ShareTimeline? {
             ?: (if (line.isGap) lines.drop(index + 1).firstOrNull { !it.isGap && it.startMs != null }?.startMs else null)
             ?: return@forEachIndexed
 
-        // A safety stop, not a story length: every line a listener realistically
-        // picks plays in full (lines past a minute were once left out of the
-        // video while still on the card). The card's character budget bounds
-        // the words, not the time, and picks spread across a song each bring
-        // up to 20s of break, so without one a 60 fps export could run on.
+        // Defensive ceiling for callers outside the picker.
         val room = MAX_SHARE_MS - cursor
-        if (room <= MIN_LINE_MS) return@forEachIndexed
+        if (room < MIN_LINE_MS) return@forEachIndexed
         val end = minOf(rawEnd, start + room)
         if (end - start < MIN_LINE_MS) return@forEachIndexed
         val last = segments.lastOrNull()
@@ -132,12 +116,7 @@ internal fun shareTimeline(lines: List<LyricsShareLine>): ShareTimeline? {
  * Canvas or Apple's motion artwork, cropped to the frame, blurred and dimmed a
  * little so white type stays legible — or else the player's backdrop, still.
  *
- * When the lines are synced the video is the song itself: the stretch of the
- * track the lines are sung over is cut from the song's YouTube Opus — see
- * [shareOpusFor] — and [painter] is asked for the card with each line lit as
- * the vocal reaches it; the cover loops underneath for as long as that takes.
- * If no Opus can be had the same video is made silent, and unsynced lyrics
- * get the card as it is, held for [MIN_LENGTH_MS].
+ * Only the selected recording is eligible. Never retry without audio.
  *
  * Returns the file in the share folder, or null when nothing could be exported.
  */
@@ -153,13 +132,18 @@ internal suspend fun exportLyricsVideo(
     onProgress: ((Int) -> Unit)? = null,
 ): File? {
     val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
-    val out = File(folder, VIDEO_FILE_NAME)
-    val timeline = shareTimeline(request.lines)
+    withContext(Dispatchers.IO) {
+        folder.listFiles()?.filter { it.name.startsWith("lyrics-") && it.extension == "mp4" &&
+            System.currentTimeMillis() - it.lastModified() > 86_400_000L }?.forEach { it.delete() }
+    }
+    val out = File(folder, "lyrics-${java.util.UUID.randomUUID()}.mp4")
+    val timeline = shareTimeline(request.lines) ?: return null
     // H.264 wants even sides; the card's height is whatever its lines came to.
     val width = painter.width and 1.inv()
     val height = painter.height and 1.inv()
     val overlay = SyncedOverlay(painter, timeline, width, height)
-    val lengthMs = timeline?.durationMs ?: MIN_LENGTH_MS
+    // Leave one AAC frame and one video frame for encoder rounding at the boundary.
+    val lengthMs = minOf(timeline.durationMs, MAX_SHARE_MS - 50L)
 
     // The still backdrop, as an image the export can hold for the video's length.
     val backdrop = if (clip == null) {
@@ -178,13 +162,7 @@ internal suspend fun exportLyricsVideo(
         listOfNotNull(it.portraitUrl.takeIf { portrait }, it.url, it.fallbackUrl).distinct()
     }
 
-    // Looked up once: for an addon or JioSaavn row it is a YouTube search.
-    val opus = timeline?.let { shareOpusFor(request.song) }?.let { (factory, uri) ->
-        ShareAudio(factory, uri, timeline)
-    }
-
-    suspend fun attempt(withAudio: Boolean): Boolean {
-        val audio = if (withAudio) opus ?: return false else null
+    suspend fun attempt(audio: ShareAudio): Boolean {
         if (backdrop != null) {
             val still = EditedMediaItem.Builder(
                 MediaItem.Builder()
@@ -204,21 +182,23 @@ internal suspend fun exportLyricsVideo(
                 .setRemoveAudio(true)
                 .setEffects(clipEffects(width, height))
                 .build()
-            val video = if (audio != null) {
-                // The song sets the length; the cover loops under it.
-                EditedMediaItemSequence.Builder(item).setIsLooping(true).build()
-            } else {
-                val length = probeLengthMs(context, url) ?: continue
-                val repeats = ceil(lengthMs / length.toDouble()).toInt().coerceAtLeast(1)
-                EditedMediaItemSequence.Builder(List(repeats) { item }).build()
-            }
+            val video = EditedMediaItemSequence.Builder(item).setIsLooping(true).build()
             if (transform(context, video, audio, overlay, out, onProgress)) return true
         }
         return false
     }
 
-    if (opus != null && attempt(withAudio = true)) return out
-    return if (attempt(withAudio = false)) out else null
+    for (source in songSources(context, request.song, timeline)) {
+        try {
+            if (attempt(source) && validLyricsMovie(out, lengthMs)) return out
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            Log.w(TAG, "Lyrics export failed", failure)
+        }
+        out.delete()
+    }
+    return null
 }
 
 /** Scaled and cropped to fill the card's frame. */
@@ -303,73 +283,47 @@ private object SongAudio
 @androidx.annotation.OptIn(UnstableApi::class)
 private class ShareAudio(val factory: DataSource.Factory, val uri: Uri, val timeline: ShareTimeline)
 
-/**
- * The song's YouTube Opus, whatever it is playing from right now.
- *
- * A share is cut from the same rendition every time — the Opus YouTube serves
- * and the player fetches first — rather than from whichever stream playback
- * settled on: Direct Source Stream's addon file, JioSaavn, a lossless upgrade.
- * A YouTube track reads its own; an addon or JioSaavn row (and a file on the
- * device) is matched to its YouTube recording first, the way Automix's analysis
- * is, and has no audio when nothing matches. See [AudioCache.opusShareSource].
- */
+/** Use the exact local recording, a download, or a complete read-only playback cache. */
 @androidx.annotation.OptIn(UnstableApi::class)
-private suspend fun shareOpusFor(song: Song): Pair<DataSource.Factory, Uri>? {
-    val id = youTubeIdOf(song) ?: return null
-    return AudioCache.opusShareSource(id)
-}
-
-private suspend fun youTubeIdOf(song: Song): String? {
-    val key = song.videoId
-    if (key.isBlank()) return null
-    val local = key.startsWith("content://") || key.startsWith("file://")
-    if (!local && SourceRegistry.parseTrackKey(key) == null) return key
-    youTubeMatches[key]?.let { return it }
-    val target = TrackMatcher.targetOf(song).copy(isVideo = false)
-    if (target.title.isBlank()) return null
-    return withContext(Dispatchers.IO) {
-        for (query in TrackMatcher.queries(target)) {
-            val candidates = runCatching { YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull() }
-                .getOrNull()
-                ?.filterIsInstance<SearchResult.Track>()
-                ?.map { it.song }
-                .orEmpty()
-            val match = TrackMatcher.best(candidates, target) ?: continue
-            youTubeMatches[key] = match.videoId
-            return@withContext match.videoId
+private suspend fun songSources(context: Context, song: Song, timeline: ShareTimeline): List<ShareAudio> =
+    withContext(Dispatchers.IO) {
+        val id = song.videoId
+        val local = listOfNotNull(id, com.music.aurelis.download.Downloads.saved.value[id])
+            .distinct().map { Uri.parse(it) }.filter { it.scheme == "content" || it.scheme == "file" }
+        val cached = try {
+            AudioCache.replayCachedSources(listOf(song))[id]?.let { Uri.parse(it) }
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            null
         }
-        null
+        (local + listOfNotNull(cached)).map {
+            ShareAudio(AudioCache.replayPreviewFactory(context), it, timeline)
+        }
     }
-}
 
-/** Addon and JioSaavn rows already matched to YouTube, so a second export doesn't search again. */
-private val youTubeMatches = ConcurrentHashMap<String, String>()
-
-/** The clip's length, read off a muted player that is released straight after. */
-@androidx.annotation.OptIn(UnstableApi::class)
-private suspend fun probeLengthMs(context: Context, url: String): Long? = withContext(Dispatchers.Main) {
-    val player = ExoPlayer.Builder(context).build()
+/** Reject empty tracks, truncated exports and files exceeding the story limit. */
+private suspend fun validLyricsMovie(file: File, expectedMs: Long): Boolean = withContext(Dispatchers.IO) {
+    val reader = android.media.MediaExtractor()
     try {
-        withTimeoutOrNull(PROBE_TIMEOUT_MS) {
-            suspendCancellableCoroutine { cont ->
-                player.addListener(object : Player.Listener {
-                    override fun onPlaybackStateChanged(state: Int) {
-                        if (state == Player.STATE_READY && cont.isActive) {
-                            cont.resume(player.duration.takeIf { it != C.TIME_UNSET && it > 0 })
-                        }
-                    }
-
-                    override fun onPlayerError(error: PlaybackException) {
-                        if (cont.isActive) cont.resume(null)
-                    }
-                })
-                player.volume = 0f
-                player.setMediaItem(MediaItem.fromUri(url))
-                player.prepare()
-            }
+        reader.setDataSource(file.absolutePath)
+        var audio = false
+        var video = false
+        for (index in 0 until reader.trackCount) {
+            val format = reader.getTrackFormat(index)
+            val mime = format.getString(android.media.MediaFormat.KEY_MIME) ?: continue
+            if (!mime.startsWith("video/") && !mime.startsWith("audio/")) continue
+            val duration = format.getLong(android.media.MediaFormat.KEY_DURATION)
+            if (duration !in ((expectedMs - 150L) * 1000L)..(MAX_SHARE_MS * 1000L)) return@withContext false
+            reader.selectTrack(index)
+            reader.seekTo(0L, android.media.MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            if (reader.sampleTrackIndex != index || !reader.advance()) return@withContext false
+            reader.unselectTrack(index)
+            if (mime.startsWith("audio/")) audio = true else video = true
         }
+        audio && video
     } finally {
-        player.release()
+        reader.release()
     }
 }
 
@@ -386,7 +340,10 @@ private suspend fun transform(
     val sequences = mutableListOf(video)
     var songFactory: MediaSource.Factory = DefaultMediaSourceFactory(context)
     if (audio != null) {
-        val pieces = audio.timeline.segments.map { (start, end) ->
+        val pieces = audio.timeline.segments.mapIndexed { index, (start, rawEnd) ->
+            val trim = if (index == audio.timeline.segments.lastIndex)
+                (audio.timeline.durationMs - (MAX_SHARE_MS - 50L)).coerceAtLeast(0L) else 0L
+            val end = rawEnd - trim
             EditedMediaItem.Builder(
                 MediaItem.Builder()
                     .setUri(audio.uri)
@@ -539,14 +496,10 @@ internal suspend fun saveVideoToGallery(context: Context, video: File, label: St
     }
 
 private const val SHARE_FOLDER = "shared"
-private const val VIDEO_FILE_NAME = "lyrics.mp4"
 private const val VIDEO_MIME = "video/mp4"
 
-/** Long enough to read five lines in a story before it loops. */
-private const val MIN_LENGTH_MS = 10_000L
-
 /** The longest a share clip runs, as a guard against a runaway export. */
-private const val MAX_SHARE_MS = 180_000L
+private const val MAX_SHARE_MS = 60_000L
 
 /** Shorter than this and a "line" is a stamp glitch, not something sung. */
 private const val MIN_LINE_MS = 300L

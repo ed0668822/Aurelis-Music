@@ -105,8 +105,7 @@ internal fun AndroidLyricsShareSheet(
     val showLogo by AppSettings.lyricsCardLogo.collectAsStateWithLifecycle()
 
     // The song's animated covers, each offered as a background when it exists.
-    // The player's own gradient is the default, and all there is until these
-    // come back (or when neither does).
+    // Ambient cover art remains available without a remote clip.
     // The player's own clip is in hand already, so it is offered from the
     // first frame; the other source fills in when its search comes back.
     var clips by remember(request) {
@@ -117,7 +116,7 @@ internal fun AndroidLyricsShareSheet(
     LaunchedEffect(request) {
         clips = clips + runCatching { CanvasRepository.shareClipsFor(request.song) }.getOrDefault(emptyMap())
     }
-    var background by remember(request) { mutableStateOf(ShareBackground.GRADIENT) }
+    var background by remember(request) { mutableStateOf(ShareBackground.ART) }
     // Video — the song, the words sweeping with it, on the gradient or a
     // Canvas — or Image: the still card, every line lit white. Image has no
     // background choice; the clip only exists in motion.
@@ -130,8 +129,10 @@ internal fun AndroidLyricsShareSheet(
     // that stretch of the song, each line lighting up as the vocal reaches it.
     val timeline = remember(request) { shareTimeline(request.lines) }
     // Nothing would move in a video with no vocal to follow and no clip.
-    val videoPossible = timeline != null || clips.isNotEmpty()
-    val isVideo = asVideo && (clip != null || timeline != null)
+    val videoPossible = timeline != null
+    val stillFits = remember(request) { fitsStaticLyrics(context, request.lines) }
+    val isVideo = asVideo && videoPossible
+    val useArt = isVideo && background == ShareBackground.ART
     // Saving runs from the tap until the file is in the gallery: the export,
     // then the copy. "Saved!" only once both are done.
     var saving by remember(request) { mutableStateOf(false) }
@@ -146,8 +147,8 @@ internal fun AndroidLyricsShareSheet(
         failed = false
         saved = false
         runCatching {
-            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null)
-            image = withContext(Dispatchers.Default) { paint.render(null) }
+            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null, moving = isVideo, artwork = useArt)
+            image = withContext(Dispatchers.Default) { paint.render(if (isVideo) timeline?.trackMsAt(0L) else null) }
             painter = paint
         }.onFailure { failed = true }
     }
@@ -157,17 +158,22 @@ internal fun AndroidLyricsShareSheet(
     var exportProgress by remember(request) { mutableStateOf<Int?>(null) }
     var exported by remember(request) { mutableStateOf<Pair<Any, File>?>(null) }
     suspend fun videoFile(): File? {
-        val look = listOf(clip, story, showLogo)
+        val look = listOf(clip, story, showLogo, background)
         exported?.takeIf { it.first == look && it.second.exists() }?.let { return it.second }
+        failed = false
         exporting = true
         exportProgress = 0
         return try {
             // The export lays its own background — the clip, or the backdrop —
             // so the card it is handed is always the bare one.
-            val overlay = lyricsCardPainter(context, request, story, showLogo, transparent = true)
+            val overlay = lyricsCardPainter(context, request, story, showLogo, transparent = true, moving = true, artwork = useArt)
             exportLyricsVideo(context, request, clip, overlay, portrait = story) { progress ->
                 exportProgress = progress
             }?.also { exported = look to it }
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            null
         } finally {
             exporting = false
             exportProgress = null
@@ -189,7 +195,9 @@ internal fun AndroidLyricsShareSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(R.string.lyrics_share_description),
+                text = if (isVideo && timeline != null) {
+                    stringResource(R.string.lyrics_motion_length, (timeline.durationMs + 999L) / 1000L)
+                } else stringResource(R.string.lyrics_share_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.7f),
                 textAlign = TextAlign.Start,
@@ -206,14 +214,13 @@ internal fun AndroidLyricsShareSheet(
                     haptics.play(Haptic.Tap)
                     asVideo = it == 0
                 },
-                disabled = if (videoPossible) emptySet() else setOf(0),
+                disabled = when { !videoPossible -> setOf(0); !stillFits -> setOf(1); else -> emptySet() },
             )
 
             if (asVideo && videoPossible) {
-                // Apple and Spotify are always shown, greyed out when the song
-                // has none; the other providers' clip only when there is one.
+                // Offer only backgrounds available for this recording.
                 val choices = ShareBackground.entries.filter {
-                    it != ShareBackground.OTHER || CanvasSource.OTHER in clips
+                    it.source?.let { source -> source in clips } ?: true
                 }
                 SegmentedControl(
                     options = choices.map { stringResource(it.label) },
@@ -312,7 +319,7 @@ internal fun AndroidLyricsShareSheet(
 
             if (failed) {
                 Text(
-                    text = stringResource(R.string.couldnt_draw_picture),
+                    text = stringResource(if (isVideo) R.string.lyrics_motion_error else R.string.couldnt_draw_picture),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
@@ -419,6 +426,7 @@ private const val LYRICS_FILE_NAME = "lyrics.png"
  * covers — which turns Save and Share into a video.
  */
 private enum class ShareBackground(@param:StringRes val label: Int, val source: CanvasSource?) {
+    ART(R.string.lyrics_motion_art, null),
     GRADIENT(R.string.lyrics_share_gradient, null),
     APPLE(R.string.lyrics_share_apple_canvas, CanvasSource.APPLE),
     SPOTIFY(R.string.lyrics_share_spotify_canvas, CanvasSource.SPOTIFY),

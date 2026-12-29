@@ -1,0 +1,5 @@
+<resources>
+    <string name="lyrics_motion_art">Portada</string>
+    <string name="lyrics_motion_length">%1$d / 60 s · Letras sincronizadas</string>
+    <string name="lyrics_motion_error">Video no disponible. Comprueba que la canción completa esté guardada en el dispositivo y reintenta, o selecciona menos líneas para una imagen.</string>
+</resources>

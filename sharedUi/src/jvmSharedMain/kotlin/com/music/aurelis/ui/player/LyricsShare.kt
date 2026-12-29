@@ -156,9 +156,7 @@ internal class LyricsPicker(
  * The pick mode's state machine: the lines, what may be added to them, and the
  * card the chosen ones make.
  *
- * Adding is subject to [SHARE_CARD_CHAR_BUDGET], counted across everything
- * already chosen: the card draws every line it is handed, so the pick is the
- * only place a limit can sit without dropping words afterwards.
+ * Timed picks use the movie duration. Static picks use the platform layout.
  */
 @Composable
 internal fun rememberLyricsPicker(
@@ -192,74 +190,15 @@ internal fun rememberLyricsPicker(
     // The picks index into [lines], and the panel outlives changes to it —
     // another track or a re-fetched verse would otherwise leave a stale set
     // pointing at lines that are no longer there.
-    LaunchedEffect(song.videoId, lines) {
+    LaunchedEffect(song.videoId, lines, subLines) {
         picking = false
         picks = emptySet()
         overBudget = false
     }
 
-    val usedChars: () -> Int = {
-        picks.sumOf { index -> lines.orEmpty().getOrNull(index)?.text?.length ?: 0 }
-    }
-    val toggle: (Int) -> Unit = { index ->
-        val text = lines.orEmpty().getOrNull(index)?.text
-        when {
-            index in picks -> {
-                picks = picks - index
-                overBudget = false
-            }
-
-            fitsOnCard(usedChars(), text) -> {
-                picks = picks + index
-                overBudget = false
-            }
-
-            // A line that will not fit says so and nothing else lights up. The
-            // bar is not the place to say it: it is two buttons over somebody's
-            // words, and a line that stays dim is the answer.
-            else -> {
-                overBudget = true
-                PlayerPlatform.host.showMessage(cardFullMessage)
-            }
-        }
-    }
-    // The only way in, so it has to open the mode *and* — once the mode is open
-    // — behave exactly as a tap does. Otherwise the same press on the same line
-    // means one thing before and another after, which is a rule the reader has
-    // to learn for no reason.
-    val pick: (Int) -> Unit = { index ->
-        if (picking) {
-            toggle(index)
-        } else {
-            haptics.play(Haptic.Select)
-            picking = true
-            picks = emptySet()
-            overBudget = false
-            // The first line goes through the same budget as the rest, so one
-            // very long one opens the mode with nothing chosen rather than
-            // opening it already too big to send.
-            toggle(index)
-        }
-    }
-    val cancel: () -> Unit = {
-        picking = false
-        picks = emptySet()
-        overBudget = false
-    }
-    // Header share button: the same mode a long-press opens, but with nothing
-    // preselected — the header names no line, so there is nothing to fold in.
-    // Kept separate from [pick] so a tap on it can never seek or toggle.
-    val beginPicking: () -> Unit = {
-        if (!picking) {
-            haptics.play(Haptic.Select)
-            picking = true
-            picks = emptySet()
-            overBudget = false
-        }
-    }
-    val share: () -> Unit = {
+    fun selection(indices: Set<Int>): List<LyricsShareLine> {
         val source = lines.orEmpty()
-        val chosen = picks.sorted()
+        val chosen = indices.sorted()
         val synced = source.any { it.timeMs > 0L }
         val picked = buildList<LyricsShareLine> {
             chosen.forEachIndexed { position, index ->
@@ -305,9 +244,77 @@ internal fun rememberLyricsPicker(
                 )
             }
         }.filter { it.isGap || it.text.isNotBlank() }
+        return picked
+    }
+
+    fun accepts(indices: Set<Int>): Boolean {
+        val rows = selection(indices)
+        if (rows.isEmpty()) return false
+        if (rows.none { it.startMs != null }) return PlayerPlatform.host.fitsLyricsFrame(rows)
+        return rows.sumOf { row ->
+            ((row.endMs ?: 0L) - (row.startMs ?: 0L)).coerceAtLeast(0L)
+        } <= 60_000L
+    }
+    val toggle: (Int) -> Unit = { index ->
+        when {
+            index in picks -> {
+                picks = picks - index
+                overBudget = false
+            }
+
+            accepts(picks + index) -> {
+                picks = picks + index
+                overBudget = false
+            }
+
+            // A line that will not fit says so and nothing else lights up. The
+            // bar is not the place to say it: it is two buttons over somebody's
+            // words, and a line that stays dim is the answer.
+            else -> {
+                overBudget = true
+                PlayerPlatform.host.showMessage(if (lines.orEmpty().any { it.timeMs > 0L }) "60 s" else cardFullMessage)
+            }
+        }
+    }
+    // The only way in, so it has to open the mode *and* — once the mode is open
+    // — behave exactly as a tap does. Otherwise the same press on the same line
+    // means one thing before and another after, which is a rule the reader has
+    // to learn for no reason.
+    val pick: (Int) -> Unit = { index ->
+        if (picking) {
+            toggle(index)
+        } else {
+            haptics.play(Haptic.Select)
+            picking = true
+            picks = emptySet()
+            overBudget = false
+            // The first line goes through the same budget as the rest, so one
+            // very long one opens the mode with nothing chosen rather than
+            // opening it already too big to send.
+            toggle(index)
+        }
+    }
+    val cancel: () -> Unit = {
+        picking = false
+        picks = emptySet()
+        overBudget = false
+    }
+    // Header share button: the same mode a long-press opens, but with nothing
+    // preselected — the header names no line, so there is nothing to fold in.
+    // Kept separate from [pick] so a tap on it can never seek or toggle.
+    val beginPicking: () -> Unit = {
+        if (!picking) {
+            haptics.play(Haptic.Select)
+            picking = true
+            picks = emptySet()
+            overBudget = false
+        }
+    }
+    val share: () -> Unit = {
+        val picked = selection(picks)
         // An empty pick draws nothing worth sending, so it is simply left alone
         // rather than putting an empty card on screen to be dismissed.
-        if (picked.isNotEmpty()) {
+        if (picked.isNotEmpty() && accepts(picks)) {
             onCard(LyricsShareRequest(song = song, artworkUrl = artworkUrl, lines = picked))
         }
         cancel()
