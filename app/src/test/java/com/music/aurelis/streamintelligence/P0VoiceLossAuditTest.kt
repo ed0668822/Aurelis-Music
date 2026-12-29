@@ -17,19 +17,26 @@ import org.junit.Test
 class P0VoiceLossAuditTest {
 
     @Test
-    fun `source registry excludes JioSaavn from built-in and opt-in lists`() {
-        assertFalse(SourceKind.JIOSAAVN in SourceRegistry.BUILT_IN_KINDS)
-        assertFalse(SourceKind.JIOSAAVN in SourceRegistry.OPT_IN_BUILT_IN_KINDS)
+    fun `JioSaavn remains an optional catalogue outside audio routing`() {
+        assertTrue(SourceKind.JIOSAAVN in SourceRegistry.BUILT_IN_KINDS)
+        assertTrue(SourceKind.JIOSAAVN in SourceRegistry.OPT_IN_BUILT_IN_KINDS)
+        assertTrue(SourceKind.JIOSAAVN.isCatalogOnly)
+        val catalogue = SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true, catalogOptIn = true)
+        assertTrue(SourceRegistry.enabledAudioConfigs(listOf(catalogue)).isEmpty())
     }
 
     @Test
-    fun `sourcesForInit strips previously saved JioSaavn entries`() {
+    fun `sourcesForInit revokes legacy JioSaavn activation and downloads`() {
         val saved = listOf(
-            SourceConfig(id = "saved-jiosaavn", kind = SourceKind.JIOSAAVN, label = "Old", enabled = true),
+            SourceConfig(id = "saved-jiosaavn", kind = SourceKind.JIOSAAVN, label = "Old", enabled = true, allowDownloads = true),
             SourceConfig(id = "saved-yt", kind = SourceKind.YOUTUBE, label = "YouTube", enabled = false),
         )
         val initialized = SourceRegistry.sourcesForInit(saved, applyProviderOptIn = true)
-        assertTrue(initialized.none { it.kind == SourceKind.JIOSAAVN })
+        val catalogue = initialized.single { it.kind == SourceKind.JIOSAAVN }
+        assertFalse(catalogue.enabled)
+        assertFalse(catalogue.catalogOptIn)
+        assertFalse(catalogue.allowDownloads)
+        assertTrue(SourceRegistry.enabledAudioConfigs(initialized).none { it.kind == SourceKind.JIOSAAVN })
         assertTrue(initialized.any { it.kind == SourceKind.YOUTUBE && it.enabled })
     }
 
