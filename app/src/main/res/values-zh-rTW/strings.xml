@@ -2727,4 +2727,9 @@
     <string name="jiosaavn_catalog_notice">僅限目錄。歌曲、藝人或純音樂版本可能被誤判。啟用後僅提供官方網站連結。Aurelis 內的授權目錄存取尚未開放，不支援 JioSaavn 播放或下載。</string>
     <string name="jiosaavn_catalog_open">開啟 JioSaavn 官方目錄</string>
     <string name="jiosaavn_catalog_browser_error">無法開啟 JioSaavn 網站。</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">僅適用於導覽列，優先於效能模式。減少模糊時，表面會保持不透明。</string>
+    <string name="navigation_full_unavailable">折射效果需要 Android 13 以上版本。</string>
+    <string name="navigation_glass_clarity">玻璃清晰度</string>
+    <string name="navigation_glass_outlines">發光邊緣</string>
 </resources>

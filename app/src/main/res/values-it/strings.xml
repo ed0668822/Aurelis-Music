@@ -2706,4 +2706,9 @@
     <string name="jiosaavn_catalog_notice">Solo catalogo. Brani, artisti o versioni strumentali possono essere confusi. L’attivazione abilita solo il collegamento al sito ufficiale. L’accesso autorizzato al catalogo in Aurelis è in attesa; niente riproduzione o download da JioSaavn.</string>
     <string name="jiosaavn_catalog_open">Apri il catalogo ufficiale di JioSaavn</string>
     <string name="jiosaavn_catalog_browser_error">Impossibile aprire il sito JioSaavn.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Solo per la navigazione. Ha priorità sulla modalità prestazioni. Con la sfocatura ridotta le superfici restano opache.</string>
+    <string name="navigation_full_unavailable">La rifrazione richiede Android 13 o versioni successive.</string>
+    <string name="navigation_glass_clarity">Trasparenza del vetro</string>
+    <string name="navigation_glass_outlines">Bordi luminosi</string>
 </resources>

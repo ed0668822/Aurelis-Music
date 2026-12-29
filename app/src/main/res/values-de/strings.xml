@@ -2767,4 +2767,9 @@
     <string name="jiosaavn_catalog_notice">Nur Katalog. Titel, Künstler oder Instrumentalversionen können verwechselt werden. Die Aktivierung ermöglicht nur den Link zur offiziellen Website. Der autorisierte Katalogzugriff in Aurelis steht noch aus; keine Wiedergabe oder Downloads über JioSaavn.</string>
     <string name="jiosaavn_catalog_open">Offiziellen JioSaavn-Katalog öffnen</string>
     <string name="jiosaavn_catalog_browser_error">Die JioSaavn-Website konnte nicht geöffnet werden.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Nur für die Navigation. Hat hier Vorrang vor dem Leistungsmodus. Bei reduzierter Unschärfe bleiben Flächen undurchsichtig.</string>
+    <string name="navigation_full_unavailable">Lichtbrechung erfordert Android 13 oder höher.</string>
+    <string name="navigation_glass_clarity">Glasklarheit</string>
+    <string name="navigation_glass_outlines">Leuchtende Ränder</string>
 </resources>

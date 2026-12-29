@@ -2677,4 +2677,9 @@
     <string name="jiosaavn_catalog_notice">Chỉ danh mục. Có thể nhầm bài hát, nghệ sĩ hoặc bản hòa tấu. Bật tùy chọn chỉ cung cấp liên kết đến trang web chính thức. Quyền truy cập danh mục trong Aurelis vẫn đang chờ; không phát hoặc tải nhạc từ JioSaavn.</string>
     <string name="jiosaavn_catalog_open">Mở danh mục chính thức của JioSaavn</string>
     <string name="jiosaavn_catalog_browser_error">Không thể mở trang web JioSaavn.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Chỉ áp dụng cho thanh điều hướng và được ưu tiên hơn chế độ hiệu năng. Khi giảm độ mờ, bề mặt vẫn không trong suốt.</string>
+    <string name="navigation_full_unavailable">Hiệu ứng khúc xạ cần Android 13 trở lên.</string>
+    <string name="navigation_glass_clarity">Độ trong của kính</string>
+    <string name="navigation_glass_outlines">Viền phát sáng</string>
 </resources>

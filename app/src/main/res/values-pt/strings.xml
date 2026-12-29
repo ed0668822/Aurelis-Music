@@ -2772,4 +2772,9 @@
     <string name="jiosaavn_catalog_notice">Apenas catálogo. Pode confundir músicas, artistas ou versões instrumentais. Ativar disponibiliza apenas a ligação para o site oficial. O acesso autorizado ao catálogo dentro do Aurelis está pendente; sem reprodução nem downloads do JioSaavn.</string>
     <string name="jiosaavn_catalog_open">Abrir catálogo oficial do JioSaavn</string>
     <string name="jiosaavn_catalog_browser_error">Não foi possível abrir o site do JioSaavn.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Apenas na navegação. Tem prioridade sobre o modo de desempenho. Com desfoque reduzido, as superfícies continuam opacas.</string>
+    <string name="navigation_full_unavailable">A refração requer Android 13 ou posterior.</string>
+    <string name="navigation_glass_clarity">Transparência do vidro</string>
+    <string name="navigation_glass_outlines">Bordas iluminadas</string>
 </resources>

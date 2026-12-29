@@ -2813,4 +2813,9 @@
     <string name="jiosaavn_catalog_notice">Только каталог. Возможна путаница песен, исполнителей или инструментальных версий. Включение открывает только ссылку на официальный сайт. Авторизованный доступ к каталогу в Aurelis пока недоступен; без воспроизведения и загрузок JioSaavn.</string>
     <string name="jiosaavn_catalog_open">Открыть официальный каталог JioSaavn</string>
     <string name="jiosaavn_catalog_browser_error">Не удалось открыть сайт JioSaavn.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Только для навигации. Имеет приоритет над режимом производительности. При уменьшении размытия поверхности остаются непрозрачными.</string>
+    <string name="navigation_full_unavailable">Для преломления света нужен Android 13 или новее.</string>
+    <string name="navigation_glass_clarity">Прозрачность стекла</string>
+    <string name="navigation_glass_outlines">Подсветка краёв</string>
 </resources>

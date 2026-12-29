@@ -2801,4 +2801,9 @@
     <string name="jiosaavn_catalog_notice">קטלוג בלבד. ייתכן בלבול בין שירים, אמנים או גרסאות אינסטרומנטליות. ההפעלה מאפשרת רק קישור לאתר הרשמי. הגישה המורשית לקטלוג בתוך Aurelis עדיין לא זמינה; אין השמעה או הורדות מ-JioSaavn.</string>
     <string name="jiosaavn_catalog_open">פתיחת הקטלוג הרשמי של JioSaavn</string>
     <string name="jiosaavn_catalog_browser_error">לא ניתן לפתוח את האתר של JioSaavn.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">רק בניווט. מקבל עדיפות על מצב ביצועים. בהפחתת טשטוש המשטחים נשארים אטומים.</string>
+    <string name="navigation_full_unavailable">שבירת אור דורשת Android 13 ומעלה.</string>
+    <string name="navigation_glass_clarity">צלילות הזכוכית</string>
+    <string name="navigation_glass_outlines">קצוות מוארים</string>
 </resources>

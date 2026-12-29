@@ -2614,4 +2614,9 @@
     <string name="jiosaavn_catalog_notice">카탈로그 전용입니다. 곡, 아티스트 또는 연주 버전을 잘못 매칭할 수 있습니다. 활성화하면 공식 웹사이트 링크만 제공됩니다. Aurelis 내에서 승인된 카탈로그 접근은 아직 제공되지 않으며 JioSaavn 재생 및 다운로드는 불가능합니다.</string>
     <string name="jiosaavn_catalog_open">JioSaavn 공식 카탈로그 열기</string>
     <string name="jiosaavn_catalog_browser_error">JioSaavn 웹사이트를 열 수 없습니다.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">탐색 메뉴에서만 성능 모드보다 우선합니다. 흐림 효과를 줄이면 표면이 불투명하게 유지됩니다.</string>
+    <string name="navigation_full_unavailable">굴절 효과에는 Android 13 이상이 필요합니다.</string>
+    <string name="navigation_glass_clarity">유리 투명도</string>
+    <string name="navigation_glass_outlines">빛나는 테두리</string>
 </resources>

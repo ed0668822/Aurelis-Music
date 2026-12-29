@@ -2833,4 +2833,9 @@
     <string name="jiosaavn_catalog_notice">Tylko katalog. Utwory, wykonawcy lub wersje instrumentalne mogą zostać pomylone. Włączenie udostępnia jedynie odnośnik do oficjalnej strony. Autoryzowany dostęp do katalogu w Aurelis jest w przygotowaniu; bez odtwarzania i pobierania z JioSaavn.</string>
     <string name="jiosaavn_catalog_open">Otwórz oficjalny katalog JioSaavn</string>
     <string name="jiosaavn_catalog_browser_error">Nie udało się otworzyć strony JioSaavn.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Tylko w nawigacji. Ma pierwszeństwo przed trybem wydajności. Przy ograniczonym rozmyciu powierzchnie pozostają nieprzezroczyste.</string>
+    <string name="navigation_full_unavailable">Załamanie światła wymaga Androida 13 lub nowszego.</string>
+    <string name="navigation_glass_clarity">Przejrzystość szkła</string>
+    <string name="navigation_glass_outlines">Podświetlone krawędzie</string>
 </resources>

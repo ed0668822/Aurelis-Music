@@ -2724,4 +2724,9 @@
     <string name="jiosaavn_catalog_notice">Yalnızca katalog. Şarkılar, sanatçılar veya enstrümantal sürümler karıştırılabilir. Etkinleştirme yalnızca resmî site bağlantısını açar. Aurelis içinde yetkili katalog erişimi beklemede; JioSaavn oynatma veya indirme yoktur.</string>
     <string name="jiosaavn_catalog_open">Resmî JioSaavn kataloğunu aç</string>
     <string name="jiosaavn_catalog_browser_error">JioSaavn sitesi açılamadı.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Yalnızca gezinmede performans moduna göre önceliklidir. Bulanıklık azaltıldığında yüzeyler opak kalır.</string>
+    <string name="navigation_full_unavailable">Işık kırılması için Android 13 veya üzeri gerekir.</string>
+    <string name="navigation_glass_clarity">Cam netliği</string>
+    <string name="navigation_glass_outlines">Işıklı kenarlar</string>
 </resources>

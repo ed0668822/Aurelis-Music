@@ -2737,4 +2737,9 @@
     <string name="jiosaavn_catalog_notice">Hanya katalog. Lagu, artis, atau versi instrumental dapat tertukar. Mengaktifkan hanya menyediakan tautan situs resmi. Akses katalog dalam Aurelis yang diizinkan masih tertunda; tidak ada pemutaran atau unduhan JioSaavn.</string>
     <string name="jiosaavn_catalog_open">Buka katalog resmi JioSaavn</string>
     <string name="jiosaavn_catalog_browser_error">Situs JioSaavn tidak dapat dibuka.</string>
+    <string name="navigation_full_glass">Full Liquid Glass</string>
+    <string name="navigation_full_summary">Hanya untuk navigasi. Lebih diutamakan daripada mode performa. Jika efek buram dikurangi, permukaan tetap tidak transparan.</string>
+    <string name="navigation_full_unavailable">Pembiasan memerlukan Android 13 atau lebih baru.</string>
+    <string name="navigation_glass_clarity">Kejernihan kaca</string>
+    <string name="navigation_glass_outlines">Tepi bercahaya</string>
 </resources>
