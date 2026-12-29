@@ -44,6 +44,7 @@ data class AudiusTrack(
     val user: AudiusUser = AudiusUser(),
     @SerialName("is_streamable") val isStreamable: Boolean = true,
     @SerialName("is_unlisted") val isUnlisted: Boolean = false,
+    @SerialName("isrc") val isrc: String? = null,
 )
 
 @Serializable

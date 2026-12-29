@@ -28,6 +28,7 @@ data class ModuleSearchResult(
     @SerialName("format") val format: String = "",
     /** Tiers this row can be fetched at, for the modules that enumerate them. */
     @SerialName("availableQualities") val availableQualities: List<String> = emptyList(),
+    @SerialName("isrc") val isrc: String? = null,
 )
 
 /** The top-level response object from `searchTracks()`. */
@@ -45,7 +46,14 @@ data class ModuleStreamResponse(
     // source-resolution budget before the JioSaavn/YouTube fallback runs.
     @SerialName("streamUrl") val streamUrl: String? = null,
     @SerialName("track") val track: ModuleStreamTrack? = null,
-)
+    @SerialName("id") val id: String? = null,
+    @SerialName("trackId") val trackId: String? = null,
+) {
+    /** Catalog ID actually reported by the module response payload, or null when absent. */
+    val returnedUpstreamId: String?
+        get() = listOfNotNull(track?.id, trackId, id)
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct().singleOrNull()
+}
 
 /** Format metadata the module reports alongside the stream URL. */
 @Serializable

@@ -208,9 +208,23 @@ object SourceResolver {
         trackId: String,
         target: TrackMatcher.Target,
         pickedMix: String? = null,
+    ): SourceStream? = resolveAgainstSources(
+        active = SourceRegistry.activeForPlayback(),
+        configId = configId,
+        trackId = trackId,
+        target = target,
+        request = requestForNow(),
+        pickedMix = pickedMix,
+    )
+
+    internal suspend fun resolveAgainstSources(
+        active: List<MusicSource>,
+        configId: String,
+        trackId: String,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        pickedMix: String? = null,
     ): SourceStream? {
-        val request = requestForNow()
-        val active = SourceRegistry.activeForPlayback()
         // A pin identifies where the row originally came from; it does not
         // override the source switch. Looking the instance up directly used to
         // reopen disabled JioSaavn/addon tracks already sitting in the queue.
@@ -253,8 +267,19 @@ object SourceResolver {
                 } else {
                     pinned.stream(trackId, request)
                 }
+            }?.let { opened ->
+                val strictP1 = com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()
+                if (strictP1 && !CatalogIdCheck.isConfirmedMatch(trackId, opened.returnedCatalogId)) {
+                    TrackLog.w(
+                        TAG,
+                        "${pinned.displayName}: P1 vetoed pinned stream for '$trackId' " +
+                            "(returned id '${opened.returnedCatalogId ?: "<unconfirmed>"}')",
+                    )
+                    if (picked) return null
+                } else {
+                    return opened.copy(sourceConfigId = pinned.configId)
+                }
             }
-                ?.let { return it.copy(sourceConfigId = pinned.configId) }
         }
 
         // Live radio stations cannot be substituted by on-demand song matchers.
@@ -994,8 +1019,19 @@ object SourceResolver {
     suspend fun resolveSongFromActiveSources(
         target: TrackMatcher.Target,
         language: String? = null,
+    ): Song? = resolveSongFromSources(
+        active = SourceRegistry.active().filter { it.kind.supportsTrackMatching },
+        target = target,
+        request = requestForNow(),
+        language = language,
+    )
+
+    internal suspend fun resolveSongFromSources(
+        active: List<MusicSource>,
+        target: TrackMatcher.Target,
+        request: StreamRequest,
+        language: String? = null,
     ): Song? {
-        val active = SourceRegistry.active().filter { it.kind.supportsTrackMatching }
         if (active.isEmpty()) return null
         val baseQueries = TrackMatcher.queries(target)
         val langSuffix = language?.trim()?.takeIf { it.isNotBlank() }
@@ -1007,7 +1043,6 @@ object SourceResolver {
         }.distinct()
         if (queries.isEmpty()) return null
 
-        val request = requestForNow()
         val healthy = active.filter { source ->
             AurelisUnifiedIntelligence.tryAcquireSourceRoute("source_" + source.kind.name.lowercase())
         }.ifEmpty { active }
@@ -1035,12 +1070,23 @@ object SourceResolver {
                     val secs = TrackMatcher.secondsOf(candidate.durationText)
                     StreamLengthProbe.isUnderMinimumDuration(secs, target.durationSec)
                 }
-                val verified = if (source.kind == SourceKind.YOUTUBE) {
-                    fullLength
+                val match = if (com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()) {
+                    val result = MetadataIdentityAuditor.selectStrict(
+                        candidates = fullLength.map { StrictCandidateInput(it) },
+                        target = target,
+                    )
+                    if (result.selected == null) {
+                        TrackLog.d(TAG, "${source.displayName}: P1 vetoed '${target.title}': ${result.verdict}")
+                    }
+                    result.selected
                 } else {
-                    fullLength.filter { TrackVerifier.accepts(target, it) }
+                    val verified = if (source.kind == SourceKind.YOUTUBE) {
+                        fullLength
+                    } else {
+                        fullLength.filter { TrackVerifier.accepts(target, it) }
+                    }
+                    TrackMatcher.best(verified, target)
                 }
-                val match = TrackMatcher.best(verified, target)
                 if (match != null) return match
             }
         }
@@ -1371,7 +1417,31 @@ object SourceResolver {
             // A strict search against no runtime at all is an empty one — see
             // [strictLength] — so with nothing to measure by, it is not strict.
             val strict = strictLength && matchOn.durationSec != null
-            var matches = TrackMatcher.ranked(candidates, matchOn)
+            val strictP1 = com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()
+            var matches = if (strictP1) {
+                val allowedDrift = if (strict) driftSec else MetadataIdentityAuditor.DEFAULT_MAX_DRIFT_SEC
+                val auditResult = MetadataIdentityAuditor.selectStrict(
+                    candidates = candidates.map { StrictCandidateInput(it) },
+                    target = matchOn,
+                    maxDriftSec = allowedDrift,
+                )
+                val selected = auditResult.selected
+                if (selected == null) {
+                    TrackLog.d(
+                        TAG,
+                        "${source.displayName}: P1 vetoed '${matchOn.title}' by '${matchOn.artist}': ${auditResult.verdict}",
+                    )
+                    if (auditResult.verdict is IdentityVerdict.AmbiguousTie ||
+                        (auditResult.verdict as? IdentityVerdict.Rejected)?.code == IdentityRejectionCode.AMBIGUOUS_ALBUM
+                    ) {
+                        return null
+                    }
+                    continue
+                }
+                listOf(selected)
+            } else {
+                TrackMatcher.ranked(candidates, matchOn)
+            }
             // Third-party rows must pass [TrackVerifier]: same artist, and not a
             // karaoke or instrumental copy. YouTube is the reference catalogue,
             // so it only answers to the callers that ask for a shared artist.
@@ -1554,6 +1624,28 @@ object SourceResolver {
             }
             val trackId = SourceRegistry.parseTrackKey(match.videoId)?.second ?: match.videoId
             val opened = attempt(source) { source.stream(trackId, request) } ?: continue
+            if (com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()) {
+                if (!CatalogIdCheck.isConfirmedMatch(trackId, opened.returnedCatalogId)) {
+                    TrackLog.w(
+                        TAG,
+                        "${source.displayName}: P1 vetoed stream for '${match.title}' " +
+                            "(requested id '$trackId', returned '${opened.returnedCatalogId ?: "<unconfirmed>"}')",
+                    )
+                    continue
+                }
+                val expectedSec = target.durationSec
+                val actualSec = opened.durationSec
+                if (expectedSec != null && actualSec != null) {
+                    val allowedDrift = maxOf(sameLengthSec, MetadataIdentityAuditor.DEFAULT_MAX_DRIFT_SEC)
+                    if (kotlin.math.abs(expectedSec - actualSec) > allowedDrift) {
+                        TrackLog.w(
+                            TAG,
+                            "${source.displayName}: P1 vetoed stream duration ${actualSec}s vs ${expectedSec}s (±${allowedDrift}s) for '${match.title}'",
+                        )
+                        continue
+                    }
+                }
+            }
             // The row this URL came from knows how long the recording is; the
             // URL itself may also report duration from metadata (e.g. Internet Archive).
             val resolvedDurationSec = rowDurationSec ?: opened.durationSec
@@ -1839,4 +1931,29 @@ object SourceResolver {
      * much smaller would start firing on differences no one can hear.
      */
     private const val UPGRADE_MIN_GAIN_KBPS = 96
+
+    /**
+     * Reversible P1 audit hook. Returns null while [V21FeatureFlags.isP1StrictMetadataIdentityEnabled]
+     * is `false` (default), keeping existing production resolution behavior untouched.
+     */
+    internal fun auditStrictCandidate(
+        target: TrackMatcher.Target,
+        candidate: Song,
+        candidateIsrc: String? = null,
+        requestedCatalogId: String? = null,
+        returnedCatalogId: String? = null,
+        requireCatalogIdConfirmation: Boolean = requestedCatalogId != null,
+    ): IdentityVerdict? {
+        if (!com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()) {
+            return null
+        }
+        return MetadataIdentityAuditor.evaluate(
+            target = target,
+            candidate = candidate,
+            candidateIsrc = candidateIsrc,
+            requestedCatalogId = requestedCatalogId,
+            returnedCatalogId = returnedCatalogId,
+            requireCatalogIdConfirmation = requireCatalogIdConfirmation,
+        )
+    }
 }
