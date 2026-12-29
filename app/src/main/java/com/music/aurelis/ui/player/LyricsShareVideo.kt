@@ -27,10 +27,8 @@ import com.music.aurelis.playback.AudioCache
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.DebugLog as Log
 import androidx.media3.effect.BitmapOverlay
-import androidx.media3.effect.GaussianBlur
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
-import androidx.media3.effect.RgbAdjustment
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -41,7 +39,6 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
-import com.music.aurelis.data.canvas.CanvasArtwork
 import java.io.File
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -112,10 +109,7 @@ internal fun shareTimeline(lines: List<LyricsShareLine>): ShareTimeline? {
 /**
  * The lyrics card as an MP4, ready for a story.
  *
- * Under the card: the song's animated cover when [clip] is given — Spotify's
- * Canvas or Apple's motion artwork, cropped to the frame, blurred and dimmed a
- * little so white type stays legible — or else the player's backdrop, still.
- *
+ * The background is the same player layer used in the preview.
  * Only the selected recording is eligible. Never retry without audio.
  *
  * Returns the file in the share folder, or null when nothing could be exported.
@@ -124,11 +118,8 @@ internal fun shareTimeline(lines: List<LyricsShareLine>): ShareTimeline? {
 internal suspend fun exportLyricsVideo(
     context: Context,
     request: LyricsShareRequest,
-    clip: CanvasArtwork?,
     /** The card without its backdrop, drawn at any moment of the song. */
     painter: LyricsCardPainter,
-    /** A story: Apple's 3:4 rendition crops to 9:16 with less lost than its square one. */
-    portrait: Boolean,
     onProgress: ((Int) -> Unit)? = null,
 ): File? {
     val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
@@ -146,46 +137,27 @@ internal suspend fun exportLyricsVideo(
     val lengthMs = minOf(timeline.durationMs, MAX_SHARE_MS - 50L)
 
     // The still backdrop, as an image the export can hold for the video's length.
-    val backdrop = if (clip == null) {
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val file = File(folder, BACKDROP_FILE_NAME)
-                val picture = renderLyricsShareBackdrop(request, height)
-                file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                file
-            }.getOrNull()
-        } ?: return null
-    } else {
-        null
-    }
-    val urls = clip?.let {
-        listOfNotNull(it.portraitUrl.takeIf { portrait }, it.url, it.fallbackUrl).distinct()
-    }
+    val backdrop = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = File(folder, BACKDROP_FILE_NAME)
+            val picture = renderLyricsShareBackdrop(request, height)
+            file.outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            file
+        }.getOrNull()
+    } ?: return null
 
     suspend fun attempt(audio: ShareAudio): Boolean {
-        if (backdrop != null) {
-            val still = EditedMediaItem.Builder(
-                MediaItem.Builder()
-                    .setUri(Uri.fromFile(backdrop))
-                    .setMimeType(MimeTypes.IMAGE_PNG)
-                    .setImageDurationMs(lengthMs)
-                    .build(),
-            )
-                .setFrameRate(FRAME_RATE)
-                .setEffects(Effects(emptyList(), listOf(fit(width, height))))
-                .build()
-            return transform(context, EditedMediaItemSequence.Builder(still).build(), audio, overlay, out, onProgress)
-        }
-        for (url in urls.orEmpty()) {
-            val item = EditedMediaItem.Builder(MediaItem.fromUri(url))
-                .setFrameRate(FRAME_RATE)
-                .setRemoveAudio(true)
-                .setEffects(clipEffects(width, height))
-                .build()
-            val video = EditedMediaItemSequence.Builder(item).setIsLooping(true).build()
-            if (transform(context, video, audio, overlay, out, onProgress)) return true
-        }
-        return false
+        val still = EditedMediaItem.Builder(
+            MediaItem.Builder()
+                .setUri(Uri.fromFile(backdrop))
+                .setMimeType(MimeTypes.IMAGE_PNG)
+                .setImageDurationMs(lengthMs)
+                .build(),
+        )
+            .setFrameRate(FRAME_RATE)
+            .setEffects(Effects(emptyList(), listOf(fit(width, height))))
+            .build()
+        return transform(context, EditedMediaItemSequence.Builder(still).build(), audio, overlay, out, onProgress)
     }
 
     for (source in songSources(context, request.song, timeline)) {
@@ -205,22 +177,6 @@ internal suspend fun exportLyricsVideo(
 @androidx.annotation.OptIn(UnstableApi::class)
 private fun fit(width: Int, height: Int) =
     Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-
-/**
- * Blurred at a quarter of the size and scaled back up: the same picture as
- * blurring the full frame with four times the radius, for a sixteenth of the
- * pixels. Then dimmed, under white type.
- */
-@androidx.annotation.OptIn(UnstableApi::class)
-private fun clipEffects(width: Int, height: Int) = Effects(
-    emptyList(),
-    listOf(
-        fit((width / 4) and 1.inv(), (height / 4) and 1.inv()),
-        GaussianBlur(BLUR_SIGMA),
-        fit(width, height),
-        RgbAdjustment.Builder().setRedScale(DIM).setGreenScale(DIM).setBlueScale(DIM).build(),
-    ),
-)
 
 /**
  * The card over every frame, drawn at the moment of the song that frame plays —
@@ -249,11 +205,7 @@ private class SyncedOverlay(
     }
 }
 
-/**
- * Which items are the song: those go through the player's chain, everything
- * else — the cover clip, Apple's HLS — through a plain one, so the clip never
- * lands in the audio cache or in front of the stream resolver.
- */
+/** Keep the still player background separate from the audio source. */
 @androidx.annotation.OptIn(UnstableApi::class)
 private class RoutingSourceFactory(
     private val plain: MediaSource.Factory,
@@ -507,16 +459,5 @@ private const val MIN_LINE_MS = 300L
 private const val FRAME_RATE = 60
 private const val BACKDROP_FILE_NAME = "lyrics-backdrop.png"
 private const val TAG = "LyricsShareVideo"
-private const val PROBE_TIMEOUT_MS = 10_000L
-
-/** At quarter size: about the blur the preview draws at full size. */
-private const val BLUR_SIGMA = 12f
-
-/**
- * The clip at 60%: about as dark as the player's own backdrop, so a bright
- * Canvas sits under the words the way the gradient does.
- */
-private const val DIM = 0.6f
-
 /** Comfortably past what Instagram re-encodes a 1080p story to. */
 private const val VIDEO_BITRATE = 10_000_000

@@ -80,16 +80,15 @@ internal suspend fun lyricsCardPainter(
     showLogo: Boolean = true,
     transparent: Boolean = false,
     moving: Boolean = false,
-    artwork: Boolean = false,
 ): LyricsCardPainter = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
     val layout = if (story) {
-        layoutStory(context, type, card, cover, showLogo, transparent || artwork, moving)
+        layoutStory(context, type, card, cover, showLogo, transparent, moving)
     } else {
-        layoutCard(context, type, card, cover, showLogo, transparent || artwork, moving)
+        layoutCard(context, type, card, cover, showLogo, transparent, moving)
     }
-    LyricsCardPainter(layout, card.lines, if (artwork) ambientArt(cover) else null)
+    LyricsCardPainter(layout, card.lines)
 
 }
 
@@ -289,7 +288,6 @@ private fun layoutStory(
 internal class LyricsCardPainter internal constructor(
     private val layout: CardLayout,
     private val lines: List<LyricsShareLine>,
-    private val ambient: Bitmap? = null,
 ) {
     val width: Int get() = layout.width
     val height: Int get() = layout.height
@@ -364,17 +362,9 @@ internal class LyricsCardPainter internal constructor(
             if (lower <= upper) target.coerceIn(lower, upper) else top - layout.top
         }
     }
-    private val backgroundRect = RectF()
 
     /** Draws the card onto [canvas] at the card's own pixel size. */
     fun drawOn(canvas: Canvas, positionMs: Long?) {
-        ambient?.let {
-            val phase = (positionMs ?: 0L) / 5800.0
-            val drift = (kotlin.math.sin(phase) * width * 0.05).toFloat()
-            backgroundRect.set(-width * 0.12f + drift, -height * 0.1f, width * 1.12f + drift, height * 1.1f)
-            canvas.drawBitmap(it, null, backgroundRect, basePaint)
-            canvas.drawColor(0x88000000.toInt())
-        }
         canvas.drawBitmap(layout.base, 0f, 0f, basePaint)
         val activeRank = positionMs?.let(::activeRank) ?: -1f
         if (positionMs == null || activeRank < 0f) {
@@ -892,13 +882,13 @@ internal fun renderLyricsShareBackdrop(card: LyricsShareRequest, height: Int): B
 }
 
 /**
- * The player's own backdrop — the one the lyrics were picked over — cropped to
+ * The player's own backdrop — the one the lyrics were picked over — scaled to
  * fill the card from its middle, so the card is in the colours the player was.
- * Black where none was recorded (a full-screen Canvas video draws nothing a
+ * Player fallback where none was recorded (a full-screen Canvas video draws nothing a
  * layer can keep).
  */
 private fun drawPlayerBackdrop(canvas: Canvas, backdrop: ImageBitmap?, height: Float) {
-    canvas.drawColor(Color.BLACK)
+    canvas.drawColor(0xFF121212.toInt())
     val source = backdrop?.asAndroidBitmap() ?: return
     // A software canvas can't draw a hardware bitmap, which is what a layer gives.
     val image = if (source.config == Bitmap.Config.HARDWARE) {
@@ -906,10 +896,8 @@ private fun drawPlayerBackdrop(canvas: Canvas, backdrop: ImageBitmap?, height: F
     } else {
         source
     }
-    val scale = maxOf(CARD_W / image.width.toFloat(), height / image.height)
-    val w = image.width * scale
-    val h = image.height * scale
-    val dst = RectF((CARD_W - w) / 2f, (height - h) / 2f, (CARD_W + w) / 2f, (height + h) / 2f)
+    // Match the player mesh: map the complete colour field to the available area.
+    val dst = RectF(0f, 0f, CARD_W.toFloat(), height)
     canvas.drawBitmap(image, null, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
 }
 
@@ -1314,22 +1302,4 @@ internal fun fitsStaticLyrics(context: Context, lines: List<LyricsShareLine>): B
     val cardRoom = MAX_CARD_H - FOOTER_THUMB - FOOTER_PAD - GAP_BELOW_BODY - HEADER_BOTTOM - GAP_ABOVE_BODY
     return planAt(type, lines, STORY_LADDER.last(), STORY_PANEL_W - 2 * STORY_PAD).content <= storyRoom &&
         planAt(type, lines, FIT_LADDER.last(), CARD_CONTENT_W).content <= cardRoom
-}
-
-private fun ambientArt(cover: Bitmap?): Bitmap {
-    val sample = Bitmap.createBitmap(10, 16, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(sample)
-    val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    paint.shader = android.graphics.LinearGradient(0f, 0f, 10f, 16f, 0xff604776.toInt(),
-        0xff193758.toInt(), android.graphics.Shader.TileMode.CLAMP)
-    canvas.drawRect(0f, 0f, 10f, 16f, paint)
-    paint.shader = null
-    if (cover != null) {
-        val bitmap = if (cover.config == Bitmap.Config.HARDWARE) cover.copy(Bitmap.Config.ARGB_8888, false) else cover
-        if (bitmap != null) {
-            paint.alpha = 210
-            canvas.drawBitmap(bitmap, null, RectF(-3f, 0f, 13f, 16f), paint)
-        }
-    }
-    return Bitmap.createScaledBitmap(sample, 90, 144, true)
 }
