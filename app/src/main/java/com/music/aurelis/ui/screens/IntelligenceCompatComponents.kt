@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun EnterprisePanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val exec = rememberExecutivePalette()
-    val shape = RoundedCornerShape(18.dp)
+    val nativeSettings = LocalSettingsSheetStyle.current
+    val shape = if (nativeSettings) SettingsCardShape else RoundedCornerShape(18.dp)
     Column(
         modifier
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(exec.cardTop, exec.cardBottom)))
-            .border(1.dp, exec.cardBorder, shape)
+            .then(if (nativeSettings) Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+                else Modifier.background(Brush.verticalGradient(listOf(exec.cardTop, exec.cardBottom)))
+                    .border(1.dp, exec.cardBorder, shape))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) { content() }

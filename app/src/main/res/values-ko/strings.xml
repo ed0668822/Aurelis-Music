@@ -2353,12 +2353,6 @@
     <string name="hide_home_chips">카테고리 칩 숨기기</string>
     <string name="hide_player_handle">플레이어 핸들 숨김</string>
     <string name="hide_player_handle_subtitle">메인 플레이어 상단의 막대를 제거합니다</string>
-    <string name="karaoke_enable">켜기</string>
-    <string name="karaoke_enable_title">노래방을 켤까요?</string>
-    <string name="karaoke_enable_warning">노래방이 켜져 있는 동안 Automix가 멈춥니다. 노래방은 재생 중인 곡을 휴대전화에서 직접 분리하므로 기기가 뜨거워질 수 있으며, 중급형이나 보급형 휴대전화에서는 작동하지 않을 수 있습니다.</string>
-    <string name="karaoke_setting">노래방</string>
-    <string name="karaoke_setting_subtitle">가사 화면의 마이크로 보컬, 드럼, 베이스, 악기 볼륨을 조절합니다</string>
-    <string name="karaoke_setting_unsupported">이 휴대전화는 노래방을 실행하기에 충분히 빠르지 않습니다</string>
     <string name="keep_screen_on">화면 켜짐 유지</string>
     <string name="keep_screen_on_subtitle">재생 화면이 열려 있는 동안 화면을 켜 둡니다. 기기의 화면 자동 꺼짐 설정은 바뀌지 않습니다</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
@@ -2616,4 +2610,8 @@
     <string name="destination_hint_performance">리소스 및 애니메이션</string>
     <string name="destination_hint_your_data">기록, 백업 및 복원</string>
     <string name="destination_hint_miscellaneous">기타 앱 옵션</string>
+    <string name="jiosaavn_catalog_header">음악 탐색 카탈로그</string>
+    <string name="jiosaavn_catalog_notice">카탈로그 전용입니다. 곡, 아티스트 또는 연주 버전을 잘못 매칭할 수 있습니다. 활성화하면 공식 웹사이트 링크만 제공됩니다. Aurelis 내에서 승인된 카탈로그 접근은 아직 제공되지 않으며 JioSaavn 재생 및 다운로드는 불가능합니다.</string>
+    <string name="jiosaavn_catalog_open">JioSaavn 공식 카탈로그 열기</string>
+    <string name="jiosaavn_catalog_browser_error">JioSaavn 웹사이트를 열 수 없습니다.</string>
 </resources>

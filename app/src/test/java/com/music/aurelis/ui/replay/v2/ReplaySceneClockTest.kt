@@ -10,6 +10,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReplaySceneClockTest {
+    @Test fun rateChangesOnlyFutureTicksAndResumesWithoutCatchUp() {
+        val clock = MonotonicReplaySceneClock(initialDurationUs = 2_000_000L)
+        clock.onFrame(0L)
+        clock.setStoryRate(1.25f)
+        assertEquals(125_000L, clock.onFrame(100_000_000L))
+        clock.pause()
+        clock.setStoryRate(0.75f)
+        clock.resume()
+        assertEquals(125_000L, clock.onFrame(9_000_000_000L))
+        assertEquals(200_000L, clock.onFrame(9_100_000_000L))
+    }
+
 
     @Test
     fun advancesMonotonicallyAndReportsCompletion() {

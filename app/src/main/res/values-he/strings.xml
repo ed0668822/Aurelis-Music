@@ -2528,12 +2528,6 @@
     <string name="hide_home_chips">הסתרת תגיות קטגוריה</string>
     <string name="hide_player_handle">הסתרת ידית הנגן</string>
     <string name="hide_player_handle_subtitle">מסיר את הקו בראש הנגן הראשי</string>
-    <string name="karaoke_enable">הפעלה</string>
-    <string name="karaoke_enable_title">להפעיל קריוקי?</string>
-    <string name="karaoke_enable_warning">Automix מושהה כל עוד הקריוקי פועל. הקריוקי מפריד כל שיר בטלפון בזמן הניגון, ולכן הטלפון עלול להתחמם, וייתכן שהוא לא יעבוד בטלפונים מהביניים או בסיסיים.</string>
-    <string name="karaoke_setting">קריוקי</string>
-    <string name="karaoke_setting_subtitle">מיקרופון במסך המילים מגביר או מנמיך שירה, תופים, בס וכלים</string>
-    <string name="karaoke_setting_unsupported">הטלפון הזה לא מהיר מספיק לקריוקי</string>
     <string name="keep_screen_on">השארת המסך דלוק</string>
     <string name="keep_screen_on_subtitle">משאיר את המסך דלוק כל עוד מסך הניגון פתוח; זמן הכיבוי של המכשיר לא משתנה</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
@@ -2803,4 +2797,8 @@
     <string name="destination_hint_performance">משאבים והנפשות</string>
     <string name="destination_hint_your_data">היסטוריה, גיבוי ושחזור</string>
     <string name="destination_hint_miscellaneous">אפשרויות נוספות באפליקציה</string>
+    <string name="jiosaavn_catalog_header">קטלוג לגילוי מוזיקה</string>
+    <string name="jiosaavn_catalog_notice">קטלוג בלבד. ייתכן בלבול בין שירים, אמנים או גרסאות אינסטרומנטליות. ההפעלה מאפשרת רק קישור לאתר הרשמי. הגישה המורשית לקטלוג בתוך Aurelis עדיין לא זמינה; אין השמעה או הורדות מ-JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">פתיחת הקטלוג הרשמי של JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">לא ניתן לפתוח את האתר של JioSaavn.</string>
 </resources>

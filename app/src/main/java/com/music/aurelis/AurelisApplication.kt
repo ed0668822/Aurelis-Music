@@ -160,7 +160,6 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         }
         AppSettings.init(this, authStore)
         com.music.aurelis.streamintelligence.android.V21FeatureFlags.initialize(this)
-        com.music.aurelis.playback.karaoke.KaraokeDevice.install(this)
         // A single unified facade coordinates AIP verification, ONNX readiness, ASI wrapping and opt-out.
         com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence.startApplication(this)
         // Restores the addon token, so the first search after a process restart

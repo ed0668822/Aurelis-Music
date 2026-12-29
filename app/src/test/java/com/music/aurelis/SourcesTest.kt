@@ -8,7 +8,10 @@ import com.music.aurelis.data.jiosaavn.prioritizeExplicit
 import com.music.aurelis.data.jiosaavn.selectBestSaavnStream
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.settings.AudioQuality
+import com.music.aurelis.data.settings.permits
 import com.music.aurelis.data.sources.DeviceCodecs
+import com.music.aurelis.data.sources.JioSaavnSource
 import com.music.aurelis.data.sources.ModuleSource
 import com.music.aurelis.data.sources.MusicSource
 import com.music.aurelis.data.sources.SourceConfig
@@ -29,6 +32,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.system.measureTimeMillis
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * The parts of the source layer that can be wrong quietly.
@@ -624,12 +629,76 @@ class SourcesTest {
     }
 
     @Test
-    fun `a stored JioSaavn source is dropped on start`() {
-        val migrated = SourceRegistry.sourcesForInit(
-            listOf(SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true)),
-        )
+    fun `JioSaavn catalogue is seeded off and a legacy audio opt-in cannot activate it`() {
+        val fresh = SourceRegistry.sourcesForInit(emptyList()).single { it.kind == SourceKind.JIOSAAVN }
+        assertFalse(fresh.enabled)
+        assertFalse(fresh.allowDownloads)
+        assertTrue(fresh.kind.isCatalogOnly)
 
-        assertTrue(migrated.none { it.kind == SourceKind.JIOSAAVN })
+        val migrated = SourceRegistry.sourcesForInit(
+            listOf(SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true, allowDownloads = true)),
+        ).single { it.kind == SourceKind.JIOSAAVN }
+        assertFalse(migrated.enabled)
+        assertFalse(migrated.allowDownloads)
+        assertFalse(migrated.catalogOptIn)
+    }
+
+    @Test
+    fun `confirmed catalogue opt-in persists but never enters audio routes`() {
+        val initial = SourceConfig(kind = SourceKind.JIOSAAVN)
+        val chosen = with(SourceRegistry) { initial.withUserEnabled(true) }
+        assertTrue(chosen.catalogOptIn)
+        assertFalse(chosen.allowDownloads)
+        val restored = SourceRegistry.sourcesForInit(listOf(chosen), applyProviderOptIn = false)
+        val catalogue = restored.single { it.kind == SourceKind.JIOSAAVN }
+        assertTrue(catalogue.enabled)
+        assertFalse(SourceRegistry.enabledAudioConfigs(restored).any { it.kind == SourceKind.JIOSAAVN })
+        AudioQuality.entries.forEach { assertFalse(it.permits(SourceKind.JIOSAAVN)) }
+        assertFalse(SourceKind.JIOSAAVN.supportsTrackMatching)
+        assertFalse(SourceKind.JIOSAAVN.worthPrefetching)
+        val previous = SourceRegistry.configs.value
+        try {
+            SourceRegistry.configs.value = listOf(catalogue)
+            assertFalse(SourceRegistry.permitsForPlayback(catalogue.id, AudioQuality.LOSSLESS))
+            assertTrue(SourceRegistry.activeForPlayback().none { it.kind == SourceKind.JIOSAAVN })
+            assertTrue(SourceRegistry.activeForDownload().none { it.kind == SourceKind.JIOSAAVN })
+        } finally {
+            SourceRegistry.configs.value = previous
+        }
+
+        val off = with(SourceRegistry) { catalogue.withUserEnabled(false) }
+        assertFalse(SourceRegistry.sourcesForInit(listOf(off)).single { it.kind == SourceKind.JIOSAAVN }.enabled)
+    }
+
+    @Test
+    fun `JioSaavn catalogue placeholder cannot request audio or fabricate search results`() = runBlocking {
+        val source = JioSaavnSource(SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true, catalogOptIn = true))
+        assertTrue(source.health() is SourceHealth.Rejected)
+        assertTrue(source.search("Synthetic title", 10, false, null).isEmpty())
+        assertNull(source.stream("synthetic-id", StreamRequest.Best))
+        assertEquals("https://www.jiosaavn.com/", JioSaavnSource.CATALOG_URL)
+    }
+
+    @Test
+    fun `JioSaavn notice warns of mismatches and the pending authorized catalogue for both entry points`() {
+        val projectRoot = File(System.getProperty("user.dir"))
+        val appDir = if (File(projectRoot, "app/src/main").exists()) File(projectRoot, "app") else projectRoot
+        val english = File(appDir, "src/main/res/values/strings.xml")
+        val spanish = File(appDir, "src/main/res/values-es/strings.xml")
+        fun notice(file: File): String {
+            val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(file).getElementsByTagName("string")
+            return (0 until nodes.length).map { nodes.item(it) as org.w3c.dom.Element }
+                .single { it.getAttribute("name") == "jiosaavn_catalog_notice" }.textContent
+        }
+        assertTrue(notice(english).contains("matches may be wrong"))
+        assertTrue(notice(english).contains("Authorized in-app catalogue access is pending"))
+        assertTrue(notice(spanish).contains("Puede confundir canciones"))
+        assertTrue(notice(spanish).contains("no hay reproducción ni descargas"))
+        val sourceScreen = File(appDir, "src/main/java/com/music/aurelis/ui/screens/SourcesScreen.kt").readText()
+        val activity = File(appDir, "src/main/java/com/music/aurelis/MainActivity.kt").readText()
+        assertTrue(sourceScreen.contains("R.string.jiosaavn_catalog_notice"))
+        assertTrue(activity.contains("R.string.jiosaavn_catalog_notice"))
     }
 
     @Test
@@ -1118,7 +1187,7 @@ class SourcesTest {
      */
     @Test
     fun `only the quick source is worth resolving ahead of playback`() {
-        assertTrue(SourceKind.JIOSAAVN.worthPrefetching)
+        assertFalse(SourceKind.JIOSAAVN.worthPrefetching)
         assertTrue(SourceKind.AUDIUS.worthPrefetching)
         assertFalse(SourceKind.INTERNET_ARCHIVE.worthPrefetching)
         assertFalse(SourceKind.RADIO_BROWSER.worthPrefetching)

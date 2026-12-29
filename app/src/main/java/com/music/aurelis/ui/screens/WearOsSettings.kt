@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +62,7 @@ internal fun WearOsSettingsRow(onClick: () -> Unit) {
     val list = watches.orEmpty()
     SettingsRow(
         icon = SfIcons.Watch,
+        showIconInMornye = true,
         title = stringResource(R.string.wear_os_section),
         value = when {
             watches == null -> null
@@ -97,8 +96,7 @@ fun WearOsScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
+            .settingsStandaloneScroll(contentPadding),
     ) {
         SettingsPageTitle(
             stringResource(if (installingNode != null) R.string.wear_os_install_title else R.string.wear_os_page_title),

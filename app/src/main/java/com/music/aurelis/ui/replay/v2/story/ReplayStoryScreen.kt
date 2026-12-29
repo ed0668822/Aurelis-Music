@@ -5,6 +5,10 @@
 
 package com.music.aurelis.ui.replay.v2.story
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import com.music.aurelis.ui.replay.v2.ReplayCurtain
 import androidx.compose.ui.graphics.Brush
 import com.music.aurelis.ui.replay.v2.replayZoom
 import androidx.compose.ui.graphics.graphicsLayer
@@ -154,6 +158,8 @@ fun ReplayStoryScreen(
 
     var isHolding by remember { mutableStateOf(false) }
     var controls by remember { mutableStateOf(false) }
+    var rate by remember(sceneClock) { mutableStateOf(1f) }
+    SideEffect { sceneClock.setStoryRate(rate) }
     val accessibility = context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
     val showTools = controls || state.paused || accessibility?.isTouchExplorationEnabled == true
     LaunchedEffect(controls, state.paused, state.activeSceneIndex, isHolding) {
@@ -168,9 +174,9 @@ fun ReplayStoryScreen(
 
     val activeScene = state.activeScene
     val activeDurationUs = (activeScene?.durationMs ?: 0L) * 1_000L
-    val globalRank = remember(state.snapshot?.signature) {
-        replayGlobalRank(scope = null, result = null)
-    }
+    val binding = LocalReplayRank.current
+    val globalRank = binding?.takeIf { it.signature.isNotBlank() && it.signature == state.snapshot?.signature }
+        ?.let { replayGlobalRank(it.scope, it.result) }
     val beats = remember(activeScene?.id, state.sceneTransitionNonce) { HapticBeats() }
 
     var lastSceneIndex by remember { mutableIntStateOf(state.activeSceneIndex.coerceAtLeast(0)) }
@@ -181,19 +187,20 @@ fun ReplayStoryScreen(
         }
     }
 
-    // Hold-to-pause keeps the single clock, animations, haptics, and audio paused together.
+    // Hold freezes visual time and upcoming cues, leaving the current track playing.
     LaunchedEffect(isHolding, state.paused) {
         latestOnHoldingChange(isHolding)
         if (isHolding) {
             sceneClock.pause()
-        } else if (!state.paused) {
-            sceneClock.resume()
         }
     }
 
     LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, state.paused, isHolding, state.loading, state.empty, perf.targetFps) {
         elapsedUsState.longValue = sceneClock.elapsedUs
         if (activeScene == null || state.loading || state.empty || state.paused || isHolding) return@LaunchedEffect
+        // Reconcile the clock after a reload even if paused/holding did not change.
+        // The old effect could resume before reset(), leaving a live frame loop on a paused clock.
+        sceneClock.resume()
         val minFrameStepNs = if (perf.targetFps <= 30) 32_000_000L else 0L
         var lastDispatchNs = 0L
         var lastBeatMs = if (sceneClock.elapsedUs <= 0L) -1f else sceneClock.elapsedUs / 1_000f
@@ -390,10 +397,18 @@ fun ReplayStoryScreen(
                                         SlideClock({ shownScene.durationMs.toFloat() }, perf.reducedMotion, null)
                                     }
                                 }
+                                val curtain = remember(shownScene.id) { ReplayCurtain() }
                                 CompositionLocalProvider(LocalSlideClock provides slideClock) {
                                     ReplaySceneContent(
                                         scene = shownScene,
-                                        modifier = Modifier.graphicsLayer {
+                                        modifier = Modifier.drawWithContent {
+                                            drawContent()
+                                            if (isLive && !slideClock.reduceMotion) {
+                                                curtain.draw(drawContext.canvas.nativeCanvas, size.width, size.height,
+                                                    shownScene.kind, slideClock.elapsed(), if (shownScene.autoAdvance) shownScene.durationMs else Long.MAX_VALUE,
+                                                    palette.background.toArgb(), palette.accent.toArgb())
+                                            }
+                                        }.graphicsLayer {
                                             if (!slideClock.reduceMotion) {
                                                 val zoom = replayZoom(shownScene.kind, slideClock.elapsed(), shownScene.durationMs)
                                                 scaleX = zoom
@@ -405,7 +420,7 @@ fun ReplayStoryScreen(
                                         insight = insight,
                                         profile = perf.profile,
                                         reducedMotion = perf.reducedMotion,
-                                        elapsedUsProvider = { elapsedUsState.longValue },
+                                        elapsedUsProvider = { (slideClock.elapsed() * 1_000f).toLong() },
                                         onPlayTop = { onIntent(ReplayIntent.PlayTop) },
                                         onSavePlaylist = { onIntent(ReplayIntent.SavePlaylist) },
                                         onOpenDashboard = { onIntent(ReplayIntent.OpenDashboard) },
@@ -431,6 +446,14 @@ fun ReplayStoryScreen(
                             palette = palette,
                             reducedMotion = perf.reducedMotion,
                         )
+                        if (showTools) {
+                            IconButton(
+                                onClick = { rate = when (rate) { 1f -> 1.25f; 1.25f -> 0.75f; else -> 1f } },
+                                modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.68f), CircleShape),
+                            ) {
+                                Text(text = "${rate}×", color = Color.White, fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
                         ReplayCloseButton(palette = palette, onClick = { onIntent(ReplayIntent.Close) })
                     }
                         Column(

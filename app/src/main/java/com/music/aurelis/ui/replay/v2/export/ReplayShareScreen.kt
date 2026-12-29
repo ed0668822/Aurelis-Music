@@ -174,7 +174,7 @@ fun ReplayShareScreen(
         }
     }
 
-    val plan = remember(
+    val basePlan = remember(
         snapshot,
         scenes,
         selectedSceneId,
@@ -204,6 +204,34 @@ fun ReplayShareScreen(
             reduceMotion = reduceMotion,
             reduceDynamicBlur = reduceDynamicBlur,
         )
+    }
+
+    val plan = remember(basePlan, snapshot, bestPartStarts, includeSceneAudio) {
+        if (basePlan.format == ReplayExportFormat.PNG || !includeSceneAudio ||
+            basePlan.hideTopTracks || basePlan.reduceMotion) basePlan
+        else basePlan.copy(scenes = basePlan.scenes.map { scene ->
+            if (scene.countdownTitles.size < 2) return@map scene
+            val songs = when (scene.kindName) {
+                ReplaySceneKind.TRACK.name -> snapshot.tracks.take(5).map { it.song }
+                ReplaySceneKind.ARTIST.name -> snapshot.artists.take(5).map { artist ->
+                    snapshot.playableTracks.firstNotNullOfOrNull { row ->
+                        row.song?.takeIf { it.artist.equals(artist.title, ignoreCase = true) && !it.localUri.isNullOrBlank() }
+                    }
+                }
+                else -> emptyList()
+            }
+            scene.copy(rankAudio = songs.reversed().map { song ->
+                val uri = song?.localUri
+                if (song == null || uri == null ||
+                    !(uri.startsWith("file://") || uri.startsWith("content://"))) null
+                else {
+                    val duration = song.durationText.durationMillis()
+                    val best = bestPartStarts[song.videoId] ?: ReplayBestParts.known(song.videoId)
+                        ?: ReplayBestPartStart(ReplayBestPart.fallbackMs(duration), ReplayBestPartStart.Source.FALLBACK)
+                    ReplaySceneAudioClip(song.videoId, uri, ReplayBestPart.clipSeekMs(best, 240L), duration)
+                }
+            })
+        })
     }
 
     val exportState by remember(activeRequestId, exportEngine) {

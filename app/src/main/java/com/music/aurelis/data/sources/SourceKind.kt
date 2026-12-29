@@ -28,8 +28,8 @@ enum class SourceKind(
      * Whether this kind answers quickly enough to be worth asking *before* a
      * track is played, so its copy can be pinned and cached ahead of time.
      *
-     * Measured on this device, the gap is not close: JioSaavn and Audius answer
-     * a search and hand back a stream URL in under half a second, while a
+     * Measured on this device, the gap is not close: fast catalogs like Audius
+     * answer a search and hand back a stream URL in under half a second, while a
      * module index takes 7-13s to walk its backends — and read-ahead runs on
      * the track *after* the one playing, so a lookup that slow is usually still
      * going when the listener arrives.
@@ -87,11 +87,11 @@ enum class SourceKind(
 
     JIOSAAVN(
         label = "JioSaavn",
-        detail = "High-bitrate JioSaavn streams up to 320kbps AAC/MP4, prioritized automatically by Aurelis Intelligence.",
-        labels = listOf("High Quality", "320kbps"),
+        detail = "Optional link to the official JioSaavn catalogue; in-app access requires an authorized catalogue API.",
+        labels = listOf("Catalogue only"),
         needsServer = false,
         canServeLossless = false,
-        worthPrefetching = true,
+        supportsTrackMatching = false,
         rank = 2,
     ),
 
@@ -193,6 +193,9 @@ enum class SourceKind(
         rank = 4,
     ),
     ;
+
+    /** Discovery only, never eligible for any audio or download route. */
+    val isCatalogOnly: Boolean get() = this == JIOSAAVN
 
     /** Whether this is a source the user configured, rather than one that ships. */
     val isUserAdded: Boolean get() = rank == USER_ADDED

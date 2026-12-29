@@ -25,13 +25,7 @@ class ReplayGlobalRankTest {
 
     @Test fun thresholds() {
         for (position in 0..51) {
-            val minimum = when (position) {
-                in 1..20 -> 50
-                in 21..30 -> 60
-                in 31..40 -> 80
-                in 41..50 -> 100
-                else -> null
-            }
+            val minimum = position.takeIf { it in 1..50 }
             val sample = rank.copy(position = position, eligibleListeners = minimum ?: 500)
             if (minimum == null) assertNull(replayGlobalRank(scope, sample))
             else {

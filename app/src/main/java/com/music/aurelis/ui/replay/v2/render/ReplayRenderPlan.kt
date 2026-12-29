@@ -151,7 +151,9 @@ data class ReplayRenderScene(
     val dayGridCols: Int = 0,
     val peakHourIndex: Int? = null,
     val summaryColumns: List<RenderSummaryColumn> = emptyList(),
+    val countdownTitles: List<String> = emptyList(),
     val audioClip: ReplaySceneAudioClip? = null,
+    val rankAudio: List<ReplaySceneAudioClip?> = emptyList(),
 )
 
 /** Complete frozen render specification guaranteed never to read live mutable app state. */
@@ -369,6 +371,7 @@ object ReplayRenderPlanBuilder {
                     kindName = spec.kind.name,
                     kicker = kicker,
                     headline = if (hideTopTracks || top == null) copy.hiddenLabel else top.title,
+                countdownTitles = if (hideTopTracks) emptyList() else snapshot.tracks.take(5).map { it.title },
                     subtitle = if (hideTopTracks) "" else top?.subtitle.orEmpty(),
                     detail = if (hideTopTracks || hideTotals) null else copy.topTrackDetail,
                     artworkUrl = if (hideTopTracks) null else top?.artworkUrl,
@@ -384,6 +387,7 @@ object ReplayRenderPlanBuilder {
                     kindName = spec.kind.name,
                     kicker = kicker,
                     headline = top?.title ?: copy.periodLabel,
+                countdownTitles = snapshot.artists.take(5).map { it.title },
                     subtitle = if (hideTotals) "" else (copy.topArtistDetail ?: copy.playsText),
                     artworkUrl = top?.artworkUrl,
                     circularArtwork = true,

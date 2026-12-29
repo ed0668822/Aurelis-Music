@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
@@ -115,8 +113,7 @@ fun EqualizerScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
+            .settingsStandaloneScroll(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.equalizer))
         SettingsGroup(
@@ -818,8 +815,7 @@ fun EqualizerPresetPage(
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
+            .settingsStandaloneScroll(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.equalizer_preset))
         ChoiceGroup(

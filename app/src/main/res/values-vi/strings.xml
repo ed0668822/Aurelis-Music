@@ -2416,12 +2416,6 @@
     <string name="hide_home_chips">Ẩn thẻ danh mục</string>
     <string name="hide_player_handle">Ẩn tay kéo trình phát</string>
     <string name="hide_player_handle_subtitle">Bỏ gạch ở đầu trình phát chính</string>
-    <string name="karaoke_enable">Bật</string>
-    <string name="karaoke_enable_title">Bật Karaoke?</string>
-    <string name="karaoke_enable_warning">Automix sẽ dừng khi Karaoke đang bật. Karaoke tách từng bài hát ngay trên điện thoại khi phát, nên điện thoại có thể nóng lên và có thể không hoạt động trên điện thoại tầm trung hoặc giá rẻ.</string>
-    <string name="karaoke_setting">Karaoke</string>
-    <string name="karaoke_setting_subtitle">Micro trong lời bài hát giúp tăng hoặc giảm giọng hát, trống, bass và nhạc cụ</string>
-    <string name="karaoke_setting_unsupported">Điện thoại này không đủ nhanh để chạy Karaoke</string>
     <string name="keep_screen_on">Giữ màn hình luôn bật</string>
     <string name="keep_screen_on_subtitle">Giữ màn hình bật khi màn hình Đang phát mở; thời gian chờ của thiết bị không thay đổi</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
@@ -2679,4 +2673,8 @@
     <string name="destination_hint_performance">Tài nguyên và hiệu ứng động</string>
     <string name="destination_hint_your_data">Lịch sử, sao lưu và khôi phục</string>
     <string name="destination_hint_miscellaneous">Tùy chọn khác của ứng dụng</string>
+    <string name="jiosaavn_catalog_header">Danh mục khám phá</string>
+    <string name="jiosaavn_catalog_notice">Chỉ danh mục. Có thể nhầm bài hát, nghệ sĩ hoặc bản hòa tấu. Bật tùy chọn chỉ cung cấp liên kết đến trang web chính thức. Quyền truy cập danh mục trong Aurelis vẫn đang chờ; không phát hoặc tải nhạc từ JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">Mở danh mục chính thức của JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">Không thể mở trang web JioSaavn.</string>
 </resources>

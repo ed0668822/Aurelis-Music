@@ -244,7 +244,8 @@ jobs:
           echo "Keystore OK"
 
       - name: Build signed prod release APK (${{ matrix.abi }})
-        run: ./gradlew :app:verifyAurelisBuildIdentity :app:assembleProdRelease --profile --build-cache -Paurelis.abis="${{ matrix.abi }}" -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
+        # Keep R8 in the Gradle heap and limit competing work on release runners.
+        run: ./gradlew "-Dorg.gradle.jvmargs=-Xmx6144m -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true" --max-workers=2 --no-parallel :app:verifyAurelisBuildIdentity :app:assembleProdRelease --profile --build-cache -Paurelis.abis="${{ matrix.abi }}" -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
 
       # Falla si el APK quedó sin firmar o si apksigner no lo da por válido.
       - name: Verify signature

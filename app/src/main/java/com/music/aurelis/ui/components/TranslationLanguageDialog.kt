@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +53,8 @@ import com.music.aurelis.R
 import com.music.aurelis.data.lyrics.TRANSLATION_LANGUAGES
 import com.music.aurelis.data.lyrics.translationLanguageName
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.ui.screens.LocalSettingsSheetStyle
+import com.music.aurelis.ui.screens.SettingsCardShape
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
@@ -81,7 +86,8 @@ fun TranslationLanguageDialog(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val selected by AppSettings.translationLanguage.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER)
+    val settingsStyle = LocalSettingsSheetStyle.current
+    val shape = if (settingsStyle) SettingsCardShape else RoundedCornerShape(ALERT_CORNER)
     val appLocale = AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault()
     var query by remember { mutableStateOf("") }
 
@@ -114,23 +120,30 @@ fun TranslationLanguageDialog(
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
             ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (settingsStyle) Alignment.BottomCenter else Alignment.Center,
     ) {
         Column(
-            modifier = Modifier
-                .width(ALERT_WIDTH)
-                .liquidDialog(shape)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
-                        )
-                    },
-                )
+            modifier = (if (settingsStyle) {
+                Modifier.navigationBarsPadding().imePadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    .widthIn(max = 520.dp).fillMaxWidth()
+                    .clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+            } else {
+                Modifier
+                    .width(ALERT_WIDTH)
+                    .liquidDialog(shape)
+                    .clip(shape)
+                    .then(
+                        if (reduceDynamicBlur) {
+                            Modifier.background(MaterialTheme.colorScheme.surface)
+                        } else {
+                            Modifier.optimizedHazeEffect(
+                                state = hazeState,
+                                style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
+                            )
+                        },
+                    )
+            })
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -145,7 +158,7 @@ fun TranslationLanguageDialog(
             ) {
                 Text(
                     text = stringResource(R.string.translation_language),
-                    style = MaterialTheme.typography.bodyLarge.copy(
+                    style = if (settingsStyle) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.W600,
                     ),
@@ -155,7 +168,7 @@ fun TranslationLanguageDialog(
                 Text(
                     text = stringResource(R.string.translation_language_description),
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    style = if (settingsStyle) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
                     ),
@@ -249,7 +262,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             if (query.isEmpty()) {
                 Text(
                     text = stringResource(R.string.search_languages),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                    style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                 )
             }
@@ -297,14 +310,14 @@ private fun LanguageChoiceRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = detail,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -249,7 +249,7 @@ class TrackAnalyzer internal constructor(
      * the work already running instead of only the work not yet queued.
      */
     @Volatile private var released = false
-    private val stopped: Boolean get() = released || ListenTogether.state.value.inParty || AppSettings.karaokeEnabled.value
+    private val stopped: Boolean get() = released || ListenTogether.state.value.inParty
 
     /** The last thermal status the system reported; see [overheated]. */
     @Volatile private var thermalStatus = 0

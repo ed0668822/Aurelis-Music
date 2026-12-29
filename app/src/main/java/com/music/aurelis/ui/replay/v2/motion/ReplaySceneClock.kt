@@ -17,6 +17,7 @@ interface ReplaySceneClock {
     fun resume()
     fun seekToUs(value: Long)
     fun reset(durationUs: Long, startPaused: Boolean = false)
+    fun setStoryRate(rate: Float) {}
     fun onFrame(frameTimeNanos: Long): Long
 }
 
@@ -36,6 +37,12 @@ class MonotonicReplaySceneClock(
     private var _isPaused: Boolean = initialPaused
 
     private var lastFrameTimeNanos: Long? = null
+    private var storyRate = 1f
+
+    override fun setStoryRate(rate: Float) {
+        require(rate in 0.75f..1.25f)
+        storyRate = rate
+    }
 
     init {
         require(maxFrameDeltaUs > 0L) { "maxFrameDeltaUs must be positive" }
@@ -103,7 +110,7 @@ class MonotonicReplaySceneClock(
         _elapsedUs = if (dur <= 0L) {
             0L
         } else {
-            val sum = _elapsedUs + deltaUs
+            val sum = _elapsedUs + (deltaUs * storyRate.toDouble()).toLong()
             if (sum < 0L || sum > dur) dur else sum
         }
         return _elapsedUs

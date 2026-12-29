@@ -2500,12 +2500,6 @@
     <string name="hide_home_chips">Kategorie-Chips ausblenden</string>
     <string name="hide_player_handle">Player-Griff ausblenden</string>
     <string name="hide_player_handle_subtitle">Entfernt den Strich oben im Hauptplayer</string>
-    <string name="karaoke_enable">Einschalten</string>
-    <string name="karaoke_enable_title">Karaoke einschalten?</string>
-    <string name="karaoke_enable_warning">Automix pausiert, solange Karaoke an ist. Karaoke zerlegt jeden Song beim Abspielen auf deinem Handy, daher kann es heiß werden, und auf Mittelklasse- oder Einsteigerhandys funktioniert es eventuell nicht.</string>
-    <string name="karaoke_setting">Karaoke</string>
-    <string name="karaoke_setting_subtitle">Ein Mikrofon im Songtext regelt Gesang, Schlagzeug, Bass und Instrumente lauter oder leiser</string>
-    <string name="karaoke_setting_unsupported">Dieses Handy ist nicht schnell genug für Karaoke</string>
     <string name="keep_screen_on">Bildschirm anlassen</string>
     <string name="keep_screen_on_subtitle">Hält den Bildschirm wach, solange „Wird gespielt“ geöffnet ist; die Bildschirm-Zeitüberschreitung deines Geräts bleibt unverändert</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
@@ -2769,4 +2763,8 @@
     <string name="destination_hint_performance">Ressourcen und Animationen</string>
     <string name="destination_hint_your_data">Verlauf, Sicherung und Wiederherstellung</string>
     <string name="destination_hint_miscellaneous">Weitere App-Optionen</string>
+    <string name="jiosaavn_catalog_header">Musik entdecken</string>
+    <string name="jiosaavn_catalog_notice">Nur Katalog. Titel, Künstler oder Instrumentalversionen können verwechselt werden. Die Aktivierung ermöglicht nur den Link zur offiziellen Website. Der autorisierte Katalogzugriff in Aurelis steht noch aus; keine Wiedergabe oder Downloads über JioSaavn.</string>
+    <string name="jiosaavn_catalog_open">Offiziellen JioSaavn-Katalog öffnen</string>
+    <string name="jiosaavn_catalog_browser_error">Die JioSaavn-Website konnte nicht geöffnet werden.</string>
 </resources>

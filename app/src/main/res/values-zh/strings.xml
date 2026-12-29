@@ -2476,12 +2476,6 @@
     <string name="hide_home_chips">隐藏分类标签</string>
     <string name="hide_player_handle">隐藏播放器拉手</string>
     <string name="hide_player_handle_subtitle">移除主播放器顶部的横条</string>
-    <string name="karaoke_enable">开启</string>
-    <string name="karaoke_enable_title">要开启卡拉 OK 吗？</string>
-    <string name="karaoke_enable_warning">开启卡拉 OK 时 Automix 会停止。卡拉 OK 会在播放时于手机上分离每首歌，因此手机可能发热，在中端或入门手机上可能无法使用。</string>
-    <string name="karaoke_setting">卡拉 OK</string>
-    <string name="karaoke_setting_subtitle">歌词界面中的麦克风可调高或调低人声、鼓、贝斯和乐器</string>
-    <string name="karaoke_setting_unsupported">这台手机速度不够，无法运行卡拉 OK</string>
     <string name="keep_screen_on">保持屏幕常亮</string>
     <string name="keep_screen_on_subtitle">打开“正在播放”时保持屏幕常亮；设备的息屏时间不变</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
@@ -2739,4 +2733,8 @@
     <string name="destination_hint_performance">资源和动画</string>
     <string name="destination_hint_your_data">历史记录、备份和恢复</string>
     <string name="destination_hint_miscellaneous">其他应用选项</string>
+    <string name="jiosaavn_catalog_header">音乐发现目录</string>
+    <string name="jiosaavn_catalog_notice">仅限目录。歌曲、艺人或纯音乐版本可能被误判。启用后仅提供官方网站链接。Aurelis 内的授权目录访问尚未开放，不支持 JioSaavn 播放或下载。</string>
+    <string name="jiosaavn_catalog_open">打开 JioSaavn 官方目录</string>
+    <string name="jiosaavn_catalog_browser_error">无法打开 JioSaavn 网站。</string>
 </resources>

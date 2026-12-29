@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.render
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -87,6 +88,54 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
         val canvas = Canvas(bitmap)
         renderScene(plan, scene, canvas, safeW, safeH, inMemoryArtworks)
         return bitmap
+    }
+
+    internal fun drawCountdown(
+        plan: ReplayRenderPlan, scene: ReplayRenderScene, canvas: Canvas, elapsed: Float, cover: Bitmap?,
+    ) {
+        val p = plan.palette
+        val w = canvas.width.toFloat()
+        val h = canvas.height.toFloat()
+        val unit = minOf(w, h)
+        val t = ReplayTimeline.handoff(elapsed)
+        val x = w * 0.09f
+        val y = h * 0.23f
+        val pitch = h * 0.127f
+        val thumb = minOf(unit * 0.16f, pitch * 0.82f)
+        canvas.drawColor(p.backgroundArgb or Color.BLACK)
+        val ink = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = heavyDisplayTypeface
+            textSize = unit * 0.048f
+            color = p.accentArgb
+        }
+        val endX = x + unit * 0.092f
+        val size = unit * 0.43f * (1f - t) + thumb * t
+        val artX = (w - size) * 0.5f * (1f - t) + endX * t
+        val artY = (h * 0.40f - size * 0.5f) * (1f - t) + y * t
+        val titles = scene.countdownTitles
+        ink.alpha = (255 * t).toInt()
+        canvas.drawText(android.text.TextUtils.ellipsize(scene.kicker, ink, w - x * 2f,
+            android.text.TextUtils.TruncateAt.END).toString(), x, h * 0.16f, ink)
+        titles.forEachIndexed { index, title ->
+            val enter = ReplayTimeline.ease(elapsed, ReplayTimeline.cue(titles.lastIndex - index), 380L)
+            if (enter > 0f) {
+                val baseline = y + pitch * index + thumb * 0.65f
+                ink.color = p.accentArgb
+                ink.alpha = (255f * enter).toInt()
+                canvas.drawText((index + 1).toString(), x, baseline, ink)
+                val left = endX + (if (index == 0) thumb + unit * 0.04f else 0f) + unit * 0.08f * (1f - enter)
+                ink.color = p.primaryInkArgb
+                ink.alpha = (255f * enter).toInt()
+                canvas.drawText(android.text.TextUtils.ellipsize(title, ink, w - left - x,
+                    android.text.TextUtils.TruncateAt.END).toString(), left, baseline, ink)
+            }
+        }
+        drawArtworkOrPlaceholder(canvas, cover, artX, artY, size, scene.circularArtwork,
+            p.surfaceElevatedArgb, p.dividerArgb)
+    }
+
+    internal fun drawDataFrame(plan: ReplayRenderPlan, scene: ReplayRenderScene, canvas: Canvas) {
+        renderScene(plan, scene, canvas, canvas.width, canvas.height, emptyMap())
     }
 
     private fun renderScene(

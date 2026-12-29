@@ -2482,12 +2482,6 @@
     <string name="hide_home_chips">ซ่อนชิปหมวดหมู่</string>
     <string name="hide_player_handle">ซ่อนแถบจับของเครื่องเล่น</string>
     <string name="hide_player_handle_subtitle">เอาขีดด้านบนของเครื่องเล่นหลักออก</string>
-    <string name="karaoke_enable">เปิด</string>
-    <string name="karaoke_enable_title">เปิดคาราโอเกะไหม</string>
-    <string name="karaoke_enable_warning">Automix จะหยุดทำงานขณะเปิดคาราโอเกะ คาราโอเกะจะแยกเสียงแต่ละเพลงบนโทรศัพท์ของคุณขณะเล่น โทรศัพท์จึงอาจร้อน และอาจใช้งานไม่ได้บนโทรศัพท์ระดับกลางหรือระดับเริ่มต้น</string>
-    <string name="karaoke_setting">คาราโอเกะ</string>
-    <string name="karaoke_setting_subtitle">ไมค์ในหน้าเนื้อเพลงใช้เพิ่มหรือลดเสียงร้อง กลอง เบส และเครื่องดนตรี</string>
-    <string name="karaoke_setting_unsupported">โทรศัพท์เครื่องนี้เร็วไม่พอสำหรับคาราโอเกะ</string>
     <string name="keep_screen_on">เปิดหน้าจอค้างไว้</string>
     <string name="keep_screen_on_subtitle">เปิดหน้าจอค้างไว้ขณะที่หน้ากำลังเล่นเปิดอยู่ ระยะหมดเวลาหน้าจอของอุปกรณ์ไม่เปลี่ยนแปลง</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
@@ -2745,4 +2739,8 @@
     <string name="destination_hint_performance">ทรัพยากรและภาพเคลื่อนไหว</string>
     <string name="destination_hint_your_data">ประวัติ การสำรองและกู้คืนข้อมูล</string>
     <string name="destination_hint_miscellaneous">ตัวเลือกอื่นของแอป</string>
+    <string name="jiosaavn_catalog_header">แคตตาล็อกค้นหาเพลง</string>
+    <string name="jiosaavn_catalog_notice">เฉพาะแคตตาล็อก อาจจับคู่เพลง ศิลปิน หรือเวอร์ชันบรรเลงผิดพลาด การเปิดใช้จะให้เฉพาะลิงก์เว็บไซต์ทางการ การเข้าถึงแคตตาล็อกที่ได้รับอนุญาตใน Aurelis ยังไม่พร้อม ไม่มีการเล่นหรือดาวน์โหลดจาก JioSaavn</string>
+    <string name="jiosaavn_catalog_open">เปิดแคตตาล็อกทางการของ JioSaavn</string>
+    <string name="jiosaavn_catalog_browser_error">ไม่สามารถเปิดเว็บไซต์ JioSaavn ได้</string>
 </resources>

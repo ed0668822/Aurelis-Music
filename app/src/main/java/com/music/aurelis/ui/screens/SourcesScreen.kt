@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,6 +68,7 @@ import com.music.aurelis.data.settings.AudioQuality
 import com.music.aurelis.data.settings.permits
 import com.music.aurelis.data.smb.SmbRepository
 import com.music.aurelis.data.sources.AddonSource
+import com.music.aurelis.data.sources.JioSaavnSource
 import com.music.aurelis.data.sources.SourceConfig
 import com.music.aurelis.data.sources.SourceHealth
 import com.music.aurelis.data.sources.SourceKind
@@ -187,14 +186,13 @@ fun SourcesScreen(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(contentPadding),
+                .settingsStandaloneScroll(contentPadding),
         ) {
             SettingsPageTitle(stringResource(R.string.source))
 
             val addons = configs.filter { it.kind.isUserAdded }
             val fixed = configs
-                .filterNot { it.kind.isUserAdded }
+                .filterNot { it.kind.isUserAdded || it.kind.isCatalogOnly }
                 .sortedBy { it.kind.rank }
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =
@@ -206,7 +204,7 @@ fun SourcesScreen(
                         latencyMs = elapsed[config.id].takeIf { config in targets },
                         onRetry = { retries[config.id] = (retries[config.id] ?: 0) + 1 },
                         artwork = covers[config.id].orEmpty(),
-                        skippedByQuality = config.enabled && !ceiling.permits(config.kind),
+                        skippedByQuality = config.enabled && !config.kind.isCatalogOnly && !ceiling.permits(config.kind),
                         losslessWarning = config.enabled && config.lacksLosslessOutput,
                         needsUpdate = config.needsAddonUpdate,
                         onMetered = metered == true,
@@ -265,6 +263,13 @@ fun SourcesScreen(
                 AddSourceRow(
                     onClick = { onEditSource(SourceConfig(kind = SourceKind.ADDON)) },
                 )
+            }
+
+            val catalogue = configs.filter { it.kind.isCatalogOnly }
+            if (catalogue.isNotEmpty()) {
+                SettingsGroup(header = stringResource(R.string.jiosaavn_catalog_header)) {
+                    catalogue.forEach { config -> row(0, config, null) }
+                }
             }
 
             RemoteLibrarySection(
@@ -631,7 +636,7 @@ private fun SourceRow(
     handle: (@Composable () -> Unit)? = null,
 ) {
     val largeText = LocalDensity.current.fontScale >= 1.3f
-    val dimmed = !config.enabled || skippedByQuality
+    val dimmed = (!config.enabled && !config.kind.isCatalogOnly) || skippedByQuality
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -641,7 +646,7 @@ private fun SourceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "$position",
+            text = if (config.kind.isCatalogOnly) "—" else "$position",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
@@ -757,6 +762,23 @@ private fun SourceRow(
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
+            if (config.kind.isCatalogOnly && config.enabled) {
+                val context = LocalContext.current
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(JioSaavnSource.CATALOG_URL)))
+                        }.onFailure {
+                            android.widget.Toast.makeText(
+                                context, R.string.jiosaavn_catalog_browser_error, android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.testTag("jiosaavn_open_catalog"),
+                ) {
+                    Text(stringResource(R.string.jiosaavn_catalog_open))
+                }
+            }
             if (losslessWarning) {
                 Text(
                     text = stringResource(R.string.source_lossless_warning),
@@ -884,7 +906,7 @@ private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
 @Composable
 private fun SourceConfig.builtInStatusLine(health: SourceHealth?): String {
     if (kind == SourceKind.JIOSAAVN) {
-        return stringResource(R.string.jiosaavn_mismatch_warning)
+        return stringResource(R.string.jiosaavn_catalog_notice)
     }
     return stringResource(
         when (kind) {

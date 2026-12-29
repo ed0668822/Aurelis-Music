@@ -45,11 +45,13 @@ data class SourceConfig(
      * an addon the listener just added themselves start on.
      */
     val enabled: Boolean = kind == SourceKind.YOUTUBE || kind == SourceKind.ADDON,
-    val allowDownloads: Boolean = true,
+    val allowDownloads: Boolean = !kind.isCatalogOnly,
     val checkValidLossless: Boolean = false,
     val qualityOptions: List<AddonQualityOption> = emptyList(),
     val pickedQuality: String? = null,
     val aurelisAuth: Boolean? = null,
+    /** A separate consent prevents a legacy audio opt-in from enabling the new catalogue. */
+    val catalogOptIn: Boolean = false,
 ) {
     val activeQuality: AddonQualityOption?
         get() = qualityOptions.firstOrNull { it.value == pickedQuality } ?: qualityOptions.firstOrNull()
@@ -132,9 +134,17 @@ object SourceRegistry {
             .map { SourceConfig(kind = it) }
 
         return seeded
-            .filterNot { it.kind == SourceKind.MODULE || it.kind == SourceKind.JIOSAAVN }
+            .filterNot { it.kind == SourceKind.MODULE }
             .map { config ->
                 when {
+                    config.kind.isCatalogOnly -> {
+                        val consent = !applyProviderOptIn && config.enabled && config.catalogOptIn
+                        config.copy(
+                            enabled = consent,
+                            catalogOptIn = consent,
+                            allowDownloads = false,
+                        )
+                    }
                     config.kind == SourceKind.YOUTUBE && !config.enabled -> config.copy(enabled = true)
                     applyProviderOptIn && config.kind in OPT_IN_BUILT_IN_KINDS ->
                         config.copy(enabled = false)
@@ -155,7 +165,7 @@ object SourceRegistry {
 
     fun active(): List<MusicSource> {
         val unverified = AddonAuth.standingRefusal() != null
-        return enabledConfigs(configs.value)
+        return enabledAudioConfigs(configs.value)
             .filterNot { unverified && it.kind == SourceKind.ADDON && it.aurelisAuth == true }
             .sortedBy { it.kind.rank }
             .mapNotNull { instances[it.id] }
@@ -225,6 +235,10 @@ object SourceRegistry {
     internal fun enabledConfigs(configs: List<SourceConfig>): List<SourceConfig> =
         configs.filter { it.enabled && it.isComplete }
 
+    /** Opt-in catalogue links never enter search-to-play, substitution, prefetch or download routing. */
+    internal fun enabledAudioConfigs(configs: List<SourceConfig>): List<SourceConfig> =
+        enabledConfigs(configs).filterNot { it.kind.isCatalogOnly }
+
     fun activeForPlayback(): List<MusicSource> {
         val ceiling = AppSettings.effectiveAudioQuality
         return active().filter { ceiling.permits(it.kind) }
@@ -279,8 +293,15 @@ object SourceRegistry {
 
     fun setEnabled(configId: String, enabled: Boolean) {
         if (!enabled && config(configId)?.kind == SourceKind.YOUTUBE) return
-        publish(configs.value.map { if (it.id == configId) it.copy(enabled = enabled) else it })
+        publish(configs.value.map { if (it.id == configId) it.withUserEnabled(enabled) else it })
     }
+
+    internal fun SourceConfig.withUserEnabled(enabled: Boolean): SourceConfig =
+        if (kind.isCatalogOnly) {
+            copy(enabled = enabled, catalogOptIn = enabled, allowDownloads = false)
+        } else {
+            copy(enabled = enabled)
+        }
 
     fun reorderAddons(orderedIds: List<String>) {
         val addons = configs.value.filter { it.kind.isUserAdded }
@@ -431,6 +452,7 @@ object SourceRegistry {
             .toString()
 
     internal val OPT_IN_BUILT_IN_KINDS = listOf(
+        SourceKind.JIOSAAVN,
         SourceKind.AUDIUS,
         SourceKind.SOUNDCLOUD,
         SourceKind.BANDCAMP,
@@ -439,6 +461,7 @@ object SourceRegistry {
     )
 
     internal val BUILT_IN_KINDS = listOf(
+        SourceKind.JIOSAAVN,
         SourceKind.AUDIUS,
         SourceKind.SOUNDCLOUD,
         SourceKind.BANDCAMP,

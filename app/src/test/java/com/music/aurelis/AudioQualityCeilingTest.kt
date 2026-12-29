@@ -21,14 +21,14 @@ class AudioQualityCeilingTest {
     private val lossless = SourceKind.entries.filter { it.canServeLossless }
 
     @Test
-    fun `lossless asks every source`() {
-        SourceKind.entries.forEach { assertTrue(it.name, AudioQuality.LOSSLESS.permits(it)) }
+    fun `lossless asks every audio source but never the catalogue link`() {
+        SourceKind.entries.forEach { assertEquals(it.name, !it.isCatalogOnly, AudioQuality.LOSSLESS.permits(it)) }
     }
 
     @Test
-    fun `high skips every source that can serve lossless and keeps JioSaavn`() {
+    fun `high skips lossless sources and the catalogue-only JioSaavn`() {
         lossless.forEach { assertFalse(it.name, AudioQuality.HIGH.permits(it)) }
-        assertTrue(AudioQuality.HIGH.permits(SourceKind.JIOSAAVN))
+        assertFalse(AudioQuality.HIGH.permits(SourceKind.JIOSAAVN))
         assertTrue(AudioQuality.HIGH.permits(SourceKind.YOUTUBE))
     }
 

@@ -44,7 +44,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -258,15 +257,16 @@ fun AccountAndScrobblingScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .background(
-                Brush.verticalGradient(
-                    0.0f to ambientAccent.copy(alpha = 0.20f),
-                    0.34f to ambientAccent.copy(alpha = 0.05f),
-                    0.68f to Color.Transparent,
+            .settingsStandaloneScroll(
+                contentPadding,
+                surface = Modifier.background(
+                    Brush.verticalGradient(
+                        0.0f to ambientAccent.copy(alpha = 0.20f),
+                        0.34f to ambientAccent.copy(alpha = 0.05f),
+                        0.68f to Color.Transparent,
+                    ),
                 ),
-            )
-            .padding(contentPadding),
+            ),
     ) {
         SettingsPageTitle(stringResource(R.string.account_integrations))
 
@@ -969,6 +969,14 @@ private fun PlayerHubCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalSettingsSheetStyle.current) {
+        Column(
+            modifier.fillMaxWidth().clip(SettingsCardShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+            content = content,
+        )
+        return
+    }
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val fallbackFill = MaterialTheme.colorScheme.surfaceContainerHigh
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f

@@ -243,6 +243,8 @@ import com.music.aurelis.ui.screens.ListenTogetherScreen
 import com.music.aurelis.ui.screens.RoomMoodScreen
 import com.music.aurelis.ui.screens.SignatureApiEditor
 import com.music.aurelis.ui.screens.SettingsScreen
+import com.music.aurelis.ui.screens.SettingsAdjacentPage
+import com.music.aurelis.ui.screens.MornyeSurfaceTheme
 import com.music.aurelis.ui.screens.SourceEditorAlert
 import com.music.aurelis.ui.screens.SourcesScreen
 import com.music.aurelis.data.sources.TrackMatcher
@@ -442,6 +444,19 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 import com.music.aurelis.ui.components.LocalReducedMotion
 import com.music.aurelis.ui.components.rememberReducedMotion
+
+/** Only pages opened as descendants of the Settings sheet share its chrome. */
+private fun AppRoute?.settingsAdjacentTitle(): Int? = when (this) {
+    AppRoute.AccountScrobbling -> R.string.account_integrations
+    AppRoute.Sources -> R.string.source
+    AppRoute.Discord -> R.string.discord
+    AppRoute.Equalizer -> R.string.equalizer
+    AppRoute.EqualizerPresets -> R.string.equalizer_preset
+    AppRoute.WearOs -> R.string.wear_os_page_title
+    else -> null
+}
+
+private fun AppRoute?.isSettingsAdjacent(): Boolean = settingsAdjacentTitle() != null
 
 /** A full first screen of a native YouTube Music radio before AutoPlay tops it up. */
 /** How much of an artist page's header scrolls away before the top fade begins. */
@@ -948,7 +963,9 @@ private fun AurelisApp(
     val detailActiveShelf = artistShelfRoute?.shelf
     /** The route on screen, or null when a release page or a tab is. */
     val route = visibleEntry?.route
-    val settingsSheetVisible = route == AppRoute.Settings || route is AppRoute.SettingsSection || route is AppRoute.SettingsChoice
+    val settingsStackOpen = AppRoute.Settings in navigator
+    val settingsSheetVisible = route == AppRoute.Settings || route is AppRoute.SettingsSection ||
+        route is AppRoute.SettingsChoice || (settingsStackOpen && route.isSettingsAdjacent())
     /**
      * The release page at the top of its stack, whether or not a route
      * covers it. Most things want [detail] — the one actually on screen.
@@ -4452,7 +4469,21 @@ private fun AurelisApp(
                             pageContent()
                         } else {
                             pageKeysSeen += key
-                            pageStates.SaveableStateProvider(key, pageContent)
+                            pageStates.SaveableStateProvider(key) {
+                                val adjacentTitle = if (settingsStackOpen) pageRoute.settingsAdjacentTitle() else null
+                                when {
+                                    adjacentTitle != null -> SettingsAdjacentPage(
+                                        title = stringResource(adjacentTitle),
+                                        onBack = goBack,
+                                        content = pageContent,
+                                    )
+                                    pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection ||
+                                        pageRoute is AppRoute.SettingsChoice ||
+                                        (settingsStackOpen && pageRoute == AppRoute.ListenTogether) ->
+                                            MornyeSurfaceTheme(content = pageContent)
+                                    else -> pageContent()
+                                }
+                            }
                         }
                     }
                 }
@@ -6249,10 +6280,12 @@ private fun AurelisApp(
     
             if (showLyricsSources) {
                 BackHandler { showLyricsSources = false }
-                LyricsSourcesDialog(
-                    hazeState = hazeState,
-                    onDismiss = { showLyricsSources = false },
-                )
+                MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                    LyricsSourcesDialog(
+                        hazeState = hazeState,
+                        onDismiss = { showLyricsSources = false },
+                    )
+                }
             }
     
             if (songSortMenuOpen) {
@@ -6344,18 +6377,22 @@ private fun AurelisApp(
     
             if (showAppLanguage) {
                 BackHandler { showAppLanguage = false }
-                AppLanguageDialog(
-                    hazeState = hazeState,
-                    onDismiss = { showAppLanguage = false },
-                )
+                MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                    AppLanguageDialog(
+                        hazeState = hazeState,
+                        onDismiss = { showAppLanguage = false },
+                    )
+                }
             }
     
             if (showTranslationLanguage) {
                 BackHandler { showTranslationLanguage = false }
-                TranslationLanguageDialog(
-                    hazeState = hazeState,
-                    onDismiss = { showTranslationLanguage = false },
-                )
+                MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                    TranslationLanguageDialog(
+                        hazeState = hazeState,
+                        onDismiss = { showTranslationLanguage = false },
+                    )
+                }
             }
     
             if (showListenBrainzLogin) {
@@ -6458,42 +6495,44 @@ private fun AurelisApp(
                 val initialWebdavUsername by AppSettings.webdavUsername.collectAsStateWithLifecycle()
                 val initialWebdavPassword by AppSettings.webdavPassword.collectAsStateWithLifecycle()
                 BackHandler { showWebDavEditor = false }
-                ServerEditorHost(
-                    hazeState = hazeState,
-                    title = stringResource(R.string.webdav),
-                    description = stringResource(R.string.webdav_description),
-                    fields = listOf(
-                        FieldConfig(
-                            initial = initialWebdavUrl,
-                            placeholder = stringResource(R.string.webdav_server_url_hint),
-                            keyboardType = KeyboardType.Uri,
+                MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                    ServerEditorHost(
+                        hazeState = hazeState,
+                        title = stringResource(R.string.webdav),
+                        description = stringResource(R.string.webdav_description),
+                        fields = listOf(
+                            FieldConfig(
+                                initial = initialWebdavUrl,
+                                placeholder = stringResource(R.string.webdav_server_url_hint),
+                                keyboardType = KeyboardType.Uri,
+                            ),
+                            FieldConfig(
+                                initial = initialWebdavUsername,
+                                placeholder = stringResource(R.string.username),
+                            ),
+                            FieldConfig(
+                                initial = initialWebdavPassword,
+                                placeholder = stringResource(R.string.password),
+                                keyboardType = KeyboardType.Password,
+                                isPassword = true,
+                            ),
                         ),
-                        FieldConfig(
-                            initial = initialWebdavUsername,
-                            placeholder = stringResource(R.string.username),
-                        ),
-                        FieldConfig(
-                            initial = initialWebdavPassword,
-                            placeholder = stringResource(R.string.password),
-                            keyboardType = KeyboardType.Password,
-                            isPassword = true,
-                        ),
-                    ),
-                    canSubmit = { it[0].isNotBlank() },
-                    testFailedRes = R.string.webdav_test_failed,
-                    onTest = { (url, username, password) ->
-                        com.music.aurelis.data.webdav.WebDavRepository.testConnection(
-                            url.trim(),
-                            username.trim(),
-                            password,
-                        )
-                    },
-                    onSave = { (url, username, password) ->
-                        AppSettings.setWebDavConnection(url, username, password)
-                        showWebDavEditor = false
-                    },
-                    onDismiss = { showWebDavEditor = false },
-                )
+                        canSubmit = { it[0].isNotBlank() },
+                        testFailedRes = R.string.webdav_test_failed,
+                        onTest = { (url, username, password) ->
+                            com.music.aurelis.data.webdav.WebDavRepository.testConnection(
+                                url.trim(),
+                                username.trim(),
+                                password,
+                            )
+                        },
+                        onSave = { (url, username, password) ->
+                            AppSettings.setWebDavConnection(url, username, password)
+                            showWebDavEditor = false
+                        },
+                        onDismiss = { showWebDavEditor = false },
+                    )
+                }
             }
     
             if (showSmbEditor) {
@@ -6503,56 +6542,58 @@ private fun AurelisApp(
                 val initialSmbUsername by AppSettings.smbUsername.collectAsStateWithLifecycle()
                 val initialSmbPassword by AppSettings.smbPassword.collectAsStateWithLifecycle()
                 BackHandler { showSmbEditor = false }
-                ServerEditorHost(
-                    hazeState = hazeState,
-                    title = stringResource(R.string.smb),
-                    description = stringResource(R.string.smb_description),
-                    fields = listOf(
-                        FieldConfig(
-                            initial = initialSmbHost,
-                            placeholder = stringResource(R.string.smb_server_hint),
-                            keyboardType = KeyboardType.Uri,
+                MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                    ServerEditorHost(
+                        hazeState = hazeState,
+                        title = stringResource(R.string.smb),
+                        description = stringResource(R.string.smb_description),
+                        fields = listOf(
+                            FieldConfig(
+                                initial = initialSmbHost,
+                                placeholder = stringResource(R.string.smb_server_hint),
+                                keyboardType = KeyboardType.Uri,
+                            ),
+                            FieldConfig(
+                                initial = initialSmbShare,
+                                placeholder = stringResource(R.string.smb_share_hint),
+                            ),
+                            FieldConfig(
+                                initial = initialSmbBasePath,
+                                placeholder = stringResource(R.string.smb_folder_hint),
+                            ),
+                            FieldConfig(
+                                initial = initialSmbUsername,
+                                placeholder = stringResource(R.string.username),
+                            ),
+                            FieldConfig(
+                                initial = initialSmbPassword,
+                                placeholder = stringResource(R.string.password),
+                                keyboardType = KeyboardType.Password,
+                                isPassword = true,
+                            ),
                         ),
-                        FieldConfig(
-                            initial = initialSmbShare,
-                            placeholder = stringResource(R.string.smb_share_hint),
-                        ),
-                        FieldConfig(
-                            initial = initialSmbBasePath,
-                            placeholder = stringResource(R.string.smb_folder_hint),
-                        ),
-                        FieldConfig(
-                            initial = initialSmbUsername,
-                            placeholder = stringResource(R.string.username),
-                        ),
-                        FieldConfig(
-                            initial = initialSmbPassword,
-                            placeholder = stringResource(R.string.password),
-                            keyboardType = KeyboardType.Password,
-                            isPassword = true,
-                        ),
-                    ),
-                    canSubmit = { it[0].isNotBlank() && it[1].isNotBlank() },
-                    testFailedRes = R.string.smb_test_failed,
-                    onTest = { (host, share, folder, username, password) ->
-                        com.music.aurelis.data.smb.SmbRepository.testConnection(
-                            host.trim(),
-                            share.trim(),
-                            folder.trim(),
-                            username.trim(),
-                            password,
-                        )
-                    },
-                    onSave = { (host, share, folder, username, password) ->
-                        AppSettings.setSmbHost(host.trim())
-                        AppSettings.setSmbShare(share.trim())
-                        AppSettings.setSmbBasePath(folder.trim())
-                        AppSettings.setSmbUsername(username.trim())
-                        AppSettings.setSmbPassword(password)
-                        showSmbEditor = false
-                    },
-                    onDismiss = { showSmbEditor = false },
-                )
+                        canSubmit = { it[0].isNotBlank() && it[1].isNotBlank() },
+                        testFailedRes = R.string.smb_test_failed,
+                        onTest = { (host, share, folder, username, password) ->
+                            com.music.aurelis.data.smb.SmbRepository.testConnection(
+                                host.trim(),
+                                share.trim(),
+                                folder.trim(),
+                                username.trim(),
+                                password,
+                            )
+                        },
+                        onSave = { (host, share, folder, username, password) ->
+                            AppSettings.setSmbHost(host.trim())
+                            AppSettings.setSmbShare(share.trim())
+                            AppSettings.setSmbBasePath(folder.trim())
+                            AppSettings.setSmbUsername(username.trim())
+                            AppSettings.setSmbPassword(password)
+                            showSmbEditor = false
+                        },
+                        onDismiss = { showSmbEditor = false },
+                    )
+                }
             }
 
         // A clash mid-upload, answered here so the scrim covers the tab bar
@@ -6691,70 +6732,79 @@ private fun AurelisApp(
         }
 
         if (editingSignatureApi) {
-            SignatureApiEditor(
-                hazeState = hazeState,
-                onDismiss = { editingSignatureApi = false },
-            )
+            MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                SignatureApiEditor(
+                    hazeState = hazeState,
+                    onDismiss = { editingSignatureApi = false },
+                )
+            }
         }
 
         editingSource?.let { config ->
-            SourceEditorAlert(
-                hazeState = hazeState,
-                config = config,
-                onDismiss = { editingSource = null },
-                onSaved = { editingSource = null },
-                onDelete = {
-                    SourceRegistry.remove(config.id)
-                    editingSource = null
-                },
-                scope = scope,
-            )
+            MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                SourceEditorAlert(
+                    hazeState = hazeState,
+                    config = config,
+                    onDismiss = { editingSource = null },
+                    onSaved = { editingSource = null },
+                    onDelete = {
+                        SourceRegistry.remove(config.id)
+                        editingSource = null
+                    },
+                    scope = scope,
+                )
+            }
         }
 
         choosingSourceQuality?.let { config ->
-            ChoiceAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.audio_quality),
-                message = null,
-                options = config.qualityOptions,
-                selected = config.activeQuality,
-                label = { it?.label.orEmpty() },
-                onSelect = { option ->
-                    // Off the stored config, not the one this list opened with:
-                    // a probe may have refreshed it since.
-                    SourceRegistry.config(config.id)?.let {
-                        SourceRegistry.update(it.copy(pickedQuality = option?.value))
-                    }
-                    choosingSourceQuality = null
-                },
-                onDismiss = { choosingSourceQuality = null },
-            )
+            MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                ChoiceAlert(
+                    hazeState = hazeState,
+                    title = stringResource(R.string.audio_quality),
+                    message = null,
+                    options = config.qualityOptions,
+                    selected = config.activeQuality,
+                    label = { it?.label.orEmpty() },
+                    onSelect = { option ->
+                        // Off the stored config, not the one this list opened with:
+                        // a probe may have refreshed it since.
+                        SourceRegistry.config(config.id)?.let {
+                            SourceRegistry.update(it.copy(pickedQuality = option?.value))
+                        }
+                        choosingSourceQuality = null
+                    },
+                    onDismiss = { choosingSourceQuality = null },
+                )
+            }
         }
 
         explainingOutdatedAddon?.let { config ->
-            InfoAlert(
-                hazeState = hazeState,
-                title = config.displayName,
-                description = stringResource(R.string.source_needs_update),
-                onDismiss = { explainingOutdatedAddon = null },
-            )
+            MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                InfoAlert(
+                    hazeState = hazeState,
+                    title = config.displayName,
+                    description = stringResource(R.string.source_needs_update),
+                    onDismiss = { explainingOutdatedAddon = null },
+                )
+            }
         }
 
-        com.music.aurelis.ui.screens.KaraokeAlertHost(hazeState)
 
         if (showHomeLayoutDialog) {
-            com.music.aurelis.ui.components.HomeLayoutDialog(
-                sections = homeNaturalSections,
-                hazeState = hazeState,
-                onDismiss = { showHomeLayoutDialog = false },
-            )
+            MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                com.music.aurelis.ui.components.HomeLayoutDialog(
+                    sections = homeNaturalSections,
+                    hazeState = hazeState,
+                    onDismiss = { showHomeLayoutDialog = false },
+                )
+            }
         }
 
         if (confirmJioSaavn) {
             ConfirmationAlert(
                 hazeState = hazeState,
                 title = stringResource(R.string.enable_jiosaavn),
-                description = stringResource(R.string.jiosaavn_mismatch_warning),
+                description = stringResource(R.string.jiosaavn_catalog_notice),
                 confirmLabel = stringResource(R.string.enable_anyway),
                 onConfirm = {
                     SourceRegistry.configs.value
@@ -6767,31 +6817,35 @@ private fun AurelisApp(
         }
 
         confirmBitPerfect?.let { mode ->
-            ConfirmationAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.bit_perfect_confirm_title),
-                description = stringResource(R.string.bit_perfect_confirm_message),
-                confirmLabel = stringResource(R.string.enable),
-                onConfirm = {
-                    AppSettings.setBitPerfectMode(mode)
-                    confirmBitPerfect = null
-                },
-                onDismiss = { confirmBitPerfect = null },
-            )
+            MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                ConfirmationAlert(
+                    hazeState = hazeState,
+                    title = stringResource(R.string.bit_perfect_confirm_title),
+                    description = stringResource(R.string.bit_perfect_confirm_message),
+                    confirmLabel = stringResource(R.string.enable),
+                    onConfirm = {
+                        AppSettings.setBitPerfectMode(mode)
+                        confirmBitPerfect = null
+                    },
+                    onDismiss = { confirmBitPerfect = null },
+                )
+            }
         }
 
         if (confirmFixedVolume) {
-            ConfirmationAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.usb_allow_fixed_volume_confirm_title),
-                description = stringResource(R.string.usb_allow_fixed_volume_confirm_message),
-                confirmLabel = stringResource(R.string.enable),
-                onConfirm = {
-                    AppSettings.setUsbAllowFixedVolume(true)
-                    confirmFixedVolume = false
-                },
-                onDismiss = { confirmFixedVolume = false },
-            )
+            MornyeSurfaceTheme(enabled = settingsSheetVisible && !showNowPlaying) {
+                ConfirmationAlert(
+                    hazeState = hazeState,
+                    title = stringResource(R.string.usb_allow_fixed_volume_confirm_title),
+                    description = stringResource(R.string.usb_allow_fixed_volume_confirm_message),
+                    confirmLabel = stringResource(R.string.enable),
+                    onConfirm = {
+                        AppSettings.setUsbAllowFixedVolume(true)
+                        confirmFixedVolume = false
+                    },
+                    onDismiss = { confirmFixedVolume = false },
+                )
+            }
         }
 
         // Over the page and its frosted bars, under nothing but the alerts.

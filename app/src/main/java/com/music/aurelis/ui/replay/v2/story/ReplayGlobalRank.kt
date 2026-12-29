@@ -15,17 +15,18 @@ internal data class ConsolidatedRankV31(
     val tieValidated: Boolean,
 )
 
-// Production deliberately has no provider until the signed-off contract is available.
+// Supply only after authenticated synchronization and consent for the active account.
+internal data class ReplayRankBinding(
+    val signature: String,
+    val scope: RankScope,
+    val result: ConsolidatedRankV31,
+)
+
+internal val LocalReplayRank = androidx.compose.runtime.staticCompositionLocalOf<ReplayRankBinding?> { null }
+
 internal fun replayGlobalRank(scope: RankScope?, result: ConsolidatedRankV31?): Int? {
     if (scope == null || result == null || scope != result.scope) return null
     if (scope.viewerKey.isBlank() || scope.periodUtc.isBlank() || scope.cutoffEpochMs <= 0) return null
     if (!result.consolidated || !result.covered || !result.tieValidated) return null
-    val minimum = when (result.position) {
-        in 1..20 -> 50
-        in 21..30 -> 60
-        in 31..40 -> 80
-        in 41..50 -> 100
-        else -> return null
-    }
-    return result.position.takeIf { result.eligibleListeners >= minimum }
+    return result.position.takeIf { it in 1..50 && result.eligibleListeners >= it }
 }
