@@ -2819,4 +2819,8 @@
     <string name="explore_chart_empty">מצעד השירים אינו זמין כרגע</string>
     <string name="explore_releases_empty">אין כרגע מוזיקה חדשה</string>
     <string name="explore_play_release">השמעת %1$s</string>
+    <string name="radio_genres">סגנונות</string>
+    <string name="radio_personal_station">התחנה האישית שלך</string>
+    <string name="radio_for_you">רדיו בשבילך</string>
+    <string name="radio_your_artists">האמנים שלך</string>
 </resources>

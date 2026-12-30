@@ -2755,4 +2755,8 @@
     <string name="explore_chart_empty">暂时无法查看歌曲排行榜</string>
     <string name="explore_releases_empty">暂无新发行的音乐</string>
     <string name="explore_play_release">播放%1$s</string>
+    <string name="radio_genres">流派</string>
+    <string name="radio_personal_station">你的专属电台</string>
+    <string name="radio_for_you">为你推荐的电台</string>
+    <string name="radio_your_artists">你的艺人</string>
 </resources>

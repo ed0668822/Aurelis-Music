@@ -2755,4 +2755,8 @@
     <string name="explore_chart_empty">Tangga lagu belum tersedia saat ini</string>
     <string name="explore_releases_empty">Belum ada rilisan baru saat ini</string>
     <string name="explore_play_release">Putar %1$s</string>
+    <string name="radio_genres">Genre</string>
+    <string name="radio_personal_station">Stasiun pribadimu</string>
+    <string name="radio_for_you">Radio untukmu</string>
+    <string name="radio_your_artists">Artismu</string>
 </resources>

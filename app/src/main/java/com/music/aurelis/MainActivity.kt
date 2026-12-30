@@ -202,7 +202,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 import com.music.aurelis.data.model.durationMillis
-import com.music.aurelis.data.model.isLiveStream
+import com.music.aurelis.ui.screens.canSeedRadio
+import com.music.aurelis.ui.screens.radioPicks
+import com.music.aurelis.ui.screens.RadioPicks
 import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.scrobbling.ListenBrainzManager
 import com.music.aurelis.data.settings.AppSettings
@@ -4247,20 +4249,26 @@ private fun AurelisApp(
                             }
                             TAB_RADIO -> {
                                 val radioUi by viewModel.radioUi.collectAsStateWithLifecycle()
-                                // Load stations as soon as Radio Browser is turned
-                                // on, not only the next time the tab is picked.
-                                LaunchedEffect(radioUi.isRadioBrowserEnabled) {
-                                    if (radioUi.isRadioBrowserEnabled) viewModel.onRadioShown()
+                                LaunchedEffect(radioUi.browserId, radioUi.offline) {
+                                    viewModel.onRadioShown()
                                 }
-                                val featuredSeedSong = remember(
-                                    player.song,
-                                    discovery.favoriteSongsForPicks,
-                                    replayEntrySummary,
+                                val useGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
+                                val facts by com.music.aurelis.data.stats.ArtistFacts.revision.collectAsStateWithLifecycle()
+                                val picks by produceState(
+                                    RadioPicks(emptyList(), emptyList()),
+                                    discovery, historyState, replayEntrySummary, visibleHomeState,
+                                    homeNewReleases, useGenres, facts,
                                 ) {
-                                    player.song?.takeUnless { isLiveStream(it) }
-                                        ?: discovery.favoriteSongsForPicks.firstOrNull()
-                                        ?: replayEntrySummary?.songs?.firstOrNull()?.song
+                                    value = withContext(Dispatchers.Default) {
+                                        discovery.radioPicks(
+                                            (historyState as? UiState.Success)?.data.orEmpty(),
+                                            replayEntrySummary,
+                                            (visibleHomeState as? UiState.Success)?.data.orEmpty(),
+                                            homeNewReleases, shelfSong, useGenres,
+                                        )
+                                    }
                                 }
+                                val featuredSeedSong = picks.ranked.firstOrNull()
                                 val radioLikedArtworks = remember(discovery.favoriteSongsForPicks) {
                                     discovery.favoriteSongsForPicks
                                         .mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }
@@ -4280,13 +4288,8 @@ private fun AurelisApp(
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
                                     listState = radioListState,
-                                    artistSeeds = discovery.favoriteSongsForPicks,
-                                    recentSeeds = remember(visibleHomeState) {
-                                        (visibleHomeState as? UiState.Success)?.data.orEmpty()
-                                            .firstOrNull { it.title == YtMusicRepository.RECENT_TITLE }
-                                            ?.items.orEmpty().mapNotNull { shelfSong(it) }
-                                            .filterNot { isLiveStream(it) }.distinctBy { it.videoId }.take(8)
-                                    },
+                                    artistSeeds = picks.ranked,
+                                    recentSeeds = picks.recent,
                                     likedFallbackArtworks = radioLikedArtworks,
                                     replayFallbackArtworks = radioReplayArtworks,
                                     onPlayFeaturedSeed = { seed ->
@@ -4305,10 +4308,10 @@ private fun AurelisApp(
                                     },
                                     onStationLongPress = openSongMenu,
                                     onMixClick = { item ->
-                                        val song = shelfSong(item)
+                                        val song = shelfSong(item)?.copy(durationText = item.durationText)
                                         val browseId = item.browseId
                                         when {
-                                            song != null -> playRadio(
+                                            song != null && song.canSeedRadio() -> playRadio(
                                                 song,
                                                 QueueSource(radioLabel, PlaybackSourceType.HOME),
                                             )

@@ -2918,4 +2918,8 @@
     <string name="explore_chart_empty">El ranking de canciones no está disponible ahora</string>
     <string name="explore_releases_empty">No hay lanzamientos disponibles ahora</string>
     <string name="explore_play_release">Reproducir %1$s</string>
+    <string name="radio_genres">Géneros</string>
+    <string name="radio_personal_station">Tu emisora personal</string>
+    <string name="radio_for_you">Radios para ti</string>
+    <string name="radio_your_artists">Tus artistas</string>
 </resources>

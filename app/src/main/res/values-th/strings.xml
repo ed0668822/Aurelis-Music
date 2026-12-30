@@ -2761,4 +2761,8 @@
     <string name="explore_chart_empty">ยังไม่มีชาร์ตเพลงในขณะนี้</string>
     <string name="explore_releases_empty">ยังไม่มีผลงานใหม่ในขณะนี้</string>
     <string name="explore_play_release">เล่น %1$s</string>
+    <string name="radio_genres">แนวเพลง</string>
+    <string name="radio_personal_station">สถานีส่วนตัวของคุณ</string>
+    <string name="radio_for_you">วิทยุสำหรับคุณ</string>
+    <string name="radio_your_artists">ศิลปินของคุณ</string>
 </resources>

@@ -23,6 +23,9 @@ import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.intelligence.AcousticTasteProfile
 import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.isUnresolvedSpotify
+import com.music.aurelis.data.model.isLiveStream
+import com.music.aurelis.data.sources.SourceKind
+import com.music.aurelis.data.sources.SourceRegistry
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ListeningStats
@@ -519,4 +522,58 @@ internal fun exploreCollections(
         editorial = extra,
         featuredArtist = matches.isNotEmpty(),
     )
+}
+
+internal data class RadioPicks(
+    val ranked: List<Song>,
+    val recent: List<Song>,
+)
+
+internal fun Song.canSeedRadio(): Boolean {
+    if (videoId.isBlank() || isLiveStream(this) || isUnresolvedSpotify) return false
+    val config = SourceRegistry.parseTrackKey(videoId)?.first ?: return true
+    return SourceRegistry.config(config)?.kind != SourceKind.RADIO_BROWSER
+}
+
+/** Rank recordings independently of the current queue. Ties preserve the source ranking. */
+internal fun AurelisDiscoveryState.radioPicks(
+    history: List<Song>,
+    replay: ReplaySummary?,
+    home: List<HomeShelf>,
+    releases: List<HomeShelf>,
+    shelfSong: (ShelfItem) -> Song?,
+    useGenres: Boolean,
+): RadioPicks {
+    fun recordings(shelves: List<HomeShelf>) = shelves.flatMap { shelf ->
+        shelf.items.mapNotNull { item ->
+            if (isLiveStream(item.durationText)) null
+            else shelfSong(item)?.copy(artist = InnertubeParser.artistOf(item), durationText = item.durationText)
+        }
+    }
+    val recents = recordings(home.filter { IntelligenceFeedRanker.isRecentsOrHistoryShelf(it.title) })
+    val recent = (history + recents).filter(Song::canSeedRadio).distinctBy(Song::videoId)
+    val heard = replay?.songs.orEmpty().map { it.song }.filter(Song::canSeedRadio)
+    val favorites = favoriteSongsForPicks.filter(Song::canSeedRadio)
+    val personal = (dailyPicksTaste.intelligenceMix + searchRecommendations).filter(Song::canSeedRadio)
+    val catalog = recordings(home + releases).filter(Song::canSeedRadio)
+    val likedIds = favorites.mapTo(hashSetOf(), Song::videoId)
+    val heardIds = (heard + recent).mapTo(hashSetOf(), Song::videoId)
+    val personalIds = personal.mapTo(hashSetOf(), Song::videoId)
+    fun artistKey(name: String) = (ListeningStats.primaryArtist(name) ?: name).trim().lowercase()
+    val artists = preferredArtists.mapTo(hashSetOf(), ::artistKey)
+    val genres = if (useGenres) preferredGenres.map(IntelligenceFeedRanker::genreKey).toSet() else emptySet()
+    val affinity = mutableMapOf<String, Int>()
+    val ranked = (personal + favorites + heard + recent + catalog).distinctBy(Song::videoId).map { song ->
+        val artist = artistKey(song.artist)
+        val match = affinity.getOrPut(artist) {
+            val genreMatch = genres.isNotEmpty() && ArtistFacts.genresFor(artist).any {
+                IntelligenceFeedRanker.genreKey(it) in genres
+            }
+            (if (artist.isNotBlank() && artist in artists) 4 else 0) + (if (genreMatch) 5 else 0)
+        }
+        val score = match + (if (song.videoId in likedIds) 6 else 0) +
+            (if (song.videoId in heardIds) 3 else 0) + (if (song.videoId in personalIds) 2 else 0)
+        song to score
+    }.sortedByDescending { it.second }.map { it.first }
+    return RadioPicks(ranked, recent.take(8))
 }

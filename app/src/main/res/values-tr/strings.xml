@@ -2742,4 +2742,8 @@
     <string name="explore_chart_empty">Şarkı sıralaması şu anda kullanılamıyor</string>
     <string name="explore_releases_empty">Şu anda yeni çıkan müzik yok</string>
     <string name="explore_play_release">%1$s parçasını çal</string>
+    <string name="radio_genres">Türler</string>
+    <string name="radio_personal_station">Kişisel istasyonun</string>
+    <string name="radio_for_you">Sana özel radyolar</string>
+    <string name="radio_your_artists">Sanatçıların</string>
 </resources>

@@ -2632,4 +2632,8 @@
     <string name="explore_chart_empty">현재 인기곡 차트를 이용할 수 없습니다</string>
     <string name="explore_releases_empty">현재 새로 발매된 음악이 없습니다</string>
     <string name="explore_play_release">%1$s 재생</string>
+    <string name="radio_genres">장르</string>
+    <string name="radio_personal_station">나만의 스테이션</string>
+    <string name="radio_for_you">추천 라디오</string>
+    <string name="radio_your_artists">내 아티스트</string>
 </resources>

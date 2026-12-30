@@ -13,7 +13,8 @@ data class RadioUi(
     val liveFeatured: List<Song> = emptyList(),
     val liveByGenre: Map<RadioGenre, List<Song>> = emptyMap(),
     val selectedGenre: RadioGenre? = null,
-    val isRadioBrowserEnabled: Boolean = true,
+    val browserId: String? = null,
+    val genreError: String? = null,
     val liveLoading: Boolean = false,
     val genreLoading: Boolean = false,
     val error: String? = null,
@@ -21,4 +22,6 @@ data class RadioUi(
     val likedMixArtworks: List<String> = emptyList(),
     val recentMixArtworks: List<String> = emptyList(),
     val cachedMixArtworks: List<String> = emptyList(),
-)
+) {
+    val isRadioBrowserEnabled: Boolean get() = browserId != null
+}

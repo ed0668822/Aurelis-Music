@@ -2826,4 +2826,8 @@
     <string name="explore_chart_empty">No song chart available right now</string>
     <string name="explore_releases_empty">No new releases available right now</string>
     <string name="explore_play_release">Play %1$s</string>
+    <string name="radio_genres">Genres</string>
+    <string name="radio_personal_station">Your personal station</string>
+    <string name="radio_for_you">Radio for you</string>
+    <string name="radio_your_artists">Your artists</string>
 </resources>

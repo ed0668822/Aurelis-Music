@@ -2695,4 +2695,8 @@
     <string name="explore_chart_empty">Hiện chưa có bảng xếp hạng bài hát</string>
     <string name="explore_releases_empty">Hiện chưa có bản phát hành mới</string>
     <string name="explore_play_release">Phát %1$s</string>
+    <string name="radio_genres">Thể loại</string>
+    <string name="radio_personal_station">Đài cá nhân của bạn</string>
+    <string name="radio_for_you">Radio dành cho bạn</string>
+    <string name="radio_your_artists">Nghệ sĩ của bạn</string>
 </resources>

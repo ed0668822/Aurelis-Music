@@ -50,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +92,7 @@ import com.music.aurelis.ui.components.CompactSectionHeader
 import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
+import com.music.aurelis.ui.components.EditorialChipRow
 import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.components.longPressMenuClickable
 import com.music.aurelis.ui.components.pressScale
@@ -100,6 +102,8 @@ import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.rememberArtworkPalette
 import java.util.Locale
 import kotlin.math.abs
+
+private enum class RadioFilter { PERSONAL, LIVE, GENRES }
 
 private const val ON_AIR_COUNT = 6
 
@@ -169,8 +173,23 @@ fun CompactRadioScreen(
             .filter { it.isNotBlank() }
             .distinct()
     }
+    var filter by rememberSaveable { mutableStateOf<RadioFilter?>(null) }
+    val labels = mapOf(
+        RadioFilter.PERSONAL to stringResource(R.string.shelf_for_you),
+        RadioFilter.LIVE to stringResource(R.string.radio_on_air),
+        RadioFilter.GENRES to stringResource(R.string.radio_genres),
+    )
+    val personal = filter == null || filter == RadioFilter.PERSONAL
+    val live = filter == null || filter == RadioFilter.LIVE ||
+        (filter == RadioFilter.PERSONAL && featuredSeedSong == null)
+    val genres = filter == null || filter == RadioFilter.GENRES
     val liveStations = radioUi.liveFeatured
     val onAirStations = if (radioUi.isRadioBrowserEnabled) liveStations.take(ON_AIR_COUNT) else emptyList()
+
+    fun tune(stations: List<Song>, station: Song) {
+        val index = stations.indexOfFirst { it.videoId == station.videoId }
+        if (index >= 0) onPlayStation(stations, index)
+    }
 
     Box(
         modifier = modifier
@@ -205,18 +224,168 @@ fun CompactRadioScreen(
                 }
             }
 
-            if (featuredSeedSong != null) {
-                item(key = "radio:featured") {
-                    RadioFeaturedCard(
-                        song = featuredSeedSong,
-                        playing = isPlaying && currentSong?.videoId == featuredSeedSong.videoId,
-                        isStarting = isStartingFeatured,
-                        onPlay = { onPlayFeaturedSeed(featuredSeedSong) },
-                    )
+            item(key = "radio:filters") {
+                EditorialChipRow(
+                    items = RadioFilter.entries,
+                    selected = filter,
+                    onSelect = {
+                        filter = it
+                        if (it != RadioFilter.GENRES) onSelectGenre(null)
+                    },
+                    labelOf = labels::getValue,
+                )
+            }
+
+            if (personal) {
+                if (featuredSeedSong != null) {
+                    item(key = "radio:featured") {
+                        RadioFeaturedCard(
+                            song = featuredSeedSong,
+                            playing = isPlaying && currentSong?.videoId == featuredSeedSong.videoId,
+                            isStarting = isStartingFeatured,
+                            onPlay = { onPlayFeaturedSeed(featuredSeedSong) },
+                        )
+                    }
+                }
+
+                if (artistSeeds.isNotEmpty()) {
+                    item(key = "radio:ranked") {
+                        RadioSeedShelf(stringResource(R.string.radio_for_you), artistSeeds.take(8),
+                            false, isStartingFeatured, onPlayFeaturedSeed)
+                    }
+                    item(key = "radio:artist_seeds") {
+                        RadioSeedShelf(stringResource(R.string.radio_your_artists), artistSeeds,
+                            true, isStartingFeatured, onPlayFeaturedSeed)
+                    }
+                }
+                if (recentSeeds.isNotEmpty()) {
+                    item(key = "radio:history") {
+                        RadioSeedShelf(stringResource(R.string.compact_recently_played), recentSeeds,
+                            false, isStartingFeatured, onPlayFeaturedSeed)
+                    }
+                }
+                if (!signedIn) {
+                    item(key = "radio:sign_in") {
+                        CompactEmptyCard(
+                            title = stringResource(R.string.sign_in_youtube_music),
+                            subtitle = stringResource(R.string.radio_mixes_for_you),
+                            actionLabel = stringResource(R.string.sign_in),
+                            onAction = onSignIn,
+                            icon = Icons.Rounded.Radio,
+                        )
+                    }
+                } else {
+                    when (val mixState = radioUi.mixes) {
+                        is UiState.Loading -> {
+                            item(key = "radio:mixes_loading") {
+                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                    CompactSectionHeader(title = stringResource(R.string.radio_mixes_for_you))
+                                    CompactSkeletonRow(cardWidth = 112.dp, count = 3)
+                                }
+                            }
+                        }
+
+                        is UiState.Error -> {
+                            item(key = "radio:mixes_error") {
+                                CompactEmptyCard(
+                                    title = mixState.message,
+                                    actionLabel = stringResource(R.string.try_again),
+                                    onAction = onRetryMixes,
+                                    icon = Icons.Rounded.Radio,
+                                )
+                            }
+                        }
+
+                        is UiState.Success -> {
+                            val stations = mixSections?.stations.orEmpty()
+                            val yours = mixSections?.yours.orEmpty()
+                            if (stations.isNotEmpty()) {
+                                item(key = "radio:mix_stations") {
+                                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                        CompactSectionHeader(title = stringResource(R.string.radio_mixes_for_you))
+                                        RadioMixTileGrid(
+                                            items = stations,
+                                            fallbackArtworksFor = { item ->
+                                                val englishKey = englishKeyByMixId[item.browseId ?: item.title].orEmpty()
+                                                resolveMixFallbackArtworks(
+                                                    item = item,
+                                                    englishKey = englishKey,
+                                                    likedPool = likedPool,
+                                                    replayPool = replayPool,
+                                                    cachedPool = cachedPool,
+                                                )
+                                            },
+                                            onItemClick = onMixClick,
+                                            onItemLongPress = onMixLongPress,
+                                        )
+                                    }
+                                }
+                            }
+                            if (yours.isNotEmpty()) {
+                                item(key = "radio:mix_yours") {
+                                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                        CompactSectionHeader(title = stringResource(R.string.radio_your_mixes))
+                                        val yoursRowState = rememberLazyListState()
+                                        LazyRow(
+                                            state = yoursRowState,
+                                            flingBehavior = rememberSnapFlingBehavior(lazyListState = yoursRowState),
+                                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        ) {
+                                            items(
+                                                items = yours,
+                                                key = { "radio:your:${it.browseId ?: it.title}" },
+                                            ) { item ->
+                                                RadioMixFeatureCard(
+                                                    item = item,
+                                                    onClick = { onMixClick(item) },
+                                                    onLongPress = { onMixLongPress(item) },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // One shelf per grouped mood mix when signed in
+                if (signedIn) {
+                    val moodGroups = mixSections?.moods.orEmpty()
+                    items(
+                        items = moodGroups,
+                        key = { "radio:mood:${it.key}" },
+                    ) { group ->
+                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                            CompactSectionHeader(title = group.name)
+                            val moodState = rememberLazyListState()
+                            LazyRow(
+                                state = moodState,
+                                flingBehavior = rememberSnapFlingBehavior(lazyListState = moodState),
+                                contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                            ) {
+                                items(
+                                    items = group.items,
+                                    key = { "radio:mood:${group.key}:${it.browseId ?: it.title}" },
+                                ) { item ->
+                                    CompactSquareCard(
+                                        title = item.title,
+                                        subtitle = item.subtitle,
+                                        artworkUrl = item.thumbnailUrl,
+                                        onClick = { onMixClick(item) },
+                                        onLongPress = { onMixLongPress(item) },
+                                        modifier = Modifier.width(156.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            if (onAirStations.isNotEmpty()) {
+            if (live && onAirStations.isNotEmpty()) {
                 item(key = "radio:on_air") {
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                         CompactSectionHeader(title = stringResource(R.string.radio_on_air))
@@ -230,12 +399,12 @@ fun CompactRadioScreen(
                             itemsIndexed(
                                 items = onAirStations,
                                 key = { _, station -> "radio:on_air:${station.videoId}" },
-                            ) { index, station ->
+                            ) { _, station ->
                                 RadioOnAirCard(
                                     station = station,
                                     isCurrent = currentSong?.videoId == station.videoId,
                                     isPlaying = isPlaying && currentSong?.videoId == station.videoId,
-                                    onClick = { onPlayStation(liveStations, index) },
+                                    onClick = { tune(liveStations, station) },
                                     onLongPress = { onStationLongPress(station) },
                                     modifier = Modifier.widthIn(max = 420.dp).fillParentMaxWidth(0.84f),
                                 )
@@ -245,244 +414,86 @@ fun CompactRadioScreen(
                 }
             }
 
-            if (recentSeeds.isNotEmpty()) {
-                item(key = "radio:recent_seeds") {
-                    RadioSeedShelf(stringResource(R.string.compact_recently_played), recentSeeds,
-                        false, isStartingFeatured, onPlayFeaturedSeed)
-                }
-            }
-            if (!signedIn) {
-                item(key = "radio:sign_in") {
-                    CompactEmptyCard(
-                        title = stringResource(R.string.sign_in_youtube_music),
-                        subtitle = stringResource(R.string.radio_sign_in_subtitle),
-                        actionLabel = stringResource(R.string.sign_in),
-                        onAction = onSignIn,
-                        icon = Icons.Rounded.Radio,
-                    )
-                }
-            } else {
-                when (val mixState = radioUi.mixes) {
-                    is UiState.Loading -> {
-                        item(key = "radio:mixes_loading") {
-                            Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                CompactSectionHeader(title = stringResource(R.string.radio_mixes_for_you))
-                                CompactSkeletonRow(cardWidth = 112.dp, count = 3)
-                            }
-                        }
-                    }
-
-                    is UiState.Error -> {
-                        item(key = "radio:mixes_error") {
-                            CompactEmptyCard(
-                                title = mixState.message,
-                                actionLabel = stringResource(R.string.try_again),
-                                onAction = onRetryMixes,
-                                icon = Icons.Rounded.Radio,
-                            )
-                        }
-                    }
-
-                    is UiState.Success -> {
-                        val stations = mixSections?.stations.orEmpty()
-                        val yours = mixSections?.yours.orEmpty()
-                        if (stations.isNotEmpty()) {
-                            item(key = "radio:mix_stations") {
-                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                    CompactSectionHeader(title = stringResource(R.string.radio_mixes_for_you))
-                                    RadioMixTileGrid(
-                                        items = stations,
-                                        fallbackArtworksFor = { item ->
-                                            val englishKey = englishKeyByMixId[item.browseId ?: item.title].orEmpty()
-                                            resolveMixFallbackArtworks(
-                                                item = item,
-                                                englishKey = englishKey,
-                                                likedPool = likedPool,
-                                                replayPool = replayPool,
-                                                cachedPool = cachedPool,
-                                            )
-                                        },
-                                        onItemClick = onMixClick,
-                                        onItemLongPress = onMixLongPress,
-                                    )
-                                }
-                            }
-                        }
-                        if (yours.isNotEmpty()) {
-                            item(key = "radio:mix_yours") {
-                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                    CompactSectionHeader(title = stringResource(R.string.radio_your_mixes))
-                                    val yoursRowState = rememberLazyListState()
-                                    LazyRow(
-                                        state = yoursRowState,
-                                        flingBehavior = rememberSnapFlingBehavior(lazyListState = yoursRowState),
-                                        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    ) {
-                                        items(
-                                            items = yours,
-                                            key = { "radio:your:${it.browseId ?: it.title}" },
-                                        ) { item ->
-                                            RadioMixFeatureCard(
-                                                item = item,
-                                                onClick = { onMixClick(item) },
-                                                onLongPress = { onMixLongPress(item) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Live internet radio section backed by Radio Browser
-            if (artistSeeds.isNotEmpty()) {
-                item(key = "radio:artist_seeds") {
-                    RadioSeedShelf(stringResource(R.string.top_artists), artistSeeds,
-                        true, isStartingFeatured, onPlayFeaturedSeed)
-                }
-            }
-            item(key = "radio:live_section") {
-                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                    CompactSectionHeader(title = stringResource(R.string.radio_live_title))
-                    when {
-                        !radioUi.isRadioBrowserEnabled -> {
-                            CompactEmptyCard(
+            if (live || (genres && !radioUi.isRadioBrowserEnabled)) {
+                item(key = "radio:live_section") {
+                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                        when {
+                            !radioUi.isRadioBrowserEnabled -> CompactEmptyCard(
                                 title = stringResource(R.string.radio_browser_disabled_title),
                                 subtitle = stringResource(R.string.radio_browser_disabled_subtitle),
                                 actionLabel = stringResource(R.string.enable),
                                 onAction = onOpenSources,
                                 icon = Icons.Rounded.Radio,
                             )
-                        }
-
-                        radioUi.offline && radioUi.liveFeatured.isEmpty() -> {
-                            CompactEmptyCard(
-                                title = stringResource(R.string.radio_offline_empty),
-                                actionLabel = stringResource(R.string.try_again),
-                                onAction = onRetryLive,
-                                icon = Icons.Rounded.Radio,
-                            )
-                        }
-
-                        radioUi.liveLoading && radioUi.liveFeatured.isEmpty() -> {
-                            CompactSkeletonRow(cardWidth = 156.dp, count = 3)
-                            CompactRowSkeletonList(count = 3)
-                        }
-
-                        radioUi.error != null && radioUi.liveFeatured.isEmpty() -> {
-                            CompactEmptyCard(
-                                title = radioUi.error,
-                                actionLabel = stringResource(R.string.try_again),
-                                onAction = onRetryLive,
-                                icon = Icons.Rounded.Radio,
-                            )
-                        }
-
-                        radioUi.liveFeatured.isEmpty() -> {
-                            CompactEmptyCard(
-                                title = stringResource(R.string.radio_stations_empty),
-                                actionLabel = stringResource(R.string.try_again),
-                                onAction = onRetryLive,
-                                icon = Icons.Rounded.Radio,
-                            )
-                        }
-
-                        else -> {
-                            val popular = liveStations.drop(ON_AIR_COUNT)
-                            if (popular.isNotEmpty()) {
-                                CompactSectionHeader(
-                                    title = stringResource(R.string.radio_popular_stations),
-                                    large = false,
-                                )
-                                RadioStationList(
-                                    stations = popular,
-                                    currentSong = currentSong,
-                                    isPlaying = isPlaying,
-                                    onPlay = { index -> onPlayStation(liveStations, index + ON_AIR_COUNT) },
-                                    onLongPress = onStationLongPress,
-                                )
-                            }
-
-                            CompactSectionHeader(
-                                title = stringResource(R.string.radio_browse_genres),
-                                large = false,
-                            )
-                            val selectedGenre = radioUi.selectedGenre
-                            RadioGenreGrid(
-                                selected = selectedGenre,
-                                onSelect = { genre -> onSelectGenre(genre.takeUnless { it == selectedGenre }) },
-                            )
-
-                            if (selectedGenre != null) {
-                                val genreStations = radioUi.liveByGenre[selectedGenre].orEmpty()
-                                CompactSectionHeader(title = selectedGenre.label, large = false)
-                                when {
-                                    radioUi.genreLoading && genreStations.isEmpty() -> {
-                                        CompactRowSkeletonList(count = 3)
-                                    }
-                                    genreStations.isEmpty() -> {
-                                        CompactEmptyCard(
-                                            title = if (radioUi.offline) {
-                                                stringResource(R.string.radio_offline_empty)
-                                            } else {
-                                                stringResource(R.string.radio_stations_empty)
-                                            },
-                                            actionLabel = stringResource(R.string.try_again),
-                                            onAction = onRetryLive,
-                                            icon = Icons.Rounded.Radio,
-                                        )
-                                    }
-                                    else -> RadioStationList(
-                                        stations = genreStations,
+                            else -> {
+                                val popular = liveStations.drop(ON_AIR_COUNT)
+                                if (popular.isNotEmpty()) {
+                                    CompactSectionHeader(title = stringResource(R.string.radio_popular_stations))
+                                    RadioStationList(
+                                        stations = popular,
                                         currentSong = currentSong,
                                         isPlaying = isPlaying,
-                                        onPlay = { index -> onPlayStation(genreStations, index) },
+                                        onPlay = { tune(liveStations, it) },
                                         onLongPress = onStationLongPress,
                                     )
+                                }
+                                if (liveStations.isEmpty() || radioUi.error != null) {
+                                    StationAvailability(radioUi.offline, radioUi.liveLoading, radioUi.error, onRetryLive)
                                 }
                             }
                         }
                     }
                 }
             }
-
-            // One shelf per grouped mood mix when signed in
-            if (signedIn) {
-                val moodGroups = mixSections?.moods.orEmpty()
-                items(
-                    items = moodGroups,
-                    key = { "radio:mood:${it.key}" },
-                ) { group ->
+            if (genres && radioUi.isRadioBrowserEnabled) {
+                item(key = "radio:genres") {
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                        CompactSectionHeader(title = group.name)
-                        val moodState = rememberLazyListState()
-                        LazyRow(
-                            state = moodState,
-                            flingBehavior = rememberSnapFlingBehavior(lazyListState = moodState),
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                        ) {
-                            items(
-                                items = group.items,
-                                key = { "radio:mood:${group.key}:${it.browseId ?: it.title}" },
-                            ) { item ->
-                                CompactSquareCard(
-                                    title = item.title,
-                                    subtitle = item.subtitle,
-                                    artworkUrl = item.thumbnailUrl,
-                                    onClick = { onMixClick(item) },
-                                    onLongPress = { onMixLongPress(item) },
-                                    modifier = Modifier.width(156.dp),
+                        val selected = radioUi.selectedGenre
+                        if (selected == null) {
+                            CompactSectionHeader(title = stringResource(R.string.radio_browse_genres))
+                            RadioGenreGrid(onSelect = onSelectGenre)
+                        } else {
+                            CompactSectionHeader(
+                                title = selected.label,
+                                actionLabel = stringResource(R.string.show_all),
+                                onActionClick = { onSelectGenre(null) },
+                            )
+                            val stations = radioUi.liveByGenre[selected].orEmpty()
+                            if (stations.isNotEmpty()) {
+                                RadioStationList(
+                                    stations = stations,
+                                    currentSong = currentSong,
+                                    isPlaying = isPlaying,
+                                    onPlay = { tune(stations, it) },
+                                    onLongPress = onStationLongPress,
                                 )
+                            }
+                            if (stations.isEmpty() || radioUi.genreError != null) {
+                                StationAvailability(radioUi.offline, radioUi.genreLoading, radioUi.genreError, onRetryLive)
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StationAvailability(offline: Boolean, loading: Boolean, error: String?, retry: () -> Unit) {
+    if (loading && !offline) {
+        CompactRowSkeletonList(count = 3)
+    } else {
+        CompactEmptyCard(
+            title = when {
+                offline -> stringResource(R.string.radio_offline_empty)
+                error != null -> error
+                else -> stringResource(R.string.radio_stations_empty)
+            },
+            actionLabel = stringResource(R.string.try_again),
+            onAction = retry,
+            icon = Icons.Rounded.Radio,
+        )
     }
 }
 
@@ -495,7 +506,7 @@ private fun RadioFeaturedCard(
 ) {
     val palette = rememberArtworkPalette(imageUrl = song.thumbnailUrl, artPx = HEADER_ART_PX)
     val shape = CompactShapes.ExtraLarge
-    val eyebrow = stringResource(R.string.radio_featured_for_you)
+    val eyebrow = stringResource(R.string.radio_personal_station)
     val playDescription = stringResource(R.string.start_radio)
     val surfaceTop = lerp(lerp(palette.wash, AccentRed, 0.15f), Color.Black, 0.42f)
     val surfaceBottom = lerp(palette.wash, Color.Black, 0.54f)
@@ -969,7 +980,7 @@ private fun RadioStationList(
     stations: List<Song>,
     currentSong: Song?,
     isPlaying: Boolean,
-    onPlay: (Int) -> Unit,
+    onPlay: (Song) -> Unit,
     onLongPress: (Song) -> Unit,
 ) {
     val liveText = stringResource(R.string.radio_badge_live)
@@ -980,7 +991,7 @@ private fun RadioStationList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .longPressMenuClickable(
-                        onClick = { onPlay(index) },
+                        onClick = { onPlay(station) },
                         onLongClick = { onLongPress(station) },
                     )
                     .testTag("radio_station_row_${station.videoId}")
@@ -1035,7 +1046,6 @@ private fun RadioStationList(
 
 @Composable
 private fun RadioGenreGrid(
-    selected: RadioGenre?,
     onSelect: (RadioGenre) -> Unit,
 ) {
     Column(
@@ -1056,9 +1066,6 @@ private fun RadioGenreGrid(
                                 Brush.linearGradient(
                                     listOf(lerp(base, Color.White, 0.18f), lerp(base, Color.Black, 0.30f)),
                                 ),
-                            )
-                            .then(
-                                if (genre == selected) Modifier.border(2.dp, AccentRed, shape) else Modifier,
                             )
                             .pressScale()
                             .clickable { onSelect(genre) }

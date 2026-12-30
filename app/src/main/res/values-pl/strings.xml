@@ -2851,4 +2851,8 @@
     <string name="explore_chart_empty">Lista przebojów jest teraz niedostępna</string>
     <string name="explore_releases_empty">Brak nowych wydań w tej chwili</string>
     <string name="explore_play_release">Odtwórz %1$s</string>
+    <string name="radio_genres">Gatunki</string>
+    <string name="radio_personal_station">Twoja osobista stacja</string>
+    <string name="radio_for_you">Radio dla Ciebie</string>
+    <string name="radio_your_artists">Twoi wykonawcy</string>
 </resources>

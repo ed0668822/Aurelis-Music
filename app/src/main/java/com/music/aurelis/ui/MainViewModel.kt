@@ -2116,6 +2116,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private data class RadioLiveState(
+        val browserId: String? = null,
+        val genreError: String? = null,
         val liveFeatured: List<Song> = emptyList(),
         val liveByGenre: Map<RadioGenre, List<Song>> = emptyMap(),
         val selectedGenre: RadioGenre? = null,
@@ -2176,16 +2178,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         SourceRegistry.configs,
         radioArtworkPools,
     ) { mixesState, live, isOnline, configs, artworkPools ->
-        val enabled = configs.isEmpty() || configs.any { it.kind == SourceKind.RADIO_BROWSER && it.enabled }
+        val browserId = configs.firstOrNull { it.kind == SourceKind.RADIO_BROWSER && it.enabled }?.id
+        val current = live.takeIf { it.browserId == browserId } ?: RadioLiveState()
         RadioUi(
             mixes = mixesState,
-            liveFeatured = live.liveFeatured,
-            liveByGenre = live.liveByGenre,
-            selectedGenre = live.selectedGenre,
-            isRadioBrowserEnabled = enabled,
-            liveLoading = live.liveLoading,
-            genreLoading = live.genreLoading,
-            error = live.error,
+            liveFeatured = current.liveFeatured,
+            liveByGenre = current.liveByGenre,
+            selectedGenre = current.selectedGenre,
+            browserId = browserId,
+            genreError = current.genreError,
+            liveLoading = current.liveLoading,
+            genreLoading = current.genreLoading,
+            error = current.error,
             offline = !isOnline,
             likedMixArtworks = artworkPools.liked,
             recentMixArtworks = artworkPools.recent,
@@ -2199,6 +2203,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun onRadioShown() {
         onMixesShown()
         val configId = activeRadioBrowserConfigId()
+        if (configId != _radioLive.value.browserId) {
+            radioFeaturedJob?.cancel()
+            radioGenreJob?.cancel()
+            radioFeaturedLoaded = false
+            _radioLive.value = RadioLiveState(browserId = configId)
+        }
         if (configId == null) {
             _radioLive.update { it.copy(liveLoading = false, genreLoading = false, error = null) }
             return
@@ -2209,6 +2219,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (!radioFeaturedLoaded && radioFeaturedJob?.isActive != true) {
             loadRadioFeatured(configId, forceRefresh = false)
+        }
+        val live = _radioLive.value
+        live.selectedGenre?.let { genre ->
+            if (genre !in live.liveByGenre && radioGenreJob?.isActive != true) {
+                loadRadioGenre(configId, genre, forceRefresh = false)
+            }
         }
     }
 
@@ -2238,12 +2254,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun selectRadioGenre(genre: RadioGenre?) {
-        _radioLive.update { it.copy(selectedGenre = genre, error = if (genre == null) null else it.error) }
-        if (genre == null) {
-            radioGenreJob?.cancel()
-            _radioLive.update { it.copy(genreLoading = false) }
-            return
-        }
+        radioGenreJob?.cancel()
+        _radioLive.update { it.copy(selectedGenre = genre, genreError = null, genreLoading = false) }
+        if (genre == null) return
         val configId = activeRadioBrowserConfigId() ?: return
         if (!online.value) {
             _radioLive.update { it.copy(genreLoading = false) }
@@ -2263,10 +2276,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(liveFeatured = it.liveFeatured.ifEmpty { curated }, liveLoading = true, error = null)
         }
         radioFeaturedJob = viewModelScope.launch {
-            RadioBrowserService.topStations(limit = 20, forceRefresh = forceRefresh).fold(
+            val result = RadioBrowserService.topStations(limit = 20, forceRefresh = forceRefresh)
+            ensureActive()
+            result.fold(
                 onSuccess = { stations ->
                     radioFeaturedLoaded = true
-                    val mapped = curated + stations.map { it.toRadioSong(configId) }
+                    val mapped = (curated + stations.map { it.toRadioSong(configId) }).distinctBy(Song::videoId)
                     _radioLive.update {
                         it.copy(liveFeatured = mapped, liveLoading = false, error = null)
                     }
@@ -2282,22 +2297,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadRadioGenre(configId: String, genre: RadioGenre, forceRefresh: Boolean) {
         radioGenreJob?.cancel()
-        _radioLive.update { it.copy(genreLoading = true, error = null) }
+        _radioLive.update { it.copy(genreLoading = true, genreError = null) }
         radioGenreJob = viewModelScope.launch {
-            RadioBrowserService.stationsByTag(genre.tag, limit = 20, forceRefresh = forceRefresh).fold(
+            val result = RadioBrowserService.stationsByTag(genre.tag, limit = 20, forceRefresh = forceRefresh)
+            ensureActive()
+            result.fold(
                 onSuccess = { stations ->
-                    val mapped = stations.map { it.toRadioSong(configId) }
+                    val mapped = stations.map { it.toRadioSong(configId) }.distinctBy(Song::videoId)
                     _radioLive.update {
                         it.copy(
                             liveByGenre = it.liveByGenre + (genre to mapped),
                             genreLoading = false,
-                            error = null,
+                            genreError = null,
                         )
                     }
                 },
                 onFailure = { error ->
                     _radioLive.update {
-                        it.copy(genreLoading = false, error = text(R.string.radio_live_unavailable))
+                        it.copy(genreLoading = false, genreError = text(R.string.radio_live_unavailable))
                     }
                 },
             )

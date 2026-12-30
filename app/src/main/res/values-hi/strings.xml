@@ -2785,4 +2785,8 @@
     <string name="explore_chart_empty">फ़िलहाल गानों की रैंकिंग उपलब्ध नहीं है</string>
     <string name="explore_releases_empty">फ़िलहाल कोई नई रिलीज़ उपलब्ध नहीं है</string>
     <string name="explore_play_release">%1$s चलाएँ</string>
+    <string name="radio_genres">शैलियाँ</string>
+    <string name="radio_personal_station">आपका निजी स्टेशन</string>
+    <string name="radio_for_you">आपके लिए रेडियो</string>
+    <string name="radio_your_artists">आपके कलाकार</string>
 </resources>

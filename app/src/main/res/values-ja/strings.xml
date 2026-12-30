@@ -2756,4 +2756,8 @@
     <string name="explore_chart_empty">現在、楽曲ランキングは利用できません</string>
     <string name="explore_releases_empty">現在、新着リリースはありません</string>
     <string name="explore_play_release">%1$s を再生</string>
+    <string name="radio_genres">ジャンル</string>
+    <string name="radio_personal_station">自分専用のステーション</string>
+    <string name="radio_for_you">おすすめのラジオ</string>
+    <string name="radio_your_artists">あなたのアーティスト</string>
 </resources>

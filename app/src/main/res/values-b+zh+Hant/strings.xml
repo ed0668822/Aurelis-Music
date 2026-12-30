@@ -2730,4 +2730,8 @@
     <string name="explore_chart_empty">目前無法查看歌曲排行榜</string>
     <string name="explore_releases_empty">目前沒有新發行的音樂</string>
     <string name="explore_play_release">播放「%1$s」</string>
+    <string name="radio_genres">曲風</string>
+    <string name="radio_personal_station">你的專屬電台</string>
+    <string name="radio_for_you">為你推薦的電台</string>
+    <string name="radio_your_artists">你的藝人</string>
 </resources>

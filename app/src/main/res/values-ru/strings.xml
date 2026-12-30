@@ -2831,4 +2831,8 @@
     <string name="explore_chart_empty">Чарт треков сейчас недоступен</string>
     <string name="explore_releases_empty">Сейчас нет новых релизов</string>
     <string name="explore_play_release">Воспроизвести %1$s</string>
+    <string name="radio_genres">Жанры</string>
+    <string name="radio_personal_station">Ваша личная станция</string>
+    <string name="radio_for_you">Радио для вас</string>
+    <string name="radio_your_artists">Ваши исполнители</string>
 </resources>

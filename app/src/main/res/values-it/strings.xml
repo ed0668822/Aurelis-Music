@@ -2724,4 +2724,8 @@
     <string name="explore_chart_empty">Classifica dei brani al momento non disponibile</string>
     <string name="explore_releases_empty">Nessuna nuova uscita al momento</string>
     <string name="explore_play_release">Riproduci %1$s</string>
+    <string name="radio_genres">Generi</string>
+    <string name="radio_personal_station">La tua stazione personale</string>
+    <string name="radio_for_you">Radio per te</string>
+    <string name="radio_your_artists">I tuoi artisti</string>
 </resources>

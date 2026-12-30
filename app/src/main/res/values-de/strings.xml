@@ -2785,4 +2785,8 @@
     <string name="explore_chart_empty">Derzeit sind keine Songcharts verfügbar</string>
     <string name="explore_releases_empty">Derzeit sind keine Neuerscheinungen verfügbar</string>
     <string name="explore_play_release">%1$s abspielen</string>
+    <string name="radio_genres">Genres</string>
+    <string name="radio_personal_station">Dein persönlicher Sender</string>
+    <string name="radio_for_you">Radio für dich</string>
+    <string name="radio_your_artists">Deine Künstler</string>
 </resources>
