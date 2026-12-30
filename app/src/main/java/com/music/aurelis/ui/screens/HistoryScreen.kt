@@ -3,6 +3,8 @@
 package com.music.aurelis.ui.screens
 
 import com.music.aurelis.R
+import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.settings.LibraryViewType
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
@@ -79,7 +81,7 @@ fun HistoryScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // The list is the default; the grid of square covers is one tap away.
-    var asGrid by rememberSaveable { mutableStateOf(false) }
+    val asGrid = libraryView("history", LibraryViewType.LIST) == LibraryViewType.GRID
     val trimmedQuery = query.trim()
     val allSongs = (state as? UiState.Success)?.data
     val visibleSongs = remember(allSongs, trimmedQuery) {
@@ -139,7 +141,10 @@ fun HistoryScreen(
                                     .pressScale()
                                     .clip(CircleShape)
                                     .appleGlassCard(CircleShape)
-                                    .clickable { asGrid = !asGrid },
+                                    .clickable {
+                                        AppSettings.setLibraryView("history",
+                                            if (asGrid) LibraryViewType.LIST else LibraryViewType.GRID)
+                                    },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(

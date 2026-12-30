@@ -2830,4 +2830,11 @@
     <string name="radio_personal_station">Your personal station</string>
     <string name="radio_for_you">Radio for you</string>
     <string name="radio_your_artists">Your artists</string>
+    <string name="library_categories">Categories</string>
+    <string name="library_sections">Sections</string>
+    <string name="library_move_up">Move %1$s up</string>
+    <string name="library_move_down">Move %1$s down</string>
+    <string name="library_favorites">Favorites</string>
+    <string name="library_podcasts">Podcasts</string>
+    <string name="library_replay_story">Your music, your story</string>
 </resources>

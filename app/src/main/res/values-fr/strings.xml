@@ -2790,4 +2790,11 @@
     <string name="radio_personal_station">Ta station personnelle</string>
     <string name="radio_for_you">Radios pour toi</string>
     <string name="radio_your_artists">Tes artistes</string>
+    <string name="library_categories">Catégories</string>
+    <string name="library_sections">Sections</string>
+    <string name="library_move_up">Monter %1$s</string>
+    <string name="library_move_down">Descendre %1$s</string>
+    <string name="library_favorites">Favoris</string>
+    <string name="library_podcasts">Podcasts</string>
+    <string name="library_replay_story">Ta musique, ton histoire</string>
 </resources>

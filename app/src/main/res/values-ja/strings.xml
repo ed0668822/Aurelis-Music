@@ -2760,4 +2760,11 @@
     <string name="radio_personal_station">自分専用のステーション</string>
     <string name="radio_for_you">おすすめのラジオ</string>
     <string name="radio_your_artists">あなたのアーティスト</string>
+    <string name="library_categories">カテゴリ</string>
+    <string name="library_sections">セクション</string>
+    <string name="library_move_up">%1$sを上へ移動</string>
+    <string name="library_move_down">%1$sを下へ移動</string>
+    <string name="library_favorites">お気に入り</string>
+    <string name="library_podcasts">ポッドキャスト</string>
+    <string name="library_replay_story">あなたの音楽、あなたの物語</string>
 </resources>

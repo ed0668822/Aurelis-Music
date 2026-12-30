@@ -2759,4 +2759,11 @@
     <string name="radio_personal_station">你的专属电台</string>
     <string name="radio_for_you">为你推荐的电台</string>
     <string name="radio_your_artists">你的艺人</string>
+    <string name="library_categories">类别</string>
+    <string name="library_sections">版块</string>
+    <string name="library_move_up">上移%1$s</string>
+    <string name="library_move_down">下移%1$s</string>
+    <string name="library_favorites">收藏</string>
+    <string name="library_podcasts">播客</string>
+    <string name="library_replay_story">你的音乐，你的故事</string>
 </resources>

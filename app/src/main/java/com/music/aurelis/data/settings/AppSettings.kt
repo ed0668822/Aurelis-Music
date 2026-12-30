@@ -771,11 +771,9 @@ object AppSettings {
 
     /**
      * Whether Library's "On device" shelf carries the Cached songs folder —
-     * the YouTube and JioSaavn tracks the song cache is holding. Off by
-     * default: the cache is an implementation detail most people never need
-     * to look inside.
+     * the YouTube and JioSaavn tracks the song cache is holding.
      */
-    val showCacheFolder = MutableStateFlow(false)
+    val showCacheFolder = MutableStateFlow(true)
 
     // ── Replay ──────────────────────────────────────────────────────────────
 
@@ -804,7 +802,12 @@ object AppSettings {
     val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val localMusicViewType = MutableStateFlow(LibraryViewType.GRID)
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
-    /** Layout used by the Recents shelf on Play; compact tracks are the default. */
+
+    // Stable UI identifiers only. Collection IDs, playlist contents and pins live elsewhere.
+    val libraryOrder = MutableStateFlow<List<String>>(emptyList())
+    val libraryHidden = MutableStateFlow<Set<String>>(emptySet())
+    val libraryViews = MutableStateFlow<Map<String, LibraryViewType>>(emptyMap())
+
     val librarySort = MutableStateFlow(LibrarySort.DEFAULT)
 
     /**
@@ -1310,7 +1313,7 @@ object AppSettings {
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
         runCatching { authStore.clearServiceSecret(KEY_LEGACY_PAXSENIX_API_KEY, prefs) }
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
-        showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
+        showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, true)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
         lastfmSessionKey.value = authStore.serviceSecret(KEY_LASTFM_SESSION_KEY, prefs)
@@ -1349,6 +1352,15 @@ object AppSettings {
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
+        libraryOrder.value = prefs.getString(KEY_LIBRARY_ORDER, null).orEmpty()
+            .split(',').filter(String::isNotBlank).distinct()
+        libraryHidden.value = prefs.getStringSet(KEY_LIBRARY_HIDDEN, null).orEmpty().toSet()
+        if (!showCacheFolder.value) libraryHidden.value += "local:cache"
+        libraryViews.value = prefs.getStringSet(KEY_LIBRARY_VIEWS, null).orEmpty().mapNotNull { entry ->
+            val id = entry.substringBefore('=').takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val view = LibraryViewType.entries.firstOrNull { it.name == entry.substringAfter('=') }
+            view?.let { id to it }
+        }.toMap()
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
             ?: LibrarySort.DEFAULT
@@ -2267,8 +2279,7 @@ object AppSettings {
         else value.coerceAtLeast(DEFAULT_CACHE_LIMIT_BYTES)
 
     fun setShowCacheFolder(value: Boolean) {
-        showCacheFolder.value = value
-        prefs.edit().putBoolean(KEY_SHOW_CACHE_FOLDER, value).apply()
+        setLibraryVisible("local:cache", value)
     }
 
     fun setLastfmEnabled(value: Boolean) {
@@ -2551,6 +2562,38 @@ object AppSettings {
     fun setDownloadedMusicSort(value: LocalMusicSort) {
         downloadedMusicSort.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_SORT, value.name).apply()
+    }
+
+    fun setLibraryOrder(ids: List<String>) {
+        // Keep positions for temporarily unavailable provider links.
+        val pending = ids.iterator()
+        val order = libraryOrder.value.map { if (it in ids) pending.next() else it } + pending.asSequence().toList()
+        libraryOrder.value = order
+        prefs.edit().putString(KEY_LIBRARY_ORDER, order.joinToString(",")).apply()
+    }
+
+    fun setLibraryVisible(id: String, visible: Boolean) {
+        val hidden = if (visible) libraryHidden.value - id else libraryHidden.value + id
+        libraryHidden.value = hidden
+        val edit = prefs.edit().putStringSet(KEY_LIBRARY_HIDDEN, hidden)
+        if (id == "local:cache") {
+            showCacheFolder.value = visible
+            edit.putBoolean(KEY_SHOW_CACHE_FOLDER, visible)
+        }
+        edit.apply()
+    }
+
+    fun resetLibraryLayout() {
+        libraryOrder.value = emptyList()
+        libraryHidden.value = emptySet()
+        showCacheFolder.value = true
+        prefs.edit().remove(KEY_LIBRARY_ORDER).remove(KEY_LIBRARY_HIDDEN).remove(KEY_SHOW_CACHE_FOLDER).apply()
+    }
+
+    fun setLibraryView(id: String, view: LibraryViewType) {
+        val views = libraryViews.value + (id to view)
+        libraryViews.value = views
+        prefs.edit().putStringSet(KEY_LIBRARY_VIEWS, views.map { (key, mode) -> "$key=${mode.name}" }.toSet()).apply()
     }
 
     fun setLibrarySort(value: LibrarySort) {
@@ -2964,8 +3007,11 @@ object AppSettings {
     private const val KEY_LOCAL_MUSIC_TAB = "local_music_tab"
     private const val KEY_LOCAL_MUSIC_POSITION = "local_music_position"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
-    private val localMusicSortCategories = setOf("SONGS", "ARTISTS", "ALBUMS")
+    private val localMusicSortCategories = setOf("SONGS", "ARTISTS", "ALBUMS", "PLAYLISTS", "FOLDERS")
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
+    private const val KEY_LIBRARY_ORDER = "library_order"
+    private const val KEY_LIBRARY_HIDDEN = "library_hidden"
+    private const val KEY_LIBRARY_VIEWS = "library_views"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
     private const val KEY_LOCAL_MUSIC_VIEW_TYPE = "local_music_view_type"

@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
+import com.music.aurelis.data.settings.LibraryViewType
+import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.spotify.SpotifyLibrary
 import com.music.aurelis.data.spotify.SpotifyPlaylist
@@ -61,6 +63,7 @@ fun SpotifyLibraryScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    val view = libraryView(SPOTIFY_BROWSE_ID, LibraryViewType.LIST)
     val cookie by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
     var playlists by remember { mutableStateOf<List<SpotifyPlaylist>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -138,13 +141,39 @@ fun SpotifyLibraryScreen(
                     )
                 }
             }
-            items(playlists, key = { it.id }) { item ->
-                LibraryRow(
-                    title = item.name,
-                    subtitle = item.owner.orEmpty(),
-                    imageUrl = item.imageUrl,
-                    onClick = { onOpenPlaylist(item) },
-                )
+            item { LibraryViewSelector(SPOTIFY_BROWSE_ID, view) }
+            if (!loading && error == null && playlists.isEmpty()) {
+                item {
+                    Text(stringResource(R.string.compact_library_empty_category), Modifier.padding(20.dp))
+                }
+            }
+            if (view == LibraryViewType.LIST) {
+                items(playlists, key = { it.id }) { item ->
+                    LibraryRow(
+                        title = item.name,
+                        subtitle = item.owner.orEmpty(),
+                        imageUrl = item.imageUrl,
+                        onClick = { onOpenPlaylist(item) },
+                    )
+                }
+            } else {
+                items(playlists.chunked(2), key = { "grid:${it.first().id}" }) { pair ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        pair.forEach { playlist ->
+                            CompactSquareCard(
+                                title = playlist.name,
+                                subtitle = playlist.owner.orEmpty(),
+                                artworkUrl = playlist.imageUrl,
+                                onClick = { onOpenPlaylist(playlist) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }

@@ -2699,4 +2699,11 @@
     <string name="radio_personal_station">Đài cá nhân của bạn</string>
     <string name="radio_for_you">Radio dành cho bạn</string>
     <string name="radio_your_artists">Nghệ sĩ của bạn</string>
+    <string name="library_categories">Danh mục</string>
+    <string name="library_sections">Các phần</string>
+    <string name="library_move_up">Di chuyển %1$s lên</string>
+    <string name="library_move_down">Di chuyển %1$s xuống</string>
+    <string name="library_favorites">Yêu thích</string>
+    <string name="library_podcasts">Podcast</string>
+    <string name="library_replay_story">Âm nhạc của bạn, câu chuyện của bạn</string>
 </resources>

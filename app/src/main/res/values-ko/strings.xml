@@ -2636,4 +2636,11 @@
     <string name="radio_personal_station">나만의 스테이션</string>
     <string name="radio_for_you">추천 라디오</string>
     <string name="radio_your_artists">내 아티스트</string>
+    <string name="library_categories">카테고리</string>
+    <string name="library_sections">섹션</string>
+    <string name="library_move_up">%1$s 위로 이동</string>
+    <string name="library_move_down">%1$s 아래로 이동</string>
+    <string name="library_favorites">즐겨찾기</string>
+    <string name="library_podcasts">팟캐스트</string>
+    <string name="library_replay_story">나의 음악, 나의 이야기</string>
 </resources>

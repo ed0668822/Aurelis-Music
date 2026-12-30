@@ -2765,4 +2765,11 @@
     <string name="radio_personal_station">สถานีส่วนตัวของคุณ</string>
     <string name="radio_for_you">วิทยุสำหรับคุณ</string>
     <string name="radio_your_artists">ศิลปินของคุณ</string>
+    <string name="library_categories">หมวดหมู่</string>
+    <string name="library_sections">ส่วนต่าง ๆ</string>
+    <string name="library_move_up">เลื่อน %1$s ขึ้น</string>
+    <string name="library_move_down">เลื่อน %1$s ลง</string>
+    <string name="library_favorites">รายการโปรด</string>
+    <string name="library_podcasts">พอดแคสต์</string>
+    <string name="library_replay_story">เพลงของคุณ เรื่องราวของคุณ</string>
 </resources>

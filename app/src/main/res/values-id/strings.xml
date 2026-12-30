@@ -2759,4 +2759,11 @@
     <string name="radio_personal_station">Stasiun pribadimu</string>
     <string name="radio_for_you">Radio untukmu</string>
     <string name="radio_your_artists">Artismu</string>
+    <string name="library_categories">Kategori</string>
+    <string name="library_sections">Bagian</string>
+    <string name="library_move_up">Pindahkan %1$s ke atas</string>
+    <string name="library_move_down">Pindahkan %1$s ke bawah</string>
+    <string name="library_favorites">Favorit</string>
+    <string name="library_podcasts">Podcast</string>
+    <string name="library_replay_story">Musikmu, ceritamu</string>
 </resources>

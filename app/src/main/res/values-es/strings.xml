@@ -2922,4 +2922,11 @@
     <string name="radio_personal_station">Tu emisora personal</string>
     <string name="radio_for_you">Radios para ti</string>
     <string name="radio_your_artists">Tus artistas</string>
+    <string name="library_categories">Categorías</string>
+    <string name="library_sections">Secciones</string>
+    <string name="library_move_up">Subir %1$s</string>
+    <string name="library_move_down">Bajar %1$s</string>
+    <string name="library_favorites">Favoritos</string>
+    <string name="library_podcasts">Pódcasts</string>
+    <string name="library_replay_story">Tu música, tu historia</string>
 </resources>

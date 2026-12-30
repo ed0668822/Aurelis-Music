@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.aurelis.ui.components.ShelfRow
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -406,6 +407,9 @@ fun LibraryGridPage(
     modifier: Modifier = Modifier,
     onNewPlaylist: (() -> Unit)? = null,
     newPlaylistSubtitle: String? = null,
+    header: (@Composable () -> Unit)? = null,
+    empty: (@Composable () -> Unit)? = null,
+    listItem: (@Composable (ShelfItem) -> Unit)? = null,
 ) {
     // Re-read live rather than trusting [shelf] to already be sorted: this page
     // is opened from a snapshot (see `AppRoute.LibraryShowAll`), and a
@@ -419,14 +423,19 @@ fun LibraryGridPage(
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
+        val keys = shelfCardKeys(sortedShelf.items)
         LazyVerticalGrid(
-            columns = GridCells.Fixed(grid.columns),
+            columns = GridCells.Fixed(if (listItem == null) grid.columns else 1),
             state = gridState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (listItem == null) 20.dp else 0.dp),
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
         ) {
+            if (header != null) item(key = "view", span = { GridItemSpan(maxLineSpan) }) { header() }
+            if (empty != null && sortedShelf.items.isEmpty()) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { empty() }
+            }
             if (onNewPlaylist != null) {
                 item(key = "leading") {
                     NewShelfCard(
@@ -438,8 +447,10 @@ fun LibraryGridPage(
                     )
                 }
             }
-            items(sortedShelf.items, key = { it.browseId ?: it.title }) { item ->
-                ShelfCard(
+            items(sortedShelf.items.size, key = { keys[it] }) { index ->
+                val item = sortedShelf.items[index]
+                if (listItem != null) listItem(item)
+                else ShelfCard(
                     item = item,
                     onClick = { onItemClick(item) },
                     onLongPress = { onItemLongPress(item) },

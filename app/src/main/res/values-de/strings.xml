@@ -2789,4 +2789,11 @@
     <string name="radio_personal_station">Dein persönlicher Sender</string>
     <string name="radio_for_you">Radio für dich</string>
     <string name="radio_your_artists">Deine Künstler</string>
+    <string name="library_categories">Kategorien</string>
+    <string name="library_sections">Abschnitte</string>
+    <string name="library_move_up">%1$s nach oben verschieben</string>
+    <string name="library_move_down">%1$s nach unten verschieben</string>
+    <string name="library_favorites">Favoriten</string>
+    <string name="library_podcasts">Podcasts</string>
+    <string name="library_replay_story">Deine Musik, deine Geschichte</string>
 </resources>

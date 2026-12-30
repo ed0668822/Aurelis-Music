@@ -424,6 +424,9 @@ import com.music.aurelis.data.settings.LibraryViewType
 import com.music.aurelis.data.settings.LocalMusicSort
 import com.music.aurelis.ui.screens.HomeScreen
 import com.music.aurelis.ui.screens.LibraryGridPage
+import com.music.aurelis.ui.screens.LibraryViewSelector
+import com.music.aurelis.ui.screens.LibraryLocalGroupRow
+import com.music.aurelis.ui.screens.libraryView
 import com.music.aurelis.ui.screens.ShelfShowAllPage
 import com.music.aurelis.ui.screens.LibraryScreen
 import com.music.aurelis.ui.screens.rememberAurelisDiscovery
@@ -1117,10 +1120,7 @@ private fun AurelisApp(
     val detailSongSorts by AppSettings.detailSongSorts.collectAsStateWithLifecycle()
     val songSort = topDetail?.browseId?.let { detailSongSorts[it] } ?: SongSort.DEFAULT
     var songSortMenuOpen by overlays.songSortMenuOpen
-    // A device folder's equivalents — its sort and whether it is a grid —
-    // kept apart for Downloads and shared by every other folder, as they
-    // always were. Up here because both the page and the top bar's menu read
-    // them.
+    // Keep legacy folder settings as defaults for categories without a saved view.
     val downloadedMusicSort by AppSettings.downloadedMusicSort.collectAsStateWithLifecycle()
     val localMusicSort by AppSettings.localMusicSort.collectAsStateWithLifecycle()
     val localMusicCategorySorts by AppSettings.localMusicCategorySorts.collectAsStateWithLifecycle()
@@ -1135,9 +1135,9 @@ private fun AurelisApp(
     val folderSortOf: (String) -> LocalMusicSort = { id ->
         if (id == "local:downloads") downloadedMusicSort else localMusicSort
     }
-    val folderViewTypeOf: (String) -> LibraryViewType = { id ->
-        if (id == "local:downloads") downloadedMusicViewType else localMusicViewType
-    }
+    val libraryViews by AppSettings.libraryViews.collectAsStateWithLifecycle()
+    fun folderViewTypeOf(id: String, tab: LocalFolderTab): LibraryViewType =
+        libraryViews["$id/${tab.name}"] ?: if (id == "local:downloads") downloadedMusicViewType else localMusicViewType
     var folderMenuOpen by overlays.folderMenuOpen
     var inlineSortCategory by remember { mutableStateOf<LocalFolderTab?>(null) }
     // Whether the open release page's filter box is up. Held out here with the
@@ -1212,6 +1212,7 @@ private fun AurelisApp(
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val webdavUrl by AppSettings.webdavUrl.collectAsStateWithLifecycle()
     val smbHost by AppSettings.smbHost.collectAsStateWithLifecycle()
+    val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
     val librarySort by AppSettings.librarySort.collectAsStateWithLifecycle()
     // The releases those files were asked for as — read here rather than in the
     // page so the Downloads folder recomposes when one is added, the same way it
@@ -1448,7 +1449,10 @@ private fun AurelisApp(
     }
     val libraryListState = rememberLazyListState()
     // Keep the on-device category selected when opening an album or returning from another tab.
-    val libraryLocalFolderState = remember { LocalFolderState(LocalFolderTab.SONGS) }
+    val libraryLocalFolderState = remember {
+        LocalFolderState(LocalFolderTab.DEVICE.firstOrNull { it.name == AppSettings.localMusicTab.value }
+            ?: LocalFolderTab.SONGS)
+    }
     val historyListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()
     val moodsGridState = rememberLazyGridState()
@@ -2570,7 +2574,8 @@ private fun AurelisApp(
     fun localMusicFolder(state: LocalFolderState) = LocalFolder(
         state = state,
         sort = localMusicCategorySort(state.tab),
-        viewType = localMusicViewType,
+        viewType = folderViewTypeOf("local:all", state.tab),
+        onTabSelected = { AppSettings.setLocalMusicTab(it.name) },
         tabs = LocalFolderTab.DEVICE,
         playlists = localOnlyPlaylistGroups,
         onCreatePlaylist = { creatingOfflinePlaylist = true },
@@ -2599,8 +2604,23 @@ private fun AurelisApp(
     }
     // Shared by the Library tab itself and by a shelf's "Show all" page, so a
     // card opens the same way from either.
+    val libraryFavorites = remember(likedGroup, youtubeFavorites, signedIn, guestLikedPlaylist) {
+        val accountFavorites = if (signedIn) youtubeFavorites else guestLikedPlaylist?.songs.orEmpty()
+        (likedGroup?.songs.orEmpty() + accountFavorites).distinctBy { it.localUri ?: it.videoId }
+    }
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
+            val needsSetup = when (id) {
+                com.music.aurelis.data.webdav.WebDavConfig.BROWSE_ID ->
+                    !com.music.aurelis.data.webdav.WebDavConfig.isConfigured(webdavUrl)
+                com.music.aurelis.data.smb.SmbConfig.BROWSE_ID ->
+                    !com.music.aurelis.data.smb.SmbConfig.isConfigured(smbHost, smbShare)
+                else -> false
+            }
+            if (needsSetup) {
+                navigator.push(AppRoute.Sources)
+                return@let
+            }
             if (id == SPOTIFY_BROWSE_ID) {
                 navigator.push(AppRoute.Spotify)
                 return@let
@@ -3514,12 +3534,13 @@ private fun AurelisApp(
                         } else if (pageRoute is AppRoute.LibraryCategory) {
                             CompactLibraryCategoryScreen(
                                 kind = pageRoute.kind,
+                                remoteAvailable = signedIn && online,
                                 libraryState = libraryState,
                                 hiddenPlaylistIds = setOf(YtMusicRepository.LIKED_MUSIC, "LM"),
                                 localPlaylistItems = localPlaylistItems,
                                 deviceItems = libraryDeviceItems(downloadedReleases),
                                 deviceSongs = deviceSongs,
-                                favoriteSongs = discovery.favoriteSongsForPicks,
+                                favoriteSongs = libraryFavorites,
                                 canReadLocal = canReadLocal,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
@@ -3543,8 +3564,25 @@ private fun AurelisApp(
                             )
                         } else if (pageRoute is AppRoute.LibraryShowAll) {
                             pageRoute.shelf.let { shelf ->
+                                val mode = libraryView(pageRoute.viewId, LibraryViewType.GRID)
                                 LibraryGridPage(
                                     shelf = shelf,
+                                    header = { LibraryViewSelector(pageRoute.viewId, mode) },
+                                    empty = {
+                                        com.music.aurelis.ui.components.CompactEmptyCard(
+                                            title = stringResource(R.string.compact_library_empty_category),
+                                            subtitle = stringResource(R.string.compact_library_empty_category_hint),
+                                        )
+                                    },
+                                    listItem = if (mode == LibraryViewType.LIST) { item ->
+                                        LibraryLocalGroupRow(
+                                            title = item.title, subtitle = item.subtitle, artworkUrl = item.thumbnailUrl,
+                                            fallbackIcon = Icons.Rounded.LibraryMusic, circular = false,
+                                            onClick = { onLibraryItemClick(item) },
+                                            onLongPress = { onBrowseLongPress(item) },
+                                            showDivider = true,
+                                        )
+                                    } else null,
                                     gridState = libraryShowAllGridState,
                                     onItemClick = onLibraryItemClick,
                                     onItemLongPress = onBrowseLongPress,
@@ -3710,7 +3748,7 @@ private fun AurelisApp(
                                 onConfirmJioSaavn = { confirmJioSaavn = true },
                             )
                         } else if (pageRoute == AppRoute.LocalMusicHome) {
-                            val folderState = remember(key) { LocalFolderState(LocalFolderTab.SONGS) }
+                            val folderState = libraryLocalFolderState
                             LocalMusicHomeScreen(
                                 deviceSongs = deviceSongs,
                                 canRead = canReadLocal,
@@ -3848,6 +3886,7 @@ private fun AurelisApp(
                                 } else {
                                     null
                                 }
+                                val folderState = localFolderStates.getOrPut(page.browseId) { LocalFolderState() }
                                 LocalFolder(
                                     summary = downloadsSummary,
                                     onExplore = if (isDownloads) {
@@ -3858,9 +3897,9 @@ private fun AurelisApp(
                                     } else {
                                         null
                                     },
-                                    state = localFolderStates.getOrPut(page.browseId) { LocalFolderState() },
+                                    state = folderState,
                                     sort = folderSortOf(page.browseId),
-                                    viewType = folderViewTypeOf(page.browseId),
+                                    viewType = folderViewTypeOf(page.browseId, folderState.tab),
                                     collections = downloadCollections,
                                     selectable = isDownloads || isCache,
                                     onOpenGroup = viewModel::openLocalGroup,
@@ -4492,11 +4531,17 @@ private fun AurelisApp(
                                     onLibrarySortChange = AppSettings::setLibrarySort,
                                     replaySummary = replayEntrySummary,
                                     links = libraryLinks(),
+                                    favoriteSongs = libraryFavorites,
+                                    onShowAll = { shelf, id -> navigator.push(AppRoute.LibraryShowAll(shelf, id)) },
+                                    onHistory = {
+                                        navigator.push(AppRoute.History)
+                                        viewModel.loadHistory()
+                                    },
                                     hiddenPlaylistIds = setOf(YtMusicRepository.LIKED_MUSIC, "LM"),
                                     deviceItems = libraryDeviceItems(downloadedReleases),
                                     localPlaylistItems = localPlaylistItems,
-                                    localAlbums = discovery.localAlbumsForPicks,
-                                    deviceSongs = deviceSongs.orEmpty(),
+                                    localAlbums = if (canReadLocal) discovery.localAlbumsForPicks else emptyList(),
+                                    deviceSongs = if (canReadLocal) deviceSongs.orEmpty() else emptyList(),
                                     canReadLocal = canReadLocal,
                                     onLocalPermissionChanged = { allowed ->
                                         // The permission change itself starts the shared scan.
@@ -6411,14 +6456,15 @@ private fun AurelisApp(
                 else -> detail?.browseId?.takeIf { it.isDeviceFolder() }
             }
             if (folderMenuOpen && menuFolder != null) {
-                val category = inlineSortCategory
+                val category = inlineSortCategory ?: libraryLocalFolderState.tab.takeIf { route == AppRoute.LocalMusicHome }
+                val viewTab = category ?: localFolderStates[menuFolder]?.tab ?: LocalFolderTab.SONGS
                 val dismiss = {
                     folderMenuOpen = false
                     inlineSortCategory = null
                 }
                 BackHandler(onBack = dismiss)
                 val downloadsFolder = menuFolder == "local:downloads"
-                val viewType = folderViewTypeOf(menuFolder)
+                val viewType = folderViewTypeOf(menuFolder, viewTab)
                 FrostedFolderMenu(
                     hazeState = hazeState,
                     sort = category?.let(::localMusicCategorySort) ?: folderSortOf(menuFolder),
@@ -6434,8 +6480,7 @@ private fun AurelisApp(
                     },
                     onToggleViewType = {
                         val next = if (viewType == LibraryViewType.GRID) LibraryViewType.LIST else LibraryViewType.GRID
-                        if (downloadsFolder) AppSettings.setDownloadedMusicViewType(next)
-                        else AppSettings.setLocalMusicViewType(next)
+                        AppSettings.setLibraryView("$menuFolder/${viewTab.name}", next)
                         dismiss()
                     },
                     onDismiss = dismiss,

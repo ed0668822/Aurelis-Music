@@ -279,7 +279,7 @@ fun rememberLocalFolderGroups(
 ): List<LocalGroup> {
     val sort = folder.sort.takeIf {
         (folder.tabs == LocalFolderTab.DEVICE || folder.tabs == LocalFolderTab.DEVICE_HOME) &&
-            (tab == LocalFolderTab.ARTISTS || tab == LocalFolderTab.ALBUMS || tab == LocalFolderTab.FOLDERS)
+            tab != LocalFolderTab.SONGS && tab != LocalFolderTab.HOME
     }
     return remember(browseId, tab, songs, folder.collections, folder.playlists, query, sort) {
         fun LocalGroup.matches() = query.isBlank() ||
@@ -574,7 +574,7 @@ internal fun rememberLocalMusicItems(
         onBackgroundVariant = colors.onSurfaceVariant,
         divider = colors.outlineVariant,
     )
-    val showSort = tab in listOf(LocalFolderTab.SONGS, LocalFolderTab.ARTISTS, LocalFolderTab.ALBUMS)
+    val showSort = tab != LocalFolderTab.HOME
 
     return {
         item(key = "local-home-hero") {

@@ -2823,4 +2823,11 @@
     <string name="radio_personal_station">התחנה האישית שלך</string>
     <string name="radio_for_you">רדיו בשבילך</string>
     <string name="radio_your_artists">האמנים שלך</string>
+    <string name="library_categories">קטגוריות</string>
+    <string name="library_sections">מקטעים</string>
+    <string name="library_move_up">העברת %1$s למעלה</string>
+    <string name="library_move_down">העברת %1$s למטה</string>
+    <string name="library_favorites">מועדפים</string>
+    <string name="library_podcasts">פודקאסטים</string>
+    <string name="library_replay_story">המוזיקה שלך, הסיפור שלך</string>
 </resources>

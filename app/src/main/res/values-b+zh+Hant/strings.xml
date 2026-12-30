@@ -2734,4 +2734,11 @@
     <string name="radio_personal_station">你的專屬電台</string>
     <string name="radio_for_you">為你推薦的電台</string>
     <string name="radio_your_artists">你的藝人</string>
+    <string name="library_categories">類別</string>
+    <string name="library_sections">區段</string>
+    <string name="library_move_up">上移%1$s</string>
+    <string name="library_move_down">下移%1$s</string>
+    <string name="library_favorites">喜好項目</string>
+    <string name="library_podcasts">Podcast</string>
+    <string name="library_replay_story">你的音樂，你的故事</string>
 </resources>

@@ -2835,4 +2835,11 @@
     <string name="radio_personal_station">Ваша личная станция</string>
     <string name="radio_for_you">Радио для вас</string>
     <string name="radio_your_artists">Ваши исполнители</string>
+    <string name="library_categories">Категории</string>
+    <string name="library_sections">Разделы</string>
+    <string name="library_move_up">Переместить %1$s вверх</string>
+    <string name="library_move_down">Переместить %1$s вниз</string>
+    <string name="library_favorites">Избранное</string>
+    <string name="library_podcasts">Подкасты</string>
+    <string name="library_replay_story">Ваша музыка, ваша история</string>
 </resources>

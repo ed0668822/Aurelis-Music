@@ -2855,4 +2855,11 @@
     <string name="radio_personal_station">Twoja osobista stacja</string>
     <string name="radio_for_you">Radio dla Ciebie</string>
     <string name="radio_your_artists">Twoi wykonawcy</string>
+    <string name="library_categories">Kategorie</string>
+    <string name="library_sections">Sekcje</string>
+    <string name="library_move_up">Przenieś %1$s w górę</string>
+    <string name="library_move_down">Przenieś %1$s w dół</string>
+    <string name="library_favorites">Ulubione</string>
+    <string name="library_podcasts">Podcasty</string>
+    <string name="library_replay_story">Twoja muzyka, Twoja historia</string>
 </resources>

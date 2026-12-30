@@ -2789,4 +2789,11 @@
     <string name="radio_personal_station">आपका निजी स्टेशन</string>
     <string name="radio_for_you">आपके लिए रेडियो</string>
     <string name="radio_your_artists">आपके कलाकार</string>
+    <string name="library_categories">श्रेणियाँ</string>
+    <string name="library_sections">अनुभाग</string>
+    <string name="library_move_up">%1$s को ऊपर ले जाएँ</string>
+    <string name="library_move_down">%1$s को नीचे ले जाएँ</string>
+    <string name="library_favorites">पसंदीदा</string>
+    <string name="library_podcasts">पॉडकास्ट</string>
+    <string name="library_replay_story">आपका संगीत, आपकी कहानी</string>
 </resources>

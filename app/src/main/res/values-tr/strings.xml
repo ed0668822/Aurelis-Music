@@ -2746,4 +2746,11 @@
     <string name="radio_personal_station">Kişisel istasyonun</string>
     <string name="radio_for_you">Sana özel radyolar</string>
     <string name="radio_your_artists">Sanatçıların</string>
+    <string name="library_categories">Kategoriler</string>
+    <string name="library_sections">Bölümler</string>
+    <string name="library_move_up">%1$s yukarı taşı</string>
+    <string name="library_move_down">%1$s aşağı taşı</string>
+    <string name="library_favorites">Favoriler</string>
+    <string name="library_podcasts">Podcastler</string>
+    <string name="library_replay_story">Müziğin, hikâyen</string>
 </resources>
