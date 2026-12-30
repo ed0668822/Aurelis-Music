@@ -1,0 +1,7 @@
+interface:
+  display_name: "Plan War Room"
+  short_description: "Stress-test plans with five expert perspectives"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+policy:
+  allow_implicit_invocation: false
