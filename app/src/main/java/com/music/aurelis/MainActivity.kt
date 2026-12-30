@@ -966,6 +966,7 @@ private fun AurelisApp(
     /** The route on screen, or null when a release page or a tab is. */
     val route = visibleEntry?.route
     val settingsStackOpen = AppRoute.Settings in navigator
+    var settingsTarget by remember { mutableStateOf<String?>(null) }
     val settingsSheetVisible = route == AppRoute.Settings || route is AppRoute.SettingsSection ||
         route is AppRoute.SettingsChoice || (settingsStackOpen && route.isSettingsAdjacent())
     /**
@@ -3723,7 +3724,15 @@ private fun AurelisApp(
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onClose = goBack,
                                 onCustomizeHome = { showHomeLayoutDialog = true },
-                                onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
+                                onOpenSection = {
+                                settingsTarget = null
+                                navigator.push(AppRoute.SettingsSection(it))
+                            },
+                            searchTarget = settingsTarget,
+                            onSearchTarget = { category, label ->
+                                settingsTarget = label
+                                navigator.push(AppRoute.SettingsSection(category))
+                            },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                 windowWidth = windowWidth,
                                 visible = !showNowPlaying,

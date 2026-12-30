@@ -1,0 +1,8 @@
+<resources>
+    <string-array name="settings_listening_badges">
+        <item>Fan fiel</item>
+        <item>Explorador musical</item>
+        <item>Melómano</item>
+        <item>Noctámbulo</item>
+    </string-array>
+</resources>
