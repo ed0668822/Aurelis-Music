@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -712,7 +714,7 @@ fun CompactLibraryScreen(
 
             if (categoryRows.isNotEmpty()) {
                 item(key = "library:summary_controls") {
-                    Spacer(Modifier.height(CompactSpacing.GutterLg))
+                    Spacer(Modifier.height(CompactSpacing.GutterMd))
                     LibraryEditorialCategoryList(rows = categoryRows)
                 }
             }
@@ -1545,78 +1547,99 @@ private fun androidx.compose.foundation.lazy.LazyListScope.categoryGridContent(
 }
 
 /**
- * Neutral Apple Music–style category index for Library:
- * crisp AccentRed icons, title hierarchy, tabular item counts, and hairline inset dividers.
+ * Compact 2-column category grid for Library:
+ * crimson accent icons, readable wrapping titles, tabular counts, and clean odd-row alignment.
  */
 @Composable
 private fun LibraryEditorialCategoryList(
     rows: List<LibraryCategoryRowEntry>,
     modifier: Modifier = Modifier,
 ) {
-    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val mornyeCardBg = if (darkSurface) Color(0xFF141416) else Color.White
-    val mornyeCardShape = RoundedCornerShape(24.dp)
+    val bgLuminance = MaterialTheme.colorScheme.background.luminance()
+    val dark = bgLuminance < 0.5f
+    val accent = if (dark) Color(0xFFFA2D48) else Color(0xFFE01E3A)
+    val tileBg = if (dark) {
+        Color(0xFF141416)
+    } else if (bgLuminance > 0.9f) {
+        Color(0xFFF2F2F5)
+    } else {
+        Color.White
+    }
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(mornyeCardShape)
-            .background(mornyeCardBg)
             .testTag("library_editorial_category_list"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        rows.forEachIndexed { index, entry ->
+        rows.chunked(2).forEach { pair ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .pressScale(pressedScale = 0.985f)
-                    .clickable(onClick = entry.onClick)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = entry.icon,
-                        contentDescription = null,
-                        tint = AccentRed,
-                        modifier = Modifier.size(18.dp),
+                pair.forEach { entry ->
+                    LibraryCategoryTile(
+                        entry = entry,
+                        accent = accent,
+                        tileBg = tileBg,
+                        shape = shape,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                 }
-                Text(
-                    text = entry.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                val countText = entry.countLabel ?: entry.count?.toString()
-                if (countText != null) {
-                    Text(
-                        text = countText,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-                Icon(
-                    imageVector = SfIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                    modifier = Modifier.size(18.dp),
-                )
             }
-            if (index < rows.lastIndex) {
-                CompactHairlineDivider(startInset = 56.dp)
+        }
+    }
+}
+
+@Composable
+private fun LibraryCategoryTile(
+    entry: LibraryCategoryRowEntry,
+    accent: Color,
+    tileBg: Color,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(tileBg)
+            .pressScale(pressedScale = 0.97f)
+            .clickable(onClick = entry.onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = entry.icon,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(20.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = true,
+            )
+            val countText = entry.countLabel ?: entry.count?.toString()
+            if (countText != null) {
+                Text(
+                    text = countText,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }
