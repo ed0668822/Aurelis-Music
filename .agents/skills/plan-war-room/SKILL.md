@@ -33,7 +33,7 @@ Before the council attacks the plan, interrogate the user to resolve ambiguity a
 - Ask **one focused question at a time**. Never dump a wall of 10 questions at once.
 - When helpful, offer **2 to 4 concrete multiple-choice options** (plus an open custom option) so the user can move fast.
 - Do not ask questions you can already answer from the user's message or provided context.
-- Stop interrogating as soon as the essential branches are clear (typically 4 to 7 questions, or earlier if the user asks to proceed).
+- Stop interrogating as soon as the essential branches are clear (no fixed number of questions; also stop earlier if the user asks to proceed).
 
 ### Branches to Probe
 Walk through only the branches that remain unclear:
