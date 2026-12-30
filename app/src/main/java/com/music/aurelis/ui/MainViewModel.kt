@@ -218,6 +218,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _explore = MutableStateFlow<UiState<List<MoodGenreSection>>>(UiState.Loading)
     val explore: StateFlow<UiState<List<MoodGenreSection>>> = _explore.asStateFlow()
 
+    // The chart is kept apart from Home: Home can deduplicate and personalize
+    // its shelves, which would change the published positions.
+    private val _exploreCharts = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val exploreCharts = _exploreCharts.asStateFlow()
+    private val _exploreReleases = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val exploreReleases = _exploreReleases.asStateFlow()
+    private val _exploreEditorial = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val exploreEditorial = _exploreEditorial.asStateFlow()
+
     private val _selectedMoodGenre = MutableStateFlow<MoodGenre?>(null)
     val selectedMoodGenre: StateFlow<MoodGenre?> = _selectedMoodGenre.asStateFlow()
 
@@ -2307,16 +2316,102 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (!exploreRequested) loadExplore()
     }
 
-    private suspend fun fetchExplore() {
+    /** Search needs the exact category requests even before the first visit to Explore. */
+    fun ensureExploreCategories() {
+        if (exploreRequested || _explore.value is UiState.Success) return
+        val generation = ++exploreGeneration
+        val identity = feedListener()
+        viewModelScope.launch { fetchCategories(identity, generation) }
+    }
+
+    private suspend fun fetchExplore() = coroutineScope {
         val identity = feedListener()
         val generation = ++exploreGeneration
+        launch { fetchCategories(identity, generation) }
+        launch { fetchExploreRows(identity, generation, YtMusicRepository.CHARTS_BROWSE_ID, _exploreCharts) }
+        launch { fetchExploreRows(identity, generation, YtMusicRepository.NEW_RELEASES_BROWSE_ID, _exploreReleases) }
+        launch { fetchExploreRows(identity, generation, "FEmusic_explore", _exploreEditorial) }
+        Unit
+    }
+
+    private suspend fun fetchExploreRows(
+        identity: String?,
+        generation: Int,
+        source: String,
+        target: MutableStateFlow<UiState<List<HomeShelf>>>,
+    ) {
         fun current() = generation == exploreGeneration && identity == feedListener()
+        val key = "explore:$source"
+        if (!current()) return
+        if (target.value !is UiState.Success) {
+            target.value = UiState.Loading
+            val saved = offlineFeeds.read(identity, key, homeSerializer)
+            if (!current()) return
+            val seed = if (source == YtMusicRepository.NEW_RELEASES_BROWSE_ID) {
+                _homeNewReleases.value.ifEmpty { saved.orEmpty() }
+            } else saved.orEmpty()
+            if (seed.isNotEmpty()) target.value = UiState.Success(seed)
+        }
+        if (!online.value) {
+            if (target.value !is UiState.Success) target.value = UiState.Error(text(R.string.compact_offline_banner))
+            return
+        }
+        val result = YtMusicRepository.homeSupplement(source)
+        if (!current()) return
+        val shelves = result.getOrNull().orEmpty().filter { it.items.isNotEmpty() }
+        val rows = if (source == YtMusicRepository.CHARTS_BROWSE_ID) chartRows(shelves) else shelves
+        if (!current()) return
+        if (rows.isNotEmpty()) {
+            target.value = UiState.Success(rows)
+            offlineFeeds.write(identity, key, homeSerializer, rows)
+        } else if (target.value !is UiState.Success) {
+            target.value = UiState.Error(result.exceptionOrNull()?.friendly() ?: text(R.string.nothing_to_explore))
+        }
+    }
+
+    /** Use a single official song chart in provider order, never a blend of lists. */
+    private suspend fun chartRows(shelves: List<HomeShelf>): List<HomeShelf> {
+        fun songChart(label: String): Boolean {
+            val name = label.lowercase()
+            if ("video" in name || "vídeo" in name) return false
+            return listOf(
+                "top songs", "top tracks", "top canciones", "top 100 songs",
+                "top 100 canciones", "canciones más", "éxitos", "song chart",
+            ).any { it in name }
+        }
+        val rows = shelves.filter { shelf ->
+            shelf.items.isNotEmpty() && shelf.items.all { !it.videoId.isNullOrBlank() && !it.isVideo }
+        }
+        val direct = rows.firstOrNull { songChart(it.title) } ?: rows.firstOrNull()
+        if (direct != null) return listOf(direct)
+        // Some regions return a link to a chart playlist instead of inline songs.
+        val playlist = shelves.asSequence().flatMap { it.items.asSequence() }.firstOrNull {
+            it.browseId?.startsWith("VL") == true && songChart(it.title)
+        } ?: return emptyList()
+        val id = playlist.browseId ?: return emptyList()
+        val songs = YtMusicRepository.allSongs(id).getOrNull().orEmpty()
+        if (songs.isEmpty()) return emptyList()
+        return listOf(HomeShelf(playlist.title, songs.map { song ->
+            ShelfItem(
+                song.title, song.artist, song.thumbnailUrl, song.videoId, null, song.isVideo,
+                song.artist, song.artistId, song.artists, song.albumName, song.albumId, song.durationText,
+            )
+        }))
+    }
+
+    private suspend fun fetchCategories(identity: String?, generation: Int) {
+        fun current() = generation == exploreGeneration && identity == feedListener()
+        if (!current()) return
         if (_explore.value !is UiState.Success) {
+            _explore.value = UiState.Loading
             val saved = offlineFeeds.read(identity, "explore", exploreSerializer)
             if (!current()) return
             if (saved != null) _explore.value = UiState.Success(saved)
         }
-        if (!online.value) return
+        if (!online.value) {
+            if (_explore.value !is UiState.Success) _explore.value = UiState.Error(text(R.string.compact_offline_banner))
+            return
+        }
         YtMusicRepository.moodAndGenres().fold(
             onSuccess = { sections ->
                 if (!current()) return@fold
@@ -2379,7 +2474,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openMoodGenre(item: MoodGenre) {
-        if (_selectedMoodGenre.value != item) _moodGenreShelves.value = UiState.Loading
+        if (_selectedMoodGenre.value != item || _moodGenreShelves.value !is UiState.Success) {
+            _moodGenreShelves.value = UiState.Loading
+        }
         _selectedMoodGenre.value = item
         val generation = ++moodGenreGeneration
         val identity = feedListener()
@@ -2389,10 +2486,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             fun current() = generation == moodGenreGeneration && _selectedMoodGenre.value == item && identity == feedListener()
             if (!current()) return@launch
             if (cached != null) _moodGenreShelves.value = UiState.Success(cached)
-            if (!online.value) return@launch
+            if (!online.value) {
+                if (_moodGenreShelves.value !is UiState.Success) {
+                    _moodGenreShelves.value = UiState.Error(text(R.string.compact_offline_banner))
+                }
+                return@launch
+            }
             YtMusicRepository.moodGenreShelves(item.browseId, item.params).fold(
-                onSuccess = { shelves ->
+                onSuccess = { response ->
                     if (!current()) return@fold
+                    val shelves = response.filter { it.items.isNotEmpty() }
                     if (shelves.isNotEmpty()) {
                         _moodGenreShelves.value = UiState.Success(shelves)
                         offlineFeeds.write(identity, key, homeSerializer, shelves)
@@ -4377,6 +4480,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _home.value = UiState.Loading
         _homeNewReleases.value = emptyList()
         _explore.value = UiState.Loading
+        _exploreCharts.value = UiState.Loading
+        _exploreReleases.value = UiState.Loading
+        _exploreEditorial.value = UiState.Loading
         closeMoodGenre()
         clearDetail()
     }

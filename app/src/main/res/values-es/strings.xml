@@ -2002,8 +2002,8 @@
 
     <string name="compact_explore_filter_all">Todo</string>
     <string name="compact_explore_filter_new">Novedades</string>
-    <string name="compact_explore_filter_charts">Éxitos</string>
-    <string name="compact_explore_filter_moods">Ánimo</string>
+    <string name="compact_explore_filter_charts">Top</string>
+    <string name="compact_explore_filter_moods">Estados de ánimo</string>
     <string name="compact_explore_featured_eyebrow">ESTRENO DESTACADO</string>
     <string name="compact_explore_top_songs">Top Canciones</string>
     <string name="compact_explore_see_list">Ver lista</string>
@@ -2914,4 +2914,8 @@
     <string name="home_empty_filter">No hay resultados para esta actividad. Prueba otro filtro.</string>
     <string name="home_all_hidden">Todas las secciones están ocultas.</string>
     <string name="home_restore_hint">Puedes volver a mostrarlas en Editar.</string>
+    <string name="explore_artist_releases">Novedades de tus artistas</string>
+    <string name="explore_chart_empty">El ranking de canciones no está disponible ahora</string>
+    <string name="explore_releases_empty">No hay lanzamientos disponibles ahora</string>
+    <string name="explore_play_release">Reproducir %1$s</string>
 </resources>

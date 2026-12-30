@@ -271,7 +271,7 @@ fun CompactSearchScreen(
     }
 
     val browseCategories = remember(exploreSections) {
-        exploreSections.flatMap { it.items }.distinctBy { it.browseId }.take(12)
+        exploreSections.flatMap { it.items }.distinctBy { it.browseId to it.params }.take(12)
     }
 
     // Search is intentionally limited to YouTube Music and the on-device library.
@@ -518,7 +518,7 @@ fun CompactSearchScreen(
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                     ) {
                         CompactSectionHeader(title = stringResource(R.string.compact_search_browse_categories))
-                        if (browseCategories.size >= 4) {
+                        if (browseCategories.isNotEmpty()) {
                             SearchBrowseCategoriesGrid(
                                 items = browseCategories,
                                 onCategoryClick = onCategoryClick,

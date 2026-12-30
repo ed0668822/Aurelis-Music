@@ -229,6 +229,8 @@ import com.music.aurelis.data.discord.DiscordOAuth
 import com.music.aurelis.data.stats.drive.GoogleDriveAuthManager
 import com.music.aurelis.data.presence.AndroidPresence
 import com.music.aurelis.ui.screens.CompactExploreScreen
+import com.music.aurelis.ui.screens.ExploreFilterChip
+import com.music.aurelis.ui.screens.ExploreShelf
 import com.music.aurelis.ui.screens.CompactHomeScreen
 import com.music.aurelis.ui.screens.HomeFeedCache
 import com.music.aurelis.ui.screens.CompactLibraryCategoryScreen
@@ -683,6 +685,7 @@ private fun AurelisApp(
     var selectedTab by navigator.selectedTab
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
+        if (selectedTab == TAB_SEARCH) viewModel.ensureExploreCategories()
         if (selectedTab == TAB_RADIO) viewModel.onRadioShown()
     }
     /**
@@ -1036,6 +1039,9 @@ private fun AurelisApp(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val exploreState by viewModel.explore.collectAsStateWithLifecycle()
+    val exploreCharts by viewModel.exploreCharts.collectAsStateWithLifecycle()
+    val exploreReleases by viewModel.exploreReleases.collectAsStateWithLifecycle()
+    val exploreEditorial by viewModel.exploreEditorial.collectAsStateWithLifecycle()
     val selectedMoodGenre by viewModel.selectedMoodGenre.collectAsStateWithLifecycle()
     val moodGenreShelves by viewModel.moodGenreShelves.collectAsStateWithLifecycle()
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
@@ -1429,6 +1435,10 @@ private fun AurelisApp(
     val activityListState = key(selectedHomeChip?.params) { rememberLazyListState() }
     val homeListState = if (selectedHomeChip == null) unfilteredHomeState else activityListState
     val exploreListState = rememberLazyListState()
+    val explorePages = key(activeAccountId, activeProfileId) { rememberSaveableStateHolder() }
+    var exploreFilter by rememberSaveable(activeAccountId, activeProfileId) {
+        mutableStateOf<ExploreFilterChip?>(null)
+    }
     val radioListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
     LaunchedEffect(selectedMoodGenre?.browseId, selectedMoodGenre?.params) {
@@ -2426,6 +2436,28 @@ private fun AurelisApp(
     val onShelfLongPress: (ShelfItem) -> Unit = { item ->
         val song = shelfSong(item)
         if (song != null) openSongMenu(song) else onBrowseLongPress(item)
+    }
+
+    val openExploreItem: (ShelfItem, String) -> Unit = { item, label ->
+        val song = InnertubeParser.songFromShelfItem(item)
+        val id = item.browseId
+        when {
+            song != null -> playRadio(song, QueueSource(label, PlaybackSourceType.EXPLORE, selectedMoodGenre?.browseId))
+            id != null -> viewModel.openDetail(id, item.title, item.subtitle, item.thumbnailUrl)
+        }
+    }
+    val holdExploreItem: (ShelfItem) -> Unit = { item ->
+        val song = InnertubeParser.songFromShelfItem(item)
+        when {
+            song != null -> openSongMenu(song)
+            item.browseId?.startsWith("UC") == true -> openExploreItem(item, item.title)
+            else -> onBrowseLongPress(item)
+        }
+    }
+    val showExploreShelf: (HomeShelf) -> Unit = { shelf ->
+        navigator.push(AppRoute.ShelfShowAll(
+            shelf, source = PlaybackSourceType.EXPLORE, sourceId = selectedMoodGenre?.browseId,
+        ))
     }
 
     /**
@@ -3527,9 +3559,14 @@ private fun AurelisApp(
                             }
                         } else if (pageRoute is AppRoute.ShelfShowAll) {
                             val shelfTitle = pageRoute.shelf.title
+                            val source = QueueSource(shelfTitle, pageRoute.source, pageRoute.sourceId)
                             ShelfShowAllPage(
                                 shelf = pageRoute.shelf,
                                 gridState = rememberLazyGridState(),
+                                rankedTracks = if (pageRoute.ranked) pageRoute.tracks else emptyList(),
+                                currentSong = player.song,
+                                isPlaying = player.isPlaying,
+                                onRankClick = { index -> playFrom(pageRoute.tracks, index, source) },
                                 onItemClick = { item ->
                                     val mix = pageRoute.mixes[item]
                                     val tracks = pageRoute.tracks
@@ -3538,10 +3575,10 @@ private fun AurelisApp(
                                     val browseId = item.browseId
                                     when {
                                         mix != null -> playFrom(mix, 0, QueueSource(item.title, PlaybackSourceType.HOME))
-                                        index in tracks.indices -> playFrom(tracks, index, QueueSource(shelfTitle, PlaybackSourceType.HOME))
+                                        index in tracks.indices -> playFrom(tracks, index, source)
                                         song != null -> playRadio(
                                             song,
-                                            QueueSource(shelfTitle, PlaybackSourceType.HOME),
+                                            source,
                                         )
                                         browseId != null -> viewModel.openDetail(
                                             browseId = browseId,
@@ -3554,7 +3591,11 @@ private fun AurelisApp(
                                 onItemLongPress = { item ->
                                     val song = pageRoute.tracks.getOrNull(pageRoute.shelf.items.indexOf(item))
                                         ?: pageRoute.mixes[item]?.firstOrNull()
-                                    if (song != null) openSongMenu(song) else onShelfLongPress(item)
+                                    when {
+                                        song != null -> openSongMenu(song)
+                                        pageRoute.source == PlaybackSourceType.EXPLORE -> holdExploreItem(item)
+                                        else -> onShelfLongPress(item)
+                                    }
                                 },
                                 contentPadding = listPadding,
                             )
@@ -4131,80 +4172,79 @@ private fun AurelisApp(
                                     homeNaturalSections = sections
                                 },
                             )
-                            TAB_EXPLORE -> selectedMoodGenre?.let { category ->
-                                MoodGenrePlaylistsScreen(
-                                    title = category.title,
-                                    state = moodGenreShelves,
-                                    listState = moodGenreListState,
-                                    onItemClick = { item ->
-                                        item.videoId?.let { videoId ->
-                                            playRadio(
-                                                Song(
-                                                    videoId = videoId,
-                                                    title = item.title,
-                                                    artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                                                    thumbnailUrl = item.thumbnailUrl,
-                                                    isVideo = item.isVideo,
-                                                ),
-                                                QueueSource(
-                                                    category.title,
-                                                    PlaybackSourceType.EXPLORE,
-                                                    category.browseId,
-                                                ),
+                            TAB_EXPLORE -> explorePages.SaveableStateProvider(
+                                selectedMoodGenre?.let { "genre:${it.browseId}:${it.params}" } ?: "explore",
+                            ) {
+                                selectedMoodGenre?.let { category ->
+                                    MoodGenrePlaylistsScreen(
+                                        title = category.title,
+                                        state = moodGenreShelves,
+                                        listState = moodGenreListState,
+                                        onItemClick = { openExploreItem(it, category.title) },
+                                        shelfContent = { shelf ->
+                                            ExploreShelf(
+                                                shelf, openExploreItem, holdExploreItem, showExploreShelf,
+                                                modifier = Modifier.padding(bottom = 24.dp),
                                             )
-                                        } ?: item.browseId?.let { browseId ->
-                                            viewModel.openDetail(
-                                                browseId = browseId,
-                                                title = item.title,
-                                                subtitle = item.subtitle,
-                                                thumbnailUrl = item.thumbnailUrl,
-                                            )
+                                        },
+                                        onRetry = { viewModel.openMoodGenre(category) },
+                                        offlineBanner = offlineBanner,
+                                        contentPadding = listPadding,
+                                    )
+                                } ?: CompactExploreScreen(
+                                    state = discovery.filteredExplore,
+                                    activeFilter = exploreFilter,
+                                    charts = exploreCharts,
+                                    editorial = exploreEditorial,
+                                    newReleases = exploreReleases,
+                                    preferredArtists = discovery.preferredArtists,
+                                    preferredGenres = discovery.preferredGenres,
+                                    offlineBanner = if (online) null else stringResource(R.string.compact_offline_banner),
+                                    listState = exploreListState,
+                                    homeShelves = (homeState as? UiState.Success)?.data.orEmpty(),
+                                    fallbackSongs = discovery.favoriteSongsForPicks,
+                                    currentSong = player.song,
+                                    isPlaying = player.isPlaying,
+                                    onCategoryClick = viewModel::openMoodGenre,
+                                    onItemClick = openExploreItem,
+                                    onItemLongPress = holdExploreItem,
+                                    onPlayRelease = { item ->
+                                        val song = InnertubeParser.songFromShelfItem(item)
+                                        val id = item.browseId
+                                        val source = QueueSource(item.title, PlaybackSourceType.EXPLORE, id)
+                                        if (song != null) {
+                                            playFrom(listOf(song), 0, source)
+                                        } else if (id != null && viewModel.browseTypeOf(id) == BrowseType.ALBUM) {
+                                            viewModel.collectSongs(id, item.thumbnailUrl) { result ->
+                                                val songs = result.getOrNull().orEmpty()
+                                                if (songs.isEmpty()) {
+                                                    Toast.makeText(context, R.string.couldnt_load_tracks, Toast.LENGTH_SHORT).show()
+                                                } else playFrom(songs, 0, source)
+                                            }
                                         }
                                     },
-                                    onRetry = { viewModel.openMoodGenre(category) },
-                                    offlineBanner = offlineBanner,
+                                    onSongClick = { songs, index, label ->
+                                        playFrom(songs, index, QueueSource(label, PlaybackSourceType.EXPLORE))
+                                    },
+                                    onSongLongPress = openSongMenu,
+                                    onRetry = viewModel::loadExplore,
+                                    onShowAllShelf = showExploreShelf,
+                                    onShowChart = { shelf, tracks ->
+                                        navigator.push(AppRoute.ShelfShowAll(
+                                            shelf, tracks = tracks, source = PlaybackSourceType.EXPLORE, ranked = true,
+                                        ))
+                                    },
+                                    onFilterChanged = { next ->
+                                        exploreFilter = next
+                                        navBarScroll.expand()
+                                        scope.launch { exploreListState.scrollToItem(0) }
+                                    },
+                                    refreshing = MainViewModel.Feed.EXPLORE in refreshing,
+                                    onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
+                                    pullState = explorePull,
                                     contentPadding = listPadding,
                                 )
-                            } ?: CompactExploreScreen(
-                                state = discovery.filteredExplore,
-                                emptyMessage = discovery.exploreEmptyMessage?.let { stringResource(it) },
-                                offlineBanner = if (online) null else stringResource(R.string.compact_offline_banner),
-                                listState = exploreListState,
-                                homeShelves = (discovery.organizedHome as? UiState.Success)?.data.orEmpty(),
-                                newReleaseShelves = homeNewReleases,
-                                fallbackSongs = discovery.favoriteSongsForPicks,
-                                currentSong = player.song,
-                                isPlaying = player.isPlaying,
-                                onCategoryClick = viewModel::openMoodGenre,
-                                onItemClick = { item, shelfTitle ->
-                                    val song = shelfSong(item)
-                                    val browseId = item.browseId
-                                    when {
-                                        song != null -> playRadio(
-                                            song,
-                                            QueueSource(shelfTitle, PlaybackSourceType.EXPLORE),
-                                        )
-                                        browseId != null -> viewModel.openDetail(
-                                            browseId = browseId,
-                                            title = item.title,
-                                            subtitle = item.subtitle,
-                                            thumbnailUrl = item.thumbnailUrl,
-                                        )
-                                    }
-                                },
-                                onItemLongPress = onShelfLongPress,
-                                onSongClick = { songs, index, label ->
-                                    playFrom(songs, index, QueueSource(label, PlaybackSourceType.EXPLORE))
-                                },
-                                onSongLongPress = openSongMenu,
-                                onRetry = viewModel::loadExplore,
-                                onShowAllShelf = { shelf -> navigator.push(AppRoute.ShelfShowAll(shelf)) },
-                                onFilterChanged = { navBarScroll.expand() },
-                                refreshing = MainViewModel.Feed.EXPLORE in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
-                                pullState = explorePull,
-                                contentPadding = listPadding,
-                            )
+                            }
                             TAB_RADIO -> {
                                 val radioUi by viewModel.radioUi.collectAsStateWithLifecycle()
                                 // Load stations as soon as Radio Browser is turned

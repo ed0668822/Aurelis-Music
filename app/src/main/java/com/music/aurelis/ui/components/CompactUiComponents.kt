@@ -525,6 +525,7 @@ internal fun CompactFeatureCard(
     artPx: Int,
     showPlayBadge: Boolean,
     playContentDescription: String? = null,
+    onPlayClick: () -> Unit = onClick,
 ) {
     val tint = if (artworkUrl.isNullOrBlank()) {
         fallbackColors.firstOrNull() ?: CrimsonAction
@@ -577,7 +578,7 @@ internal fun CompactFeatureCard(
                     // On portrait cards the entire card is the action, including this mark.
                     val playModifier = if (playContentDescription != null) {
                         Modifier.size(CompactSpacing.TouchTarget).clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onClick)
+                            .clickable(role = Role.Button, onClick = onPlayClick)
                     } else {
                         Modifier.size(36.dp).clip(CircleShape)
                     }

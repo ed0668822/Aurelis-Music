@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import com.music.aurelis.R
 import com.music.aurelis.data.model.HomeShelf
 import com.music.aurelis.data.model.ShelfItem
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.playingRowMatcher
+import com.music.aurelis.ui.components.CompactTrackRow
 import com.music.aurelis.ui.components.CompactCatalog
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactSpacing
@@ -41,7 +44,12 @@ fun ShelfShowAllPage(
     onItemLongPress: ((ShelfItem) -> Unit)?,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    rankedTracks: List<Song> = emptyList(),
+    currentSong: Song? = null,
+    isPlaying: Boolean = false,
+    onRankClick: (Int) -> Unit = {},
 ) {
+    val current = playingRowMatcher(rankedTracks, currentSong)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)),
         state = gridState,
@@ -53,7 +61,7 @@ fun ShelfShowAllPage(
             bottom = contentPadding.calculateBottomPadding() + 16.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(if (rankedTracks.isEmpty()) 20.dp else 4.dp),
     ) {
         item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
             Text(
@@ -68,7 +76,24 @@ fun ShelfShowAllPage(
                 CompactEmptyCard(title = stringResource(R.string.compact_library_empty_category))
             }
         }
-        items(count = shelf.items.size, key = { index -> "shelf:$index" }) { index ->
+        if (rankedTracks.isNotEmpty()) {
+            items(
+                count = rankedTracks.size,
+                key = { "rank:$it" },
+                span = { GridItemSpan(maxLineSpan) },
+            ) { index ->
+                val song = rankedTracks[index]
+                CompactTrackRow(
+                    song = song,
+                    rankNumber = index + 1,
+                    isCurrent = current(song),
+                    isPlaying = isPlaying && current(song),
+                    showDuration = false,
+                    onClick = { onRankClick(index) },
+                    onMoreClick = { onItemLongPress?.invoke(shelf.items[index]) },
+                )
+            }
+        } else items(count = shelf.items.size, key = { index -> "shelf:$index" }) { index ->
             val item = shelf.items[index]
             CatalogShelfCard(
                 item = item,

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -328,6 +329,7 @@ fun MoodGenrePlaylistsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     offlineBanner: (@Composable () -> Unit)? = null,
+    shelfContent: (@Composable (HomeShelf) -> Unit)? = null,
 ) {
     val titleFadePx = with(LocalDensity.current) { 24.dp.toPx() }
     LazyColumn(
@@ -356,11 +358,12 @@ fun MoodGenrePlaylistsScreen(
         offlineBanner?.let { banner -> item(key = "offline-status") { banner() } }
         when (state) {
             UiState.Loading -> if (offlineBanner == null) feedSkeleton()
-            is UiState.Error -> if (offlineBanner == null) item {
+            is UiState.Error -> item {
                 MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
             }
-            is UiState.Success -> items(state.data, key = { it.title }) { shelf ->
-                Shelf(shelf = shelf, onItemClick = onItemClick)
+            is UiState.Success -> itemsIndexed(state.data, key = { index, shelf -> "$index:${shelf.title}" }) { _, shelf ->
+                if (shelfContent != null) shelfContent(shelf)
+                else Shelf(shelf = shelf, onItemClick = onItemClick)
             }
         }
     }

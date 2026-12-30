@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.aurelis.R
 import com.music.aurelis.auth.SignedIn
 import com.music.aurelis.data.LikeState
 import com.music.aurelis.data.LocalGroups
@@ -36,6 +35,9 @@ import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.LocalMusicIntelligence
+import com.music.aurelis.intelligence.PreparedMusicRanker
+import com.music.aurelis.data.model.BrowseType
+import com.music.aurelis.ui.MainViewModel
 import com.music.aurelis.playback.smart.LocalAcousticCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +50,6 @@ internal data class AurelisDiscoveryState(
     val dailyPicksTaste: DailyPicksTaste,
     val organizedHome: UiState<List<HomeShelf>>,
     val filteredExplore: UiState<List<MoodGenreSection>>,
-    val exploreEmptyMessage: Int?,
     val searchRecommendations: List<Song> = emptyList(),
     val preferredArtists: Set<String> = emptySet(),
     val preferredGenres: List<String> = emptyList(),
@@ -317,7 +318,7 @@ internal fun rememberAurelisDiscovery(
     // genre preference after clearing the independent Intelligence memory.
     val exploreTastePolicy = Triple(intelligenceEnabled, replayGenresAllowed, intelligenceSnapshot.resetEpoch)
     val preparedExplore by produceState<Pair<Triple<Boolean, Boolean, Long>, List<String>>?>(
-        null, exploreVisible, exploreTastePolicy, intelligenceSnapshot, genreFactsRevision,
+        null, exploreVisible, exploreTastePolicy, intelligenceSnapshot, genreFactsRevision, favoriteSongsForPicks, ytHistorySongs,
     ) {
         if (!exploreVisible) return@produceState
         val rankedGenres = if (intelligenceEnabled && replayGenresAllowed) {
@@ -325,6 +326,12 @@ internal fun rememberAurelisDiscovery(
                 IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values) { artist ->
                     ArtistFacts.genresFor(ListeningStats.primaryArtist(artist) ?: artist)
                 }
+            }
+        } else if (replayGenresAllowed) {
+            withContext(Dispatchers.Default) {
+                (favoriteSongsForPicks + ytHistorySongs).flatMap { song ->
+                    ArtistFacts.genresFor(ListeningStats.primaryArtist(song.artist) ?: song.artist)
+                }.distinctBy(IntelligenceFeedRanker::genreKey)
             }
         } else emptyList()
         if (intelligenceSnapshot.resetEpoch == IntelligenceMemory.snapshot.value.resetEpoch) {
@@ -367,9 +374,9 @@ internal fun rememberAurelisDiscovery(
             useIntelligenceHome == (AppSettings.intelligenceEnabled.value && AppSettings.intelligenceHome.value)
         ) value = next
     }
-    val filteredExplore = remember(intelligenceEnabled, exploreState, exploreGenres) {
+    val filteredExplore = remember(exploreState, exploreGenres) {
         val loaded = exploreState as? UiState.Success
-        if (intelligenceEnabled && loaded != null) {
+        if (loaded != null) {
             UiState.Success(IntelligenceFeedRanker.orderExplore(loaded.data, exploreGenres))
         } else exploreState
     }
@@ -427,13 +434,89 @@ internal fun rememberAurelisDiscovery(
         dailyPicksTaste = dailyPicksTaste,
         organizedHome = organizedHome,
         filteredExplore = filteredExplore,
-        exploreEmptyMessage = when {
-            !intelligenceEnabled -> null
-            exploreGenres.isEmpty() -> R.string.intelligence_no_data
-            else -> R.string.nothing_to_explore
-        },
         searchRecommendations = searchRecommendations,
         preferredArtists = preferredArtists,
         preferredGenres = combinedPreferredGenres,
+    )
+}
+
+internal data class ExploreCollections(
+    val featured: ShelfItem?,
+    val fromArtists: List<ShelfItem>,
+    val releases: List<ShelfItem>,
+    val editorial: List<HomeShelf>,
+    val featuredArtist: Boolean,
+)
+
+/** Only a release endpoint or an explicit release shelf can establish recency.
+ * Recommendations can change ordering, never membership of a chart or artist credit.
+ */
+internal fun exploreCollections(
+    dedicated: List<HomeShelf>,
+    editorial: List<HomeShelf>,
+    home: List<HomeShelf>,
+    artists: Set<String>,
+    genres: List<String>,
+    ranker: PreparedMusicRanker?,
+): ExploreCollections {
+    fun ShelfItem.key() = videoId?.takeIf(String::isNotBlank) ?: browseId?.takeIf(String::isNotBlank)
+    fun ShelfItem.isRelease() = !videoId.isNullOrBlank() ||
+        browseId?.let { MainViewModel.browseTypeOf(it) } == BrowseType.ALBUM
+    fun HomeShelf.isNew(): Boolean {
+        val label = IntelligenceFeedRanker.genreKey(title)
+        return listOf(
+            "new releases", "new music", "new albums", "new singles", "new songs",
+            "novedades", "nuevos lanzamientos", "lanzamientos recientes", "musica nueva",
+            "nuevos albumes", "nuevas canciones", "estrenos",
+        ).any { label == it || label.startsWith("$it ") }
+    }
+
+    val byArtist = artists.map { it.trim().lowercase() }.filterNot(InnertubeParser::isNoiseArtistToken).toSet()
+    val artistIds = artists.mapNotNull(ArtistFacts::browseIdFor).toSet()
+    fun ShelfItem.affinity(): Boolean {
+        if (artistId in artistIds || this.artists.any { it.browseId in artistIds }) return true
+        val names = this.artists.map { it.name } + InnertubeParser.artistOf(this)
+        return names.any { it.trim().lowercase() in byArtist }
+    }
+    val genreKeys = genres.map(IntelligenceFeedRanker::genreKey).filter(String::isNotEmpty).toSet()
+    fun ShelfItem.genreMatch(): Boolean {
+        if (genreKeys.isEmpty()) return false
+        val artist = InnertubeParser.artistOf(this)
+        return ArtistFacts.genresFor(artist).any { IntelligenceFeedRanker.genreKey(it) in genreKeys } ||
+            subtitle.split('•', '·').any { IntelligenceFeedRanker.genreKey(it) in genreKeys }
+    }
+
+    val sources = dedicated + (editorial + home).filter { it.isNew() }
+    val pool = sources.flatMap { it.items }.filter { it.isRelease() && it.key() != null }
+    // Restore a missing image only from another occurrence of this same release.
+    val artwork = pool.filter { !it.thumbnailUrl.isNullOrBlank() }.associate { it.key() to it.thumbnailUrl }
+    val unique = pool.groupBy { it.key() }.values.map { copies ->
+        // One endpoint may omit artist credits present in another.
+        val item = copies.firstOrNull { it.affinity() } ?: copies.first()
+        if (!item.thumbnailUrl.isNullOrBlank()) item else item.copy(
+            thumbnailUrl = AppleMusicRedesignCoordinator.selectFeaturedArtworkUrl(
+                item.thumbnailUrl, emptyList(), listOf(artwork[item.key()]),
+            ),
+        )
+    }
+    val eligible = unique.filterNot { item -> item.key()?.let { ranker?.isExplicitlyRejected(it) } == true }
+    val ranked = IntelligenceFeedRanker.rankExploreItems(eligible, artists, genres, ranker)
+    val (matches, general) = ranked.partition { it.affinity() }
+    val (related, rest) = general.partition { it.genreMatch() }
+    val featured = matches.firstOrNull() ?: related.firstOrNull() ?: rest.firstOrNull()
+    val used = unique.mapNotNullTo(HashSet()) { it.key() }
+    val extra = editorial.distinctBy { IntelligenceFeedRanker.genreKey(it.title) }.mapNotNull { shelf ->
+        if (shelf.isNew() || IntelligenceFeedRanker.isTopMusicOrChartShelf(shelf.title)) return@mapNotNull null
+        val items = shelf.items.filter { item -> item.key()?.let { used.add(it) } == true }
+        if (items.isEmpty()) null else shelf.copy(
+            items = IntelligenceFeedRanker.rankExploreItems(items, artists, genres, ranker),
+        )
+    }
+    return ExploreCollections(
+        featured = featured,
+        fromArtists = matches.filterNot { it == featured },
+        releases = (related + rest).filterNot { it == featured },
+        editorial = extra,
+        featuredArtist = matches.isNotEmpty(),
     )
 }

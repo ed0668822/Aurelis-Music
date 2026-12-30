@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import com.music.aurelis.data.stats.ArtistFacts
+import com.music.aurelis.data.model.HEADER_ART_PX
+import com.music.aurelis.ui.components.CompactFeatureCard
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,12 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +71,6 @@ import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.LocalMusicIntelligence
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
-import com.music.aurelis.intelligence.unified.RecommendSurface
 import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactOfflineBanner
@@ -82,17 +79,13 @@ import com.music.aurelis.ui.components.CompactSectionHeader
 import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
-import com.music.aurelis.ui.components.CompactSquareCard
-import com.music.aurelis.ui.components.EditorialArtistSpotlightRow
 import com.music.aurelis.ui.components.EditorialChipRow
-import com.music.aurelis.ui.components.EditorialSpotlightCard
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
-import com.music.aurelis.ui.components.isEditorialArtistShelf
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberArtworkRequest
 import com.music.aurelis.ui.components.thumbnailBorder
 
-private enum class ExploreFilterChip(val labelRes: Int) {
+internal enum class ExploreFilterChip(val labelRes: Int) {
     NEW(R.string.compact_explore_filter_new),
     CHARTS(R.string.compact_explore_filter_charts),
     MOODS(R.string.compact_explore_filter_moods),
@@ -109,13 +102,15 @@ private val CategoryFallbackGradients: List<List<Color>> = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun CompactExploreScreen(
+internal fun CompactExploreScreen(
     state: UiState<List<MoodGenreSection>>,
-    emptyMessage: String?,
     offlineBanner: String?,
     listState: LazyListState,
     homeShelves: List<HomeShelf>,
-    newReleaseShelves: List<HomeShelf>,
+    newReleases: UiState<List<HomeShelf>>,
+    editorial: UiState<List<HomeShelf>>,
+    charts: UiState<List<HomeShelf>>,
+    activeFilter: ExploreFilterChip?,
     fallbackSongs: List<Song>,
     preferredArtists: Set<String> = emptySet(),
     preferredGenres: List<String> = emptyList(),
@@ -125,30 +120,27 @@ fun CompactExploreScreen(
     onItemClick: (ShelfItem, String) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
     onSongClick: (List<Song>, Int, String) -> Unit,
-    onShowAllShelf: (HomeShelf) -> Unit = {},
+    onPlayRelease: (ShelfItem) -> Unit,
+    onShowAllShelf: (HomeShelf) -> Unit,
+    onShowChart: (HomeShelf, List<Song>) -> Unit,
     onSongLongPress: (Song) -> Unit,
     onRetry: () -> Unit,
     refreshing: Boolean,
     onRefresh: () -> Unit,
     pullState: PullToRefreshState,
     contentPadding: PaddingValues,
+    onFilterChanged: (ExploreFilterChip?) -> Unit,
     modifier: Modifier = Modifier,
-    onFilterChanged: () -> Unit = {},
 ) {
-    var activeFilter by rememberSaveable { mutableStateOf<ExploreFilterChip?>(null) }
-    var filterInitialized by remember { mutableStateOf(false) }
-    LaunchedEffect(activeFilter) {
-        if (filterInitialized) {
-            listState.scrollToItem(0)
-        } else {
-            filterInitialized = true
-        }
-    }
     val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
     val publishedGenres by Aui2SurfaceCoordinator.preferredGenres.collectAsStateWithLifecycle()
-    val replayGenres = remember { ListeningStats.learnedGenres() }
+    val genresAllowed by AppSettings.replayGenres.collectAsStateWithLifecycle()
+    val revision by ArtistFacts.revision.collectAsStateWithLifecycle()
+    val replayGenres = remember(aiEnabled, genresAllowed, revision, preferredArtists) {
+        if (!aiEnabled && genresAllowed) ListeningStats.learnedGenres() else emptyList()
+    }
     val exploreRanker = remember(aiEnabled, intelligenceSnapshot) {
         if (aiEnabled && intelligenceSnapshot.tracks.isNotEmpty()) {
             LocalMusicIntelligence.prepare(
@@ -178,101 +170,24 @@ fun CompactExploreScreen(
         )
     }
 
-    val newReleases = remember(newReleaseShelves, homeShelves, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
-        val fromDedicated = newReleaseShelves.flatMap { it.items }
-        val fromHome = homeShelves
-            .filter { shelf ->
-                val lower = shelf.title.lowercase()
-                lower.contains("new") || lower.contains("nuevo") ||
-                    lower.contains("release") || lower.contains("lanzamiento") ||
-                    lower.contains("album") || lower.contains("álbum")
-            }
-            .flatMap { it.items }
-        val unique = (fromDedicated + fromHome)
-            .filter { it.browseId != null || it.videoId != null }
-            .distinctBy { it.browseId ?: it.videoId ?: it.title }
-        IntelligenceFeedRanker.rankExploreItems(
-            items = unique,
-            preferredArtists = effectiveArtists,
-            preferredGenres = effectiveGenres,
-            ranker = if (aiEnabled) exploreRanker else null,
-        )
+    val releaseShelves = (newReleases as? UiState.Success)?.data.orEmpty()
+    val editorialShelves = (editorial as? UiState.Success)?.data.orEmpty()
+    val collections = remember(
+        releaseShelves, editorialShelves, homeShelves, effectiveArtists, effectiveGenres, exploreRanker, revision,
+    ) {
+        exploreCollections(releaseShelves, editorialShelves, homeShelves, effectiveArtists, effectiveGenres, exploreRanker)
     }
-
-    val featuredItems = remember(newReleases, homeShelves, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
-        val personalizedPool = IntelligenceFeedRanker.rankExploreItems(
-            items = (newReleases + homeShelves.flatMap { it.items })
-                .filter { !it.thumbnailUrl.isNullOrBlank() && (it.browseId != null || it.videoId != null) }
-                .distinctBy { it.browseId ?: it.videoId ?: it.title },
-            preferredArtists = effectiveArtists,
-            preferredGenres = effectiveGenres,
-            ranker = if (aiEnabled) exploreRanker else null,
-        )
-        personalizedPool.take(6).ifEmpty {
-            listOfNotNull(newReleases.firstOrNull() ?: homeShelves.firstOrNull()?.items?.firstOrNull())
-        }
-    }
-
-    val featuredItem = featuredItems.firstOrNull()
-    val chart = remember(homeShelves, newReleaseShelves) {
-        (homeShelves + newReleaseShelves).firstOrNull { shelf ->
-            val label = shelf.title.lowercase()
-            listOf("chart", "top ", "éxito", "trending", "popular").any { label.contains(it) } &&
-                shelf.items.any { it.videoId != null }
-        }
-    }
+    val featuredItem = collections.featured
+    val chart = (charts as? UiState.Success)?.data?.firstOrNull()
     val chartTracks = remember(chart) {
-        chart?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem).distinctBy { it.videoId }
+        chart?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem)
     }
-    val topChartSongs = remember(homeShelves, newReleaseShelves, fallbackSongs, effectiveArtists, effectiveGenres, aiEnabled) {
-        if (chartTracks.isNotEmpty()) return@remember chartTracks.take(12)
-        val fromShelves = (homeShelves.flatMap { it.items } + newReleaseShelves.flatMap { it.items })
-            .mapNotNull(InnertubeParser::songFromShelfItem)
-        val chartCandidates = if (fromShelves.isNotEmpty()) fromShelves else fallbackSongs
-        val combined = if (fromShelves.isNotEmpty()) {
-            chartCandidates.distinctBy { it.videoId }
-        } else {
-            IntelligenceFeedRanker.filterStrictRecommendations(
-                candidates = chartCandidates,
-                knownSongs = fallbackSongs,
-                preferredArtists = effectiveArtists,
-                preferredGenres = effectiveGenres,
-            )
-        }
-        val ranked = if (aiEnabled) {
-            Aui2SurfaceCoordinator.rankSurface(
-                surface = RecommendSurface.EXPLORE,
-                candidates = combined,
-            )
-        } else {
-            // Deterministic standard algorithm: preserve chart + local taste order without AI
-            combined
-        }
-        ranked.take(12)
-    }
-
-    val extraExploreShelves = remember(homeShelves, newReleaseShelves, newReleases, topChartSongs, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
-        val usedIds = (
-            newReleases.mapNotNull { it.videoId ?: it.browseId } +
-                topChartSongs.map { it.videoId }
-            ).toMutableSet()
-        (homeShelves + newReleaseShelves).distinctBy { IntelligenceFeedRanker.genreKey(it.title) }.mapNotNull { shelf ->
-            if (IntelligenceFeedRanker.isMusicVideoShelf(shelf.title)) return@mapNotNull null
-            val rankedItems = IntelligenceFeedRanker.rankExploreItems(
-                items = shelf.items,
-                preferredArtists = effectiveArtists,
-                preferredGenres = effectiveGenres,
-                ranker = if (aiEnabled) exploreRanker else null,
-            ).filter { item ->
-                val id = item.videoId ?: item.browseId ?: return@filter false
-                usedIds.add(id)
-            }
-            if (rankedItems.size < 3) null else shelf.copy(items = rankedItems.take(18))
-        }.take(5)
-    }
-
-    val topSongsLabel = chart?.title?.takeIf { chartTracks.isNotEmpty() } ?: stringResource(R.string.compact_home_recommendations)
+    val artistLabel = stringResource(R.string.explore_artist_releases)
     val newReleasesLabel = stringResource(R.string.compact_explore_new_releases)
+    val topSongsLabel = stringResource(R.string.compact_explore_top_songs)
+    val showNew = activeFilter == null || activeFilter == ExploreFilterChip.NEW
+    val showCharts = activeFilter == null || activeFilter == ExploreFilterChip.CHARTS
+    val showCategories = activeFilter == null || activeFilter == ExploreFilterChip.MOODS
     val chipLabels = mapOf(
         ExploreFilterChip.NEW to stringResource(ExploreFilterChip.NEW.labelRes),
         ExploreFilterChip.CHARTS to stringResource(ExploreFilterChip.CHARTS.labelRes),
@@ -289,7 +204,7 @@ fun CompactExploreScreen(
             ),
     ) {
         com.music.aurelis.ui.components.CrimsonList(
-            artwork = featuredItem?.thumbnailUrl,
+            artwork = if (showNew) featuredItem?.thumbnailUrl else null,
             state = listState,
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(CompactSpacing.Section),
@@ -312,12 +227,7 @@ fun CompactExploreScreen(
                 EditorialChipRow(
                     items = ExploreFilterChip.entries,
                     selected = activeFilter,
-                    onSelect = { next ->
-                        if (next != activeFilter) {
-                            activeFilter = next
-                            onFilterChanged()
-                        }
-                    },
+                    onSelect = onFilterChanged,
                     labelOf = { chipLabels[it].orEmpty() },
                     keyOf = { it.name },
                     itemTestTag = { chip -> "explore_chip_${chip.name.lowercase()}" },
@@ -325,248 +235,182 @@ fun CompactExploreScreen(
                 )
             }
 
-            // Featured Editorial Spotlight Card (Full feed / Novedades)
-            if ((activeFilter == null || activeFilter == ExploreFilterChip.NEW) && featuredItem != null) {
+            if (showNew) {
                 item(key = "explore:featured") {
-                    val eyebrowText = stringResource(
-                        if (aiEnabled && (effectiveArtists.isNotEmpty() || effectiveGenres.isNotEmpty())) {
-                            R.string.compact_explore_featured_for_you
-                        } else {
-                            R.string.compact_explore_featured_eyebrow
-                        },
-                    )
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                    ) {
-                        Text(
-                            modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
-                            text = eyebrowText.uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                    if (featuredItem != null) {
+                        val label = if (collections.featuredArtist) artistLabel else newReleasesLabel
+                        FeaturedRelease(
+                            item = featuredItem,
+                            label = if (collections.featuredArtist && collections.fromArtists.isEmpty()) {
+                                artistLabel
+                            } else stringResource(R.string.compact_explore_featured_eyebrow),
+                            onOpen = { onItemClick(featuredItem, label) },
+                            onPlay = { onPlayRelease(featuredItem) },
+                            onHold = { onItemLongPress(featuredItem) },
                         )
-                        val carousel = rememberLazyListState()
-                        BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val width = if (featuredItems.size == 1) maxWidth - 32.dp else (maxWidth * .84f).coerceAtMost(440.dp)
-                            LazyRow(
-                                state = carousel,
-                                contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                flingBehavior = rememberSnapFlingBehavior(lazyListState = carousel),
-                            ) {
-                                items(featuredItems, key = { it.browseId ?: it.videoId ?: it.title }) { feature ->
-                                    Box(Modifier.width(width)) {
-                                        EditorialSpotlightCard(
-                                            title = feature.title,
-                                            subtitle = feature.subtitle,
-                                            artworkUrl = feature.thumbnailUrl,
-                                            playContentDescription = stringResource(R.string.play),
-                                            onClick = { onItemClick(feature, newReleasesLabel) },
-                                            onLongPress = { onItemLongPress(feature) },
-                                            modifier = Modifier.testTag("explore_featured_card"),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (featuredItems.size > 1) {
-                            Text(
-                                text = "${(if (!carousel.canScrollForward) featuredItems.size else carousel.firstVisibleItemIndex + 1).coerceAtMost(featuredItems.size)} / ${featuredItems.size}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Top Canciones (Compact Numbered List)
-            if (activeFilter == ExploreFilterChip.CHARTS && chartTracks.isEmpty()) {
-                item(key = "explore:no_chart") {
-                    CompactEmptyCard(
-                        title = stringResource(R.string.no_results),
-                        actionLabel = stringResource(R.string.try_again),
-                        onAction = onRetry,
-                    )
-                }
-            }
-            if (topChartSongs.isNotEmpty() && (activeFilter == null || (activeFilter == ExploreFilterChip.CHARTS && chartTracks.isNotEmpty()))) {
-                item(key = "explore:top_songs") {
-                    val isCurrentRow = remember(topChartSongs, currentSong) {
-                        playingRowMatcher(topChartSongs, currentSong)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
-                        CompactSectionHeader(
-                            title = topSongsLabel,
-                            showChevron = true,
-                            onActionClick = {
-                                onShowAllShelf(
-                                    HomeShelf(
-                                        title = topSongsLabel,
-                                        items = chartTracks.ifEmpty { topChartSongs }.map { song ->
-                                            ShelfItem(
-                                                title = song.title,
-                                                subtitle = song.artist,
-                                                thumbnailUrl = song.thumbnailUrl,
-                                                videoId = song.videoId,
-                                                browseId = null,
-                                            )
-                                        },
-                                    ),
-                                )
-                            },
-                        )
-                        AppleMusicTopSongsList(
-                            songs = topChartSongs,
-                            isCurrentRow = isCurrentRow,
-                            isPlaying = isPlaying,
-                            showRank = chartTracks.isNotEmpty(),
-                            showDuration = false,
-                            onSongClick = { index -> onSongClick(topChartSongs, index, topSongsLabel) },
-                            onSongMoreClick = onSongLongPress,
-                        )
-                    }
-                }
-            }
-
-            // Nuevos lanzamientos Editorial Showcase Shelf
-            if ((activeFilter == null || activeFilter == ExploreFilterChip.NEW) && newReleases.isNotEmpty()) {
-                item(key = "explore:new_releases") {
-                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                        CompactSectionHeader(
+                    } else {
+                        ExploreUnavailable(
                             title = newReleasesLabel,
-                            showChevron = true,
-                            onActionClick = { onShowAllShelf(HomeShelf(title = newReleasesLabel, items = newReleases)) },
+                            message = stringResource(R.string.explore_releases_empty),
+                            loading = newReleases is UiState.Loading || editorial is UiState.Loading,
+                            onRetry = onRetry,
                         )
-                        val newReleasesRowState = rememberLazyListState()
-                        LazyRow(
-                            state = newReleasesRowState,
-                            flingBehavior = rememberSnapFlingBehavior(lazyListState = newReleasesRowState),
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                    }
+                }
+                if (collections.fromArtists.isNotEmpty()) {
+                    item(key = "explore:artists") {
+                        ExploreShelf(
+                            HomeShelf(artistLabel, collections.fromArtists),
+                            onItemClick, onItemLongPress, onShowAllShelf,
+                        )
+                    }
+                }
+                if (collections.releases.isNotEmpty()) {
+                    item(key = "explore:releases") {
+                        ExploreShelf(
+                            HomeShelf(newReleasesLabel, collections.releases),
+                            onItemClick, onItemLongPress, onShowAllShelf,
                             modifier = Modifier.testTag("explore_new_releases_carousel"),
-                        ) {
-                            items(
-                                items = newReleases.take(18),
-                                key = { "new:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
-                            ) { item ->
-                                CompactSquareCard(
-                                    title = item.title,
-                                    subtitle = item.subtitle,
-                                    artworkUrl = item.thumbnailUrl,
-                                    isCircular = item.browseId?.startsWith("UC") == true,
-                                    onClick = { onItemClick(item, newReleasesLabel) },
-                                    onLongPress = { onItemLongPress(item) },
-                                    modifier = Modifier.width(156.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Extra curated shelves in Explore aligned with Home rounded-square carousels
-            if (activeFilter == null && extraExploreShelves.isNotEmpty()) {
-                items(
-                    items = extraExploreShelves,
-                    key = { shelf -> "explore:extra:${shelf.title}" },
-                ) { shelf ->
-                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                        CompactSectionHeader(
-                            title = shelf.title,
-                            showChevron = true,
-                            onActionClick = { onShowAllShelf(shelf) },
                         )
-                        if (isEditorialArtistShelf(shelf.items)) {
-                            EditorialArtistSpotlightRow(
-                                items = shelf.items,
-                                keyPrefix = "explore:extra:${shelf.title}",
-                                onItemClick = { item -> onItemClick(item, shelf.title) },
-                                onItemLongPress = onItemLongPress,
+                    }
+                }
+            }
+
+            if (showCharts) {
+                item(key = "explore:top_songs") {
+                    if (chart == null || chartTracks.isEmpty()) {
+                        ExploreUnavailable(
+                            title = topSongsLabel,
+                            message = stringResource(R.string.explore_chart_empty),
+                            loading = charts is UiState.Loading,
+                            onRetry = onRetry,
+                        )
+                    } else {
+                        val current = remember(chartTracks, currentSong) { playingRowMatcher(chartTracks, currentSong) }
+                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+                            CompactSectionHeader(
+                                title = topSongsLabel,
+                                subtitle = chart.title.takeIf { it.isNotBlank() && !it.equals(topSongsLabel, true) },
+                                showChevron = true,
+                                onActionClick = { onShowChart(chart, chartTracks) },
                             )
-                        } else {
-                            val extraRowState = rememberLazyListState()
-                            LazyRow(
-                                state = extraRowState,
-                                flingBehavior = rememberSnapFlingBehavior(lazyListState = extraRowState),
-                                contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                            ) {
-                                items(
-                                    items = shelf.items,
-                                    key = { "explore:extra:${shelf.title}:${it.browseId ?: it.videoId ?: it.title}" },
-                                ) { item ->
-                                    CompactSquareCard(
-                                        title = item.title,
-                                        subtitle = item.subtitle,
-                                        artworkUrl = item.thumbnailUrl,
-                                        isCircular = item.browseId?.startsWith("UC") == true,
-                                        onClick = { onItemClick(item, shelf.title) },
-                                        onLongPress = { onItemLongPress(item) },
-                                        modifier = Modifier.width(156.dp),
-                                    )
-                                }
-                            }
+                            AppleMusicTopSongsList(
+                                songs = if (activeFilter == null) chartTracks.take(5) else chartTracks,
+                                isCurrentRow = current,
+                                isPlaying = isPlaying,
+                                showRank = true,
+                                onSongClick = { index -> onSongClick(chartTracks, index, chart.title) },
+                                onSongMoreClick = onSongLongPress,
+                            )
                         }
                     }
                 }
             }
 
-            // Moods & Genres Sections from live Explore feed
-            if (activeFilter == null || activeFilter == ExploreFilterChip.MOODS) {
-                when (state) {
-                    is UiState.Loading -> {
-                        item(key = "explore:loading") {
-                            Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                CompactSectionHeader(title = stringResource(R.string.compact_explore_browse_moods))
-                                CompactSkeletonRow(cardWidth = 160.dp, cardAspectRatio = 1.72f, count = 2)
-                            }
-                        }
+            if (showCategories) {
+                val sections = (state as? UiState.Success)?.data.orEmpty().filter { it.items.isNotEmpty() }
+                if (sections.isEmpty()) {
+                    item(key = "explore:categories_state") {
+                        ExploreUnavailable(
+                            title = stringResource(R.string.compact_explore_browse_moods),
+                            message = (state as? UiState.Error)?.message ?: stringResource(R.string.nothing_to_explore),
+                            loading = state is UiState.Loading,
+                            onRetry = onRetry,
+                        )
                     }
-
-                    is UiState.Error -> {
-                        item(key = "explore:error") {
-                            CompactEmptyCard(
-                                title = state.message,
-                                actionLabel = stringResource(R.string.try_again),
-                                onAction = onRetry,
+                }
+                sections.forEachIndexed { index, section ->
+                    item(key = "explore:section:$index:${section.title}") {
+                        val categories = section.items.distinctBy { it.browseId to it.params }
+                        val preview = activeFilter == null && categories.size > 8
+                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                            CompactSectionHeader(
+                                title = section.title,
+                                showChevron = preview,
+                                onActionClick = if (preview) ({ onFilterChanged(ExploreFilterChip.MOODS) }) else null,
+                            )
+                            MoodGenreTwoColumnGrid(
+                                items = if (preview) categories.take(8) else categories,
+                                onCategoryClick = onCategoryClick,
                             )
                         }
                     }
-
-                    is UiState.Success -> {
-                        val sections = state.data.filter { it.items.isNotEmpty() }
-                        if (sections.isEmpty() && !emptyMessage.isNullOrBlank()) {
-                            item(key = "explore:empty") {
-                                CompactEmptyCard(
-                                    title = emptyMessage,
-                                    actionLabel = stringResource(R.string.try_again),
-                                    onAction = onRetry,
-                                )
-                            }
-                        } else {
-                            items(
-                                items = sections,
-                                key = { "explore:section:${it.title}" },
-                            ) { section ->
-                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                    CompactSectionHeader(title = section.title)
-                                    val visibleItems = if (activeFilter == ExploreFilterChip.MOODS) {
-                                        section.items
-                                    } else {
-                                        section.items.take(12)
-                                    }
-                                    MoodGenreTwoColumnGrid(
-                                        items = visibleItems,
-                                        onCategoryClick = onCategoryClick,
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
+            }
+            if (activeFilter == null) {
+                items(collections.editorial, key = { "explore:editorial:${it.title}" }) { shelf ->
+                    ExploreShelf(shelf, onItemClick, onItemLongPress, onShowAllShelf)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExploreUnavailable(title: String, message: String, loading: Boolean, onRetry: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+        CompactSectionHeader(title)
+        if (loading) CompactSkeletonRow(cardWidth = 156.dp, cardAspectRatio = 1f)
+        else CompactEmptyCard(message, actionLabel = stringResource(R.string.try_again), onAction = onRetry)
+    }
+}
+
+@Composable
+private fun FeaturedRelease(
+    item: ShelfItem,
+    label: String,
+    onOpen: () -> Unit,
+    onPlay: () -> Unit,
+    onHold: () -> Unit,
+) {
+    CompactFeatureCard(
+        title = item.title,
+        subtitle = item.subtitle.ifBlank { InnertubeParser.artistOf(item) },
+        artworkUrl = item.thumbnailUrl,
+        onClick = onOpen,
+        onLongPress = onHold,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = CompactSpacing.PageMargin)
+            .testTag("explore_featured_card"),
+        badge = label,
+        fallbackColors = CategoryFallbackGradients.first(),
+        aspectRatio = 1.72f,
+        artPx = HEADER_ART_PX,
+        showPlayBadge = true,
+        playContentDescription = stringResource(R.string.explore_play_release, item.title),
+        onPlayClick = onPlay,
+    )
+}
+
+@Composable
+internal fun ExploreShelf(
+    shelf: HomeShelf,
+    onItemClick: (ShelfItem, String) -> Unit,
+    onItemLongPress: (ShelfItem) -> Unit,
+    onShowAll: (HomeShelf) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val row = rememberLazyListState()
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+        CompactSectionHeader(
+            title = shelf.title,
+            subtitle = shelf.subtitle,
+            showChevron = true,
+            onActionClick = { onShowAll(shelf) },
+        )
+        LazyRow(
+            state = row,
+            flingBehavior = rememberSnapFlingBehavior(lazyListState = row),
+            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+        ) {
+            items(shelf.items.size) { index ->
+                val item = shelf.items[index]
+                CatalogShelfCard(
+                    item = item,
+                    onClick = { onItemClick(item, shelf.title) },
+                    onLongPress = { onItemLongPress(item) },
+                    modifier = Modifier.width(if (item.isVideo) 216.dp else 148.dp),
+                )
             }
         }
     }

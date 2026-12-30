@@ -2822,4 +2822,8 @@
     <string name="home_empty_filter">No matches for this activity. Try another filter.</string>
     <string name="home_all_hidden">All sections are hidden.</string>
     <string name="home_restore_hint">You can show them again in Edit.</string>
+    <string name="explore_artist_releases">New from your artists</string>
+    <string name="explore_chart_empty">No song chart available right now</string>
+    <string name="explore_releases_empty">No new releases available right now</string>
+    <string name="explore_play_release">Play %1$s</string>
 </resources>

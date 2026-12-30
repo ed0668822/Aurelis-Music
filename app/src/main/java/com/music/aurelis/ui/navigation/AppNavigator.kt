@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import com.music.aurelis.TAB_HOME
 import com.music.aurelis.data.model.HomeShelf
+import com.music.aurelis.data.model.PlaybackSourceType
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.ui.screens.LibraryCategoryKind
@@ -59,6 +60,9 @@ sealed interface AppRoute {
         // objects (including local URIs) for this visit only.
         val mixes: Map<ShelfItem, List<Song>> = emptyMap(),
         val tracks: List<Song> = emptyList(),
+        val source: PlaybackSourceType = PlaybackSourceType.HOME,
+        val sourceId: String? = null,
+        val ranked: Boolean = false,
     ) : AppRoute
 
     /** Find Your Mood's Show all: every mood and activity, as a grid. */
