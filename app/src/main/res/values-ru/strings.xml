@@ -2820,4 +2820,15 @@
     <string name="navigation_full_unavailable">Для преломления света нужен Android 13 или новее.</string>
     <string name="navigation_glass_clarity">Прозрачность стекла</string>
     <string name="navigation_glass_outlines">Подсветка краёв</string>
+    <string name="home_daily_mix">Микс дня</string>
+    <string name="home_shortcuts">Быстрый доступ</string>
+    <string name="home_empty_suggestions">Слушайте или сохраняйте музыку, чтобы здесь появились рекомендации.</string>
+    <string name="home_empty_recents">Включите трек, чтобы он появился здесь.</string>
+    <string name="home_empty_filter">Для этого занятия ничего не найдено. Попробуйте другой фильтр.</string>
+    <string name="home_all_hidden">Все разделы скрыты.</string>
+    <string name="home_restore_hint">Чтобы снова их показать, нажмите «Изменить».</string>
+    <string name="explore_artist_releases">Новинки ваших исполнителей</string>
+    <string name="explore_chart_empty">Чарт треков сейчас недоступен</string>
+    <string name="explore_releases_empty">Сейчас нет новых релизов</string>
+    <string name="explore_play_release">Воспроизвести %1$s</string>
 </resources>

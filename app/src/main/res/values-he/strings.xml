@@ -2808,4 +2808,15 @@
     <string name="navigation_full_unavailable">שבירת אור דורשת Android 13 ומעלה.</string>
     <string name="navigation_glass_clarity">צלילות הזכוכית</string>
     <string name="navigation_glass_outlines">קצוות מוארים</string>
+    <string name="home_daily_mix">המיקס היומי</string>
+    <string name="home_shortcuts">גישה מהירה</string>
+    <string name="home_empty_suggestions">כדי לקבל כאן המלצות, אפשר להאזין למוזיקה או לשמור אותה.</string>
+    <string name="home_empty_recents">כדי ששיר יופיע כאן, יש להשמיע אותו.</string>
+    <string name="home_empty_filter">אין תוצאות לפעילות הזו. כדאי לנסות מסנן אחר.</string>
+    <string name="home_all_hidden">כל הקטעים מוסתרים.</string>
+    <string name="home_restore_hint">אפשר להציג אותם שוב דרך ״עריכה״.</string>
+    <string name="explore_artist_releases">חדש מהאמנים שלך</string>
+    <string name="explore_chart_empty">מצעד השירים אינו זמין כרגע</string>
+    <string name="explore_releases_empty">אין כרגע מוזיקה חדשה</string>
+    <string name="explore_play_release">השמעת %1$s</string>
 </resources>

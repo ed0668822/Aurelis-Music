@@ -2779,4 +2779,15 @@
     <string name="navigation_full_unavailable">A refração requer Android 13 ou posterior.</string>
     <string name="navigation_glass_clarity">Transparência do vidro</string>
     <string name="navigation_glass_outlines">Bordas iluminadas</string>
+    <string name="home_daily_mix">Mix do dia</string>
+    <string name="home_shortcuts">Acesso rápido</string>
+    <string name="home_empty_suggestions">Ouça ou salve músicas para receber sugestões aqui.</string>
+    <string name="home_empty_recents">Toque uma música para que ela apareça aqui.</string>
+    <string name="home_empty_filter">Nenhum resultado para esta atividade. Tente outro filtro.</string>
+    <string name="home_all_hidden">Todas as seções estão ocultas.</string>
+    <string name="home_restore_hint">Toque em “Editar” para exibi-las novamente.</string>
+    <string name="explore_artist_releases">Novidades dos seus artistas</string>
+    <string name="explore_chart_empty">O ranking de músicas não está disponível no momento</string>
+    <string name="explore_releases_empty">Nenhum lançamento disponível no momento</string>
+    <string name="explore_play_release">Reproduzir %1$s</string>
 </resources>

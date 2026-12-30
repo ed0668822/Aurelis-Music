@@ -2774,4 +2774,15 @@
     <string name="navigation_full_unavailable">Lichtbrechung erfordert Android 13 oder höher.</string>
     <string name="navigation_glass_clarity">Glasklarheit</string>
     <string name="navigation_glass_outlines">Leuchtende Ränder</string>
+    <string name="home_daily_mix">Mix des Tages</string>
+    <string name="home_shortcuts">Schnellzugriff</string>
+    <string name="home_empty_suggestions">Höre oder speichere Musik, um hier Vorschläge zu erhalten.</string>
+    <string name="home_empty_recents">Spiele einen Song ab, damit er hier erscheint.</string>
+    <string name="home_empty_filter">Keine Treffer für diese Aktivität. Versuche einen anderen Filter.</string>
+    <string name="home_all_hidden">Alle Bereiche sind ausgeblendet.</string>
+    <string name="home_restore_hint">Unter „Bearbeiten“ kannst du sie wieder einblenden.</string>
+    <string name="explore_artist_releases">Neues von deinen Künstlern</string>
+    <string name="explore_chart_empty">Derzeit sind keine Songcharts verfügbar</string>
+    <string name="explore_releases_empty">Derzeit sind keine Neuerscheinungen verfügbar</string>
+    <string name="explore_play_release">%1$s abspielen</string>
 </resources>

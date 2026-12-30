@@ -2621,4 +2621,15 @@
     <string name="navigation_full_unavailable">굴절 효과에는 Android 13 이상이 필요합니다.</string>
     <string name="navigation_glass_clarity">유리 투명도</string>
     <string name="navigation_glass_outlines">빛나는 테두리</string>
+    <string name="home_daily_mix">오늘의 믹스</string>
+    <string name="home_shortcuts">바로가기</string>
+    <string name="home_empty_suggestions">음악을 듣거나 저장하면 여기에 추천 음악이 표시됩니다.</string>
+    <string name="home_empty_recents">곡을 재생하면 여기에 표시됩니다.</string>
+    <string name="home_empty_filter">이 활동에 맞는 결과가 없습니다. 다른 필터를 사용해 보세요.</string>
+    <string name="home_all_hidden">모든 섹션이 숨겨져 있습니다.</string>
+    <string name="home_restore_hint">‘편집’에서 다시 표시할 수 있습니다.</string>
+    <string name="explore_artist_releases">좋아하는 아티스트의 신곡</string>
+    <string name="explore_chart_empty">현재 인기곡 차트를 이용할 수 없습니다</string>
+    <string name="explore_releases_empty">현재 새로 발매된 음악이 없습니다</string>
+    <string name="explore_play_release">%1$s 재생</string>
 </resources>

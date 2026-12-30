@@ -2731,4 +2731,15 @@
     <string name="navigation_full_unavailable">Işık kırılması için Android 13 veya üzeri gerekir.</string>
     <string name="navigation_glass_clarity">Cam netliği</string>
     <string name="navigation_glass_outlines">Işıklı kenarlar</string>
+    <string name="home_daily_mix">Günün miksi</string>
+    <string name="home_shortcuts">Hızlı erişim</string>
+    <string name="home_empty_suggestions">Burada öneri görmek için müzik dinle veya kaydet.</string>
+    <string name="home_empty_recents">Bir şarkıyı burada görmek için çal.</string>
+    <string name="home_empty_filter">Bu etkinlik için sonuç bulunamadı. Başka bir filtre dene.</string>
+    <string name="home_all_hidden">Tüm bölümler gizli.</string>
+    <string name="home_restore_hint">Bölümleri tekrar göstermek için “Düzenle”ye dokun.</string>
+    <string name="explore_artist_releases">Sevdiğin sanatçılardan yeni çıkanlar</string>
+    <string name="explore_chart_empty">Şarkı sıralaması şu anda kullanılamıyor</string>
+    <string name="explore_releases_empty">Şu anda yeni çıkan müzik yok</string>
+    <string name="explore_play_release">%1$s parçasını çal</string>
 </resources>

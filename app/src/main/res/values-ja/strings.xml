@@ -2745,4 +2745,15 @@
     <string name="navigation_full_unavailable">屈折には Android 13 以降が必要です。</string>
     <string name="navigation_glass_clarity">ガラスの透明度</string>
     <string name="navigation_glass_outlines">光る輪郭</string>
+    <string name="home_daily_mix">今日のミックス</string>
+    <string name="home_shortcuts">クイックアクセス</string>
+    <string name="home_empty_suggestions">音楽を聴いたり保存したりすると、ここにおすすめが表示されます。</string>
+    <string name="home_empty_recents">曲を再生すると、ここに表示されます。</string>
+    <string name="home_empty_filter">このアクティビティに一致する曲がありません。別のフィルタをお試しください。</string>
+    <string name="home_all_hidden">すべてのセクションが非表示です。</string>
+    <string name="home_restore_hint">「編集」から再表示できます。</string>
+    <string name="explore_artist_releases">お気に入りのアーティストの新作</string>
+    <string name="explore_chart_empty">現在、楽曲ランキングは利用できません</string>
+    <string name="explore_releases_empty">現在、新着リリースはありません</string>
+    <string name="explore_play_release">%1$s を再生</string>
 </resources>

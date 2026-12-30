@@ -2774,4 +2774,15 @@
     <string name="navigation_full_unavailable">अपवर्तन के लिए Android 13 या इसके बाद का वर्शन ज़रूरी है।</string>
     <string name="navigation_glass_clarity">काँच की स्पष्टता</string>
     <string name="navigation_glass_outlines">चमकते किनारे</string>
+    <string name="home_daily_mix">आज का मिक्स</string>
+    <string name="home_shortcuts">त्वरित ऐक्सेस</string>
+    <string name="home_empty_suggestions">यहाँ सुझाव पाने के लिए संगीत सुनें या सेव करें।</string>
+    <string name="home_empty_recents">किसी गाने को यहाँ देखने के लिए उसे चलाएँ।</string>
+    <string name="home_empty_filter">इस गतिविधि के लिए कोई नतीजा नहीं मिला। कोई दूसरा फ़िल्टर आज़माएँ।</string>
+    <string name="home_all_hidden">सभी सेक्शन छिपे हुए हैं।</string>
+    <string name="home_restore_hint">उन्हें फिर से दिखाने के लिए ‘बदलें’ पर टैप करें।</string>
+    <string name="explore_artist_releases">आपके पसंदीदा कलाकारों की नई रिलीज़</string>
+    <string name="explore_chart_empty">फ़िलहाल गानों की रैंकिंग उपलब्ध नहीं है</string>
+    <string name="explore_releases_empty">फ़िलहाल कोई नई रिलीज़ उपलब्ध नहीं है</string>
+    <string name="explore_play_release">%1$s चलाएँ</string>
 </resources>

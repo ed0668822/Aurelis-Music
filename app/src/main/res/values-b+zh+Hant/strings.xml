@@ -2719,4 +2719,15 @@
     <string name="navigation_full_unavailable">折射效果需要 Android 13 以上版本。</string>
     <string name="navigation_glass_clarity">玻璃清晰度</string>
     <string name="navigation_glass_outlines">發光邊緣</string>
+    <string name="home_daily_mix">每日混音</string>
+    <string name="home_shortcuts">快速存取</string>
+    <string name="home_empty_suggestions">聆聽或儲存音樂後，這裡就會顯示推薦內容。</string>
+    <string name="home_empty_recents">播放歌曲後，歌曲就會顯示在這裡。</string>
+    <string name="home_empty_filter">找不到符合這項活動的結果。請試試其他篩選條件。</string>
+    <string name="home_all_hidden">所有區塊均已隱藏。</string>
+    <string name="home_restore_hint">點選「編輯」即可重新顯示這些區塊。</string>
+    <string name="explore_artist_releases">你喜愛的藝人的新作</string>
+    <string name="explore_chart_empty">目前無法查看歌曲排行榜</string>
+    <string name="explore_releases_empty">目前沒有新發行的音樂</string>
+    <string name="explore_play_release">播放「%1$s」</string>
 </resources>

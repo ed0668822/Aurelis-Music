@@ -2775,4 +2775,15 @@
     <string name="navigation_full_unavailable">La réfraction nécessite Android 13 ou une version ultérieure.</string>
     <string name="navigation_glass_clarity">Clarté du verre</string>
     <string name="navigation_glass_outlines">Bords lumineux</string>
+    <string name="home_daily_mix">Mix du jour</string>
+    <string name="home_shortcuts">Accès rapide</string>
+    <string name="home_empty_suggestions">Écoute ou enregistre de la musique pour voir des suggestions ici.</string>
+    <string name="home_empty_recents">Écoute un titre pour le voir ici.</string>
+    <string name="home_empty_filter">Aucun résultat pour cette activité. Essaie un autre filtre.</string>
+    <string name="home_all_hidden">Toutes les sections sont masquées.</string>
+    <string name="home_restore_hint">Pour les réafficher, appuie sur « Modifier ».</string>
+    <string name="explore_artist_releases">Nouveautés de tes artistes</string>
+    <string name="explore_chart_empty">Aucun classement de titres disponible pour le moment</string>
+    <string name="explore_releases_empty">Aucune nouveauté disponible pour le moment</string>
+    <string name="explore_play_release">Écouter %1$s</string>
 </resources>

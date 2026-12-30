@@ -2840,4 +2840,15 @@
     <string name="navigation_full_unavailable">Załamanie światła wymaga Androida 13 lub nowszego.</string>
     <string name="navigation_glass_clarity">Przejrzystość szkła</string>
     <string name="navigation_glass_outlines">Podświetlone krawędzie</string>
+    <string name="home_daily_mix">Miks dnia</string>
+    <string name="home_shortcuts">Szybki dostęp</string>
+    <string name="home_empty_suggestions">Słuchaj muzyki lub ją zapisuj, aby zobaczyć tu propozycje.</string>
+    <string name="home_empty_recents">Odtwórz utwór, aby pojawił się tutaj.</string>
+    <string name="home_empty_filter">Brak wyników dla tej aktywności. Wypróbuj inny filtr.</string>
+    <string name="home_all_hidden">Wszystkie sekcje są ukryte.</string>
+    <string name="home_restore_hint">Aby je ponownie wyświetlić, wybierz „Edytuj”.</string>
+    <string name="explore_artist_releases">Nowości od Twoich wykonawców</string>
+    <string name="explore_chart_empty">Lista przebojów jest teraz niedostępna</string>
+    <string name="explore_releases_empty">Brak nowych wydań w tej chwili</string>
+    <string name="explore_play_release">Odtwórz %1$s</string>
 </resources>

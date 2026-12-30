@@ -2744,4 +2744,15 @@
     <string name="navigation_full_unavailable">Pembiasan memerlukan Android 13 atau lebih baru.</string>
     <string name="navigation_glass_clarity">Kejernihan kaca</string>
     <string name="navigation_glass_outlines">Tepi bercahaya</string>
+    <string name="home_daily_mix">Mix harian</string>
+    <string name="home_shortcuts">Akses cepat</string>
+    <string name="home_empty_suggestions">Dengarkan atau simpan musik untuk mendapatkan saran di sini.</string>
+    <string name="home_empty_recents">Putar lagu agar muncul di sini.</string>
+    <string name="home_empty_filter">Tidak ada hasil untuk aktivitas ini. Coba filter lain.</string>
+    <string name="home_all_hidden">Semua bagian disembunyikan.</string>
+    <string name="home_restore_hint">Pilih Edit untuk menampilkannya kembali.</string>
+    <string name="explore_artist_releases">Rilisan baru dari artis favoritmu</string>
+    <string name="explore_chart_empty">Tangga lagu belum tersedia saat ini</string>
+    <string name="explore_releases_empty">Belum ada rilisan baru saat ini</string>
+    <string name="explore_play_release">Putar %1$s</string>
 </resources>

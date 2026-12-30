@@ -2750,4 +2750,15 @@
     <string name="navigation_full_unavailable">การหักเหของแสงต้องใช้ Android 13 ขึ้นไป</string>
     <string name="navigation_glass_clarity">ความใสของกระจก</string>
     <string name="navigation_glass_outlines">ขอบเรืองแสง</string>
+    <string name="home_daily_mix">มิกซ์ประจำวัน</string>
+    <string name="home_shortcuts">ทางลัด</string>
+    <string name="home_empty_suggestions">ฟังหรือบันทึกเพลงเพื่อรับคำแนะนำที่นี่</string>
+    <string name="home_empty_recents">เล่นเพลงเพื่อให้เพลงนั้นปรากฏที่นี่</string>
+    <string name="home_empty_filter">ไม่พบผลลัพธ์สำหรับกิจกรรมนี้ ลองใช้ตัวกรองอื่น</string>
+    <string name="home_all_hidden">ซ่อนทุกส่วนแล้ว</string>
+    <string name="home_restore_hint">แตะ “แก้ไข” เพื่อแสดงส่วนต่าง ๆ อีกครั้ง</string>
+    <string name="explore_artist_releases">ผลงานใหม่จากศิลปินที่คุณชื่นชอบ</string>
+    <string name="explore_chart_empty">ยังไม่มีชาร์ตเพลงในขณะนี้</string>
+    <string name="explore_releases_empty">ยังไม่มีผลงานใหม่ในขณะนี้</string>
+    <string name="explore_play_release">เล่น %1$s</string>
 </resources>

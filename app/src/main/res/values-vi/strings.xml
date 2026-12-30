@@ -2684,4 +2684,15 @@
     <string name="navigation_full_unavailable">Hiệu ứng khúc xạ cần Android 13 trở lên.</string>
     <string name="navigation_glass_clarity">Độ trong của kính</string>
     <string name="navigation_glass_outlines">Viền phát sáng</string>
+    <string name="home_daily_mix">Bản phối hằng ngày</string>
+    <string name="home_shortcuts">Truy cập nhanh</string>
+    <string name="home_empty_suggestions">Nghe hoặc lưu nhạc để nhận gợi ý tại đây.</string>
+    <string name="home_empty_recents">Phát một bài hát để bài hát đó xuất hiện tại đây.</string>
+    <string name="home_empty_filter">Không có kết quả cho hoạt động này. Hãy thử bộ lọc khác.</string>
+    <string name="home_all_hidden">Tất cả các mục đều đã bị ẩn.</string>
+    <string name="home_restore_hint">Nhấn vào “Chỉnh sửa” để hiển thị lại các mục này.</string>
+    <string name="explore_artist_releases">Nhạc mới từ nghệ sĩ bạn yêu thích</string>
+    <string name="explore_chart_empty">Hiện chưa có bảng xếp hạng bài hát</string>
+    <string name="explore_releases_empty">Hiện chưa có bản phát hành mới</string>
+    <string name="explore_play_release">Phát %1$s</string>
 </resources>

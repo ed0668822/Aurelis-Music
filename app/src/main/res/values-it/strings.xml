@@ -2713,4 +2713,15 @@
     <string name="navigation_full_unavailable">La rifrazione richiede Android 13 o versioni successive.</string>
     <string name="navigation_glass_clarity">Trasparenza del vetro</string>
     <string name="navigation_glass_outlines">Bordi luminosi</string>
+    <string name="home_daily_mix">Mix del giorno</string>
+    <string name="home_shortcuts">Accesso rapido</string>
+    <string name="home_empty_suggestions">Ascolta o salva musica per ricevere suggerimenti qui.</string>
+    <string name="home_empty_recents">Riproduci un brano per vederlo qui.</string>
+    <string name="home_empty_filter">Nessun risultato per questa attività. Prova un altro filtro.</string>
+    <string name="home_all_hidden">Tutte le sezioni sono nascoste.</string>
+    <string name="home_restore_hint">Tocca «Modifica» per mostrarle di nuovo.</string>
+    <string name="explore_artist_releases">Novità dei tuoi artisti</string>
+    <string name="explore_chart_empty">Classifica dei brani al momento non disponibile</string>
+    <string name="explore_releases_empty">Nessuna nuova uscita al momento</string>
+    <string name="explore_play_release">Riproduci %1$s</string>
 </resources>
