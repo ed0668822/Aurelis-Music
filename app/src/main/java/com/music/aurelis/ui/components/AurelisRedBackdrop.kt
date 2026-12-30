@@ -12,7 +12,6 @@ import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -113,13 +112,13 @@ private class BackdropPalette(
 )
 
 private val DarkPalette = BackdropPalette(
-    Color(0xFF0C0B10), Color(0xFFDA304B), 0.19f, Color(0xFF80233E), 0.17f, Color(0xFFDC415D), 0.08f,
+    Color(0xFF0B0B0D), Color(0xFFDA304B), 0.09f, Color(0xFF80233E), 0.07f, Color(0xFFDC415D), 0.03f,
 )
 private val AmoledPalette = BackdropPalette(
-    Color(0xFF000000), Color(0xFFE61C36), 0.12f, Color(0xFF690516), 0.13f, Color(0xFFFA243C), 0.04f,
+    Color.Black, Color(0xFFE61C36), 0.05f, Color(0xFF690516), 0.06f, Color(0xFFFA243C), 0.02f,
 )
 private val LightPalette = BackdropPalette(
-    Color(0xFFFFF6F7), Color(0xFFFA243C), 0.16f, Color(0xFFFFB3BF), 0.30f, Color(0xFFFFD6DC), 0.25f,
+    Color.White, Color(0xFFFA243C), 0.05f, Color(0xFFFFB3BF), 0.10f, Color(0xFFFFD6DC), 0.06f,
 )
 
 /** Per-tab (orb1, orb2) tint; null keeps the theme palette (Home, classic crimson). */
@@ -153,7 +152,8 @@ fun AurelisRedBackdrop(
         else -> DarkPalette
     }
     val tint = tabTint(state.activeTab)
-    val spec = tween<Color>(700)
+    val reduced = rememberCatalogReducedMotion()
+    val spec = compactTweenOrSnap<Color>(420, reduced)
     val orb1 by animateColorAsState(
         tint?.first?.let { if (dark) it else lerp(palette.orb1, it, 0.5f) } ?: palette.orb1, spec, label = "orb1",
     )
@@ -161,14 +161,16 @@ fun AurelisRedBackdrop(
         tint?.second?.let { if (dark) it else lerp(palette.orb2, it, 0.35f) } ?: palette.orb2, spec, label = "orb2",
     )
     val accent by animateColorAsState(palette.accent, spec, label = "accent")
-    val base by animateColorAsState(palette.base, tween(260), label = "base")
+    val base by animateColorAsState(palette.base, compactTweenOrSnap(260, reduced), label = "base")
     val searchTab = state.activeTab == MotionBackdropState.TAB_SEARCH
     val dim = remember { Animatable(0f) }
-    LaunchedEffect(state) {
-        snapshotFlow { state.dimFactor }.collect { dim.animateTo(it, tween(420)) }
+    LaunchedEffect(state, reduced) {
+        snapshotFlow { state.dimFactor }.collectLatest {
+            if (reduced) dim.snapTo(it) else dim.animateTo(it, compactTweenOrSnap(320, reduced))
+        }
     }
 
-    val running = rememberBackdropDrifting()
+    val running = !reduced && rememberBackdropDrifting()
     val time = remember { mutableFloatStateOf(0f) }
     val visible by rememberUpdatedState(motionVisible)
     LaunchedEffect(running) {
@@ -187,7 +189,7 @@ fun AurelisRedBackdrop(
         }
     }
 
-    val layout = BackdropLayoutArgs(palette, orb1, orb2, accent, base, searchTab)
+    val layout = BackdropLayoutArgs(palette, orb1, orb2, accent, base, searchTab, reduced)
     Box(modifier.fillMaxSize()) {
         if (Build.VERSION.SDK_INT >= 33) {
             AgslBackdrop(state, layout, dim, time)
@@ -204,11 +206,16 @@ private class BackdropLayoutArgs(
     val accent: Color,
     val base: Color,
     val searchTab: Boolean,
-)
+    val reduced: Boolean,
+) {
+    fun scroll(state: MotionBackdropState): Float =
+        if (reduced) 0f else state.scrollOffsetPx / MotionBackdropState.WRAP_PX * PI.toFloat()
+}
 
-private fun BackdropLayoutArgs.intensity(dim: Float, velocity: Float): Float {
+private fun BackdropLayoutArgs.intensity(dim: Float, state: MotionBackdropState): Float {
     val dimmed = if (searchTab) 1f - 0.30f * dim else 1f
-    return dimmed * (1f + (abs(velocity) / 80f).coerceAtMost(0.12f))
+    if (reduced) return dimmed
+    return dimmed * (1f + (abs(state.scrollVelocity) / 80f).coerceAtMost(0.12f))
 }
 
 private const val AGSL = """
@@ -228,7 +235,7 @@ float orb(float2 uv, float2 c, float r) {
 
 half4 main(float2 p) {
     float2 uv = p / uSize;
-    float3 col = mix(uBase.rgb, uBase.rgb * 0.88, uv.y);
+    float3 col = mix(uBase.rgb, uBase.rgb * 0.975, uv.y);
     float s = sin(uScroll);
     float c = cos(uScroll);
     float b1 = 1.0 + 0.045 * sin(uTime * 0.31);
@@ -258,12 +265,12 @@ private fun AgslBackdrop(
     val brush = remember(shader) { ShaderBrush(shader) }
     Box(
         Modifier.fillMaxSize().drawBehind {
-            val k = a.intensity(dim.value, state.scrollVelocity)
+            val k = a.intensity(dim.value, state)
             shader.setFloatUniform("uSize", size.width, size.height)
             shader.setFloatUniform("uTime", time.floatValue)
             shader.setFloatUniform(
                 "uScroll",
-                state.scrollOffsetPx / MotionBackdropState.WRAP_PX * PI.toFloat(),
+                a.scroll(state),
             )
             shader.setFloatUniform("uBase", a.base.red, a.base.green, a.base.blue, 1f)
             shader.setFloatUniform("uO1", a.orb1.red, a.orb1.green, a.orb1.blue, a.palette.orb1Alpha * k)
@@ -295,12 +302,12 @@ private fun CanvasBackdrop(
         Modifier.fillMaxSize().drawBehind {
             val w = size.width
             val h = size.height
-            val k = a.intensity(dim.value, state.scrollVelocity)
+            val k = a.intensity(dim.value, state)
             val t = time.floatValue
-            val sc = state.scrollOffsetPx / MotionBackdropState.WRAP_PX * PI.toFloat()
+            val sc = a.scroll(state)
             val s = sin(sc)
             val c = cos(sc)
-            drawRect(Brush.verticalGradient(listOf(a.base, lerp(a.base, Color.Black, 0.12f))))
+            drawRect(Brush.verticalGradient(listOf(a.base, lerp(a.base, Color.Black, 0.025f))))
             fun orb(color: Color, alpha: Float, cx: Float, cy: Float, r: Float) {
                 drawRect(
                     Brush.radialGradient(
@@ -328,7 +335,6 @@ private fun rememberBackdropDrifting(): Boolean {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val lifecycle by owner.lifecycle.currentStateAsState()
-    val reduced = rememberReducedMotion()
     val power = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     val saver = remember { mutableStateOf(power.isPowerSaveMode) }
     val hot = remember { mutableStateOf(false) }
@@ -356,5 +362,5 @@ private fun rememberBackdropDrifting(): Boolean {
             }
         }
     }
-    return lifecycle.isAtLeast(Lifecycle.State.RESUMED) && !reduced && !saver.value && !hot.value
+    return lifecycle.isAtLeast(Lifecycle.State.RESUMED) && !saver.value && !hot.value
 }

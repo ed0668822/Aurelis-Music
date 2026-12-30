@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -57,8 +58,14 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
 import kotlinx.coroutines.flow.collectLatest
 
@@ -78,6 +85,7 @@ fun isReducedMotionActive(
  */
 @Composable
 fun rememberReducedMotion(): Boolean {
+    LocalCatalogReducedMotion.current?.let { return it }
     val context = LocalContext.current
     val appReduce by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val systemScale = remember(context) {
@@ -90,6 +98,16 @@ fun rememberReducedMotion(): Boolean {
         }.getOrDefault(1f)
     }
     return isReducedMotionActive(appReduce, systemScale)
+}
+
+internal val LocalCatalogReducedMotion = compositionLocalOf<Boolean?> { null }
+
+/** Read the live window scale once per catalog surface, including changes while it is open. */
+@Composable
+internal fun rememberCatalogReducedMotion(): Boolean {
+    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale] ?: return rememberReducedMotion()
+    val appReduce by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    return isReducedMotionActive(appReduce, scale.scaleFactor)
 }
 
 /** Returns a reduced-motion-safe animation spec (`snap()` when reduced motion is enabled). */
@@ -186,8 +204,13 @@ fun ProvideSharedShimmerClock(
     active: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val clock = LocalShimmerProgress.current ?: rememberShimmerClock(active, rememberCatalogReducedMotion())
+    CompositionLocalProvider(LocalShimmerProgress provides clock, content = content)
+}
+
+@Composable
+internal fun rememberShimmerClock(active: Boolean, reducedMotion: Boolean): State<Float> {
     val clock = remember { SharedShimmerClock() }
-    val reducedMotion = rememberReducedMotion()
     val onScreen by rememberUpdatedState(active)
     LaunchedEffect(clock, reducedMotion) {
         if (reducedMotion) return@LaunchedEffect
@@ -213,7 +236,7 @@ fun ProvideSharedShimmerClock(
         }
     }
     // Keep providing the clock while covered so tiles never start local ones.
-    CompositionLocalProvider(LocalShimmerProgress provides clock, content = content)
+    return clock
 }
 
 /**
@@ -263,20 +286,31 @@ fun Modifier.liquidGlassShimmer(
     }
 }
 
-/** Row-shaped skeleton loader for Search results (replaces square card placeholders). */
+/** Announce the loading group once, without exposing individual placeholder shapes. */
+@Composable
+internal fun Modifier.catalogLoading(): Modifier {
+    val label = stringResource(R.string.compact_music_loading)
+    return clearAndSetSemantics {
+        contentDescription = label
+        progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+    }
+}
+
+/** Row-shaped skeleton loader for Search results and radio. */
 @Composable
 fun CompactRowSkeletonList(
     count: Int = 5,
     modifier: Modifier = Modifier,
 ) {
-    val baseColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    val baseColor = CompactCatalog.placeholder
     val highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f)
     ProvideSharedShimmerClock {
         Column(
             modifier = modifier
                 .fillMaxWidth()
+                .catalogLoading()
                 .padding(horizontal = CompactSpacing.PageMargin),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterLg),
         ) {
             val titleFractions = listOf(0.66f, 0.52f, 0.72f, 0.48f, 0.60f)
             repeat(count) { idx ->
@@ -308,7 +342,7 @@ fun CompactRowSkeletonList(
                                 .height(11.dp)
                                 .clip(CompactShapes.Small)
                                 .liquidGlassShimmer(
-                                    baseColor = baseColor.copy(alpha = 0.48f),
+                                    baseColor = baseColor.copy(alpha = 0.08f),
                                     highlightColor = highlightColor,
                                 ),
                         )

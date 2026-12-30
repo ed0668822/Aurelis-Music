@@ -45,6 +45,8 @@
     <string name="retry">Coba lagi</string>
     <string name="shuffle">Acak</string>
     <string name="more">Lainnya</string>
+    <string name="compact_music_loading">Memuat musik…</string>
+    <string name="compact_more_for_track">Opsi lainnya untuk %1$s</string>
     <string name="add_to_playlist">Tambahkan ke playlist</string>
     <string name="add_to_library">Tambahkan ke perpustakaan</string>
     <string name="remove_from_library">Hapus dari perpustakaan</string>

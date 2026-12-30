@@ -5,8 +5,6 @@ package com.music.aurelis.ui.components
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,10 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,12 +29,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,27 +52,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.music.aurelis.R
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
 import com.music.aurelis.ui.theme.AccentRed
-import com.music.aurelis.ui.theme.rememberArtworkPalette
 
 /**
  * Centralized neutral geometry, sizing, and color tokens for shared editorial controls
@@ -86,7 +79,7 @@ import com.music.aurelis.ui.theme.rememberArtworkPalette
 object EditorialTokens {
     // Chips
     val ChipShape = RoundedCornerShape(8.dp)
-    val ChipMinHeight = 36.dp
+    val ChipMinHeight = CompactSpacing.TouchTarget
     val ChipHorizontalPadding = 14.dp
     val ChipVerticalPadding = 8.dp
     val ChipSpacing = 8.dp
@@ -113,7 +106,7 @@ object EditorialTokens {
     val SegmentedThumbShape = RoundedCornerShape(8.dp)
     val SegmentedTrackPadding = 3.dp
     val SegmentedItemGap = 2.dp
-    val SegmentedMinHeight = 36.dp
+    val SegmentedMinHeight = CompactSpacing.TouchTarget
     const val SegmentedTrackAlpha = 0.08f
 
     @Composable
@@ -139,7 +132,7 @@ object EditorialTokens {
     // Search field
     val SearchFieldShape = RoundedCornerShape(12.dp)
     val SearchFieldMinHeight = 48.dp
-    val SearchClearTouchTarget = 48.dp
+    val SearchClearTouchTarget = CompactSpacing.TouchTarget
     val SearchClearBadgeSize = 26.dp
 
     @Composable
@@ -203,32 +196,31 @@ fun EditorialTonalIconButton(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurface,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    size: Dp = 38.dp,
-    iconSize: Dp = 18.dp,
+    size: Dp = CompactSpacing.TouchTarget,
+    iconSize: Dp = 21.dp,
 ) {
     Box(
         modifier = modifier
-            .size(size)
+            .size(size.coerceAtLeast(CompactSpacing.TouchTarget))
             .pressScale()
             .clip(CircleShape)
             .background(containerColor)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
+            contentDescription = contentDescription ?: stringResource(
+                if (icon == Icons.Rounded.AutoAwesome) R.string.diwali_title else R.string.more,
+            ),
+            tint = if (tint == AccentRed) CompactCatalog.actionInk else tint,
             modifier = Modifier.size(iconSize),
         )
     }
 }
 
-/**
- * Neutral rounded-rectangle filter chip using [EditorialTokens].
- * Uses faint ink when unselected and solid ink with surface text when selected.
- */
+/** The check mark and selected state communicate the choice independently of color. */
 @Composable
 fun EditorialFilterChip(
     label: String,
@@ -236,27 +228,18 @@ fun EditorialFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val reducedMotion = rememberReducedMotion()
     val haptics = rememberHaptics()
     val discovery = LocalCrimsonList.current != null
-    val chipAnimSpec = if (!selected || reducedMotion) snap<Color>() else tween<Color>(120)
-    val containerColor by animateColorAsState(
-        targetValue = EditorialTokens.chipContainerColor(selected),
-        animationSpec = chipAnimSpec,
-        label = "editorialChipBg",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = EditorialTokens.chipContentColor(selected),
-        animationSpec = chipAnimSpec,
-        label = "editorialChipFg",
-    )
+    // Change foreground and background together so contrast never drops mid-transition.
+    val containerColor = EditorialTokens.chipContainerColor(selected)
+    val contentColor = EditorialTokens.chipContentColor(selected)
     Box(
         modifier = modifier
             .pressScale()
-            .clip(if (LocalCrimsonList.current != null) RoundedCornerShape(50) else EditorialTokens.ChipShape)
+            .clip(if (discovery) CompactShapes.Pill else EditorialTokens.ChipShape)
             .background(containerColor)
-            .then(if (discovery) Modifier.semantics { this.selected = selected } else Modifier)
-            .clickable {
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Button) {
                 haptics.play(Haptic.Select)
                 onClick()
             }
@@ -273,7 +256,7 @@ fun EditorialFilterChip(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
+                style = CompactCatalog.button.copy(
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 ),
                 color = contentColor,
@@ -505,7 +488,7 @@ fun EditorialSearchField(
                 modifier = Modifier
                     .size(EditorialTokens.SearchClearTouchTarget)
                     .clip(CircleShape)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         if (onClear != null) {
                             onClear()
                         } else {
@@ -524,7 +507,7 @@ fun EditorialSearchField(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = clearContentDescription,
+                        contentDescription = clearContentDescription ?: stringResource(R.string.clear_search),
                         tint = placeholderColor,
                         modifier = Modifier.size(16.dp),
                     )
@@ -552,113 +535,20 @@ fun EditorialSpotlightCard(
     aspectRatio: Float = 16f / 10f,
     fallbackColors: List<Color> = listOf(Color(0xFF23262F), Color(0xFF121318)),
 ) {
-    val shape = CompactShapes.ExtraLarge
-    val palette = rememberArtworkPalette(
-        imageUrl = artworkUrl,
-        dark = true,
+    CompactFeatureCard(
+        title = title,
+        subtitle = subtitle,
+        artworkUrl = artworkUrl,
+        onClick = onClick,
+        onLongPress = onLongPress,
+        modifier = modifier.fillMaxWidth(),
+        badge = eyebrow,
+        fallbackColors = fallbackColors,
+        aspectRatio = aspectRatio,
         artPx = HEADER_ART_PX,
+        showPlayBadge = true,
+        playContentDescription = playContentDescription ?: stringResource(R.string.play),
     )
-    val washTint = if (!artworkUrl.isNullOrBlank()) palette.wash else fallbackColors.first()
-    val request = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = HEADER_ART_PX)
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(aspectRatio)
-            .clip(shape)
-            .background(Brush.linearGradient(fallbackColors))
-            .thumbnailBorder(shape)
-            .pressScale(pressedScale = 0.985f)
-            .longPressMenuClickable(
-                onClick = onClick,
-                onLongClick = onLongPress,
-            ),
-    ) {
-        if (request != null) {
-            AsyncImage(
-                model = request,
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.14f),
-                        0.38f to Color.Transparent,
-                        0.66f to washTint.copy(alpha = 0.68f),
-                        1.0f to Color.Black.copy(alpha = 0.90f),
-                    ),
-                ),
-        )
-        if (!eyebrow.isNullOrBlank()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(CompactSpacing.GutterMd)
-                    .clip(CompactShapes.Pill)
-                    .background(Color.Black.copy(alpha = 0.56f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.16f), CompactShapes.Pill)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = eyebrow.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.84f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Spacer(Modifier.width(CompactSpacing.GutterMd))
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .pressScale()
-                    .clip(CircleShape)
-                    .background(AccentRed)
-                    .clickable(onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = playContentDescription,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
-    }
 }
 
 /**
@@ -687,49 +577,16 @@ fun EditorialArtistSpotlightRow(
             key = { "$keyPrefix:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
             contentType = { "artist_circle_card" },
         ) { item ->
-            Column(
-                modifier = Modifier
-                    .width(cardWidth)
-                    .clip(CompactShapes.Medium)
-                    .pressScale()
-                    .longPressMenuClickable(
-                        onClick = { onItemClick(item) },
-                        onLongClick = { onItemLongPress(item) },
-                    )
-                    .padding(bottom = CompactSpacing.GutterXs),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CompactArtworkBox(
-                    artworkUrl = item.thumbnailUrl,
-                    contentDescription = item.title,
-                    shape = CircleShape,
-                    fallbackIcon = Icons.Rounded.Mic,
-                    artPx = CARD_ART_PX,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f),
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (item.subtitle.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = item.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            CompactSquareCard(
+                title = item.title,
+                subtitle = item.subtitle,
+                artworkUrl = item.thumbnailUrl,
+                onClick = { onItemClick(item) },
+                onLongPress = { onItemLongPress(item) },
+                isCircular = true,
+                fallbackIcon = Icons.Rounded.Mic,
+                modifier = Modifier.width(cardWidth),
+            )
         }
     }
 }
@@ -765,8 +622,8 @@ fun EditorialCompactReleaseRow(
                 modifier = Modifier
                     .width(276.dp)
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    .background(CompactCatalog.card)
+                    .border(CompactSpacing.Hairline, CompactCatalog.divider, shape)
                     .pressScale(pressedScale = 0.985f)
                     .longPressMenuClickable(
                         onClick = { onItemClick(item) },
@@ -778,7 +635,7 @@ fun EditorialCompactReleaseRow(
             ) {
                 CompactArtworkBox(
                     artworkUrl = item.thumbnailUrl,
-                    contentDescription = item.title,
+                    contentDescription = null,
                     shape = if (item.browseId?.startsWith("UC") == true) CircleShape else CompactShapes.TrackArt,
                     artPx = CARD_ART_PX,
                     modifier = Modifier.size(74.dp),
@@ -789,7 +646,7 @@ fun EditorialCompactReleaseRow(
                 ) {
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = CompactCatalog.itemTitle,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -797,9 +654,9 @@ fun EditorialCompactReleaseRow(
                     if (item.subtitle.isNotBlank()) {
                         Text(
                             text = item.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            style = CompactCatalog.metadata,
+                            color = CompactCatalog.secondaryInk,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

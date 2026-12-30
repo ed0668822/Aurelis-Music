@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.ui.theme.rememberArtworkPalette
@@ -74,11 +75,11 @@ internal fun CrimsonList(
     header: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val reduced = rememberReducedMotion()
-    val red = Color(0xFF88425A)
+    val reduced = rememberCatalogReducedMotion()
+    val red = CrimsonAction
     val tint = if (artwork.isNullOrBlank()) red else {
         val palette = rememberArtworkPalette(imageUrl = artwork, artPx = CARD_ART_PX)
-        lerp(red, palette.wash, 0.82f)
+        lerp(red, palette.wash, 0.65f)
     }
     val direction = LocalLayoutDirection.current
     val density = LocalDensity.current
@@ -98,14 +99,21 @@ internal fun CrimsonList(
         }
     }
 
-    CompositionLocalProvider(LocalCrimsonList provides state) {
+    // Home owns a visibility-aware clock. Reuse it rather than starting one per cover.
+    val shimmer = LocalShimmerProgress.current ?: rememberShimmerClock(active = true, reducedMotion = reduced)
+    CompositionLocalProvider(
+        LocalCrimsonList provides state,
+        LocalCatalogReducedMotion provides reduced,
+        LocalShimmerProgress provides shimmer,
+        LocalPlayingBarsMotion provides (LocalPlayingBarsMotion.current && !reduced),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithCache {
                     val limit = 48.dp.toPx()
                     val wash = Brush.radialGradient(
-                        listOf(tint.copy(alpha = 0.26f), tint.copy(alpha = 0.08f), tint.copy(alpha = 0f)),
+                        listOf(tint.copy(alpha = 0.10f), tint.copy(alpha = 0.04f), tint.copy(alpha = 0f)),
                         center = Offset(size.width * 0.72f, statusTopDp.toPx() + 24.dp.toPx()),
                         radius = 430.dp.toPx(),
                     )
@@ -207,12 +215,13 @@ internal fun CrimsonList(
 @Composable
 internal fun Modifier.crimsonHeading(): Modifier {
     val state = LocalCrimsonList.current ?: return this
-    if (rememberReducedMotion()) return this
+    if (rememberReducedMotion() || LocalDensity.current.fontScale >= 1.3f) return this
+    val pivot = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else 0f
     return graphicsLayer {
         val range = 56.dp.toPx()
         val fraction = (crimsonScrollPx(state, range) / range).coerceIn(0f, 1f)
-        transformOrigin = TransformOrigin(0f, 0.5f)
-        val scale = 1f - 0.34f * fraction
+        transformOrigin = TransformOrigin(pivot, 0.5f)
+        val scale = 1f - 0.22f * fraction
         scaleX = scale
         scaleY = scale
     }

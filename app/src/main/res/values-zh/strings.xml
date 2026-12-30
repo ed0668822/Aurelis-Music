@@ -45,6 +45,8 @@
     <string name="retry">重试</string>
     <string name="shuffle">随机播放</string>
     <string name="more">更多</string>
+    <string name="compact_music_loading">正在加载音乐…</string>
+    <string name="compact_more_for_track">“%1$s”的更多选项</string>
     <string name="add_to_playlist">添加到播放列表</string>
     <string name="add_to_library">添加到资料库</string>
     <string name="remove_from_library">从资料库中移除</string>

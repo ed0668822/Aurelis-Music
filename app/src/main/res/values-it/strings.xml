@@ -47,6 +47,8 @@
     <string name="retry">Riprova</string>
     <string name="shuffle">Casuale</string>
     <string name="more">Altro</string>
+    <string name="compact_music_loading">Caricamento della musica…</string>
+    <string name="compact_more_for_track">Altre opzioni per %1$s</string>
     <string name="auto_quick_picks">Scelte rapide</string>
     <string name="auto_recents">Recenti</string>
     <string name="auto_liked">Brani che ti piacciono</string>

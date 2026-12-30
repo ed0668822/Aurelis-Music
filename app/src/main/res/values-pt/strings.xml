@@ -48,6 +48,8 @@
     <string name="retry">Tentar novamente</string>
     <string name="shuffle">Aleatório</string>
     <string name="more">Mais</string>
+    <string name="compact_music_loading">Carregando música…</string>
+    <string name="compact_more_for_track">Mais opções para %1$s</string>
     <string name="add_to_playlist">Adicionar à playlist</string>
     <string name="add_to_library">Adicionar à biblioteca</string>
     <string name="remove_from_library">Remover da biblioteca</string>

@@ -49,6 +49,8 @@
     <string name="retry">재시도</string>
     <string name="shuffle">셔플</string>
     <string name="more">더보기</string>
+    <string name="compact_music_loading">음악 불러오는 중…</string>
+    <string name="compact_more_for_track">%1$s 추가 옵션</string>
     <string name="lyrics_offset">가사 오프셋</string>
     <string name="auto_quick_picks">빠른 선곡</string>
     <string name="auto_recents">최근</string>

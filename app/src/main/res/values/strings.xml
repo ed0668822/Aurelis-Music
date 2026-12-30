@@ -54,6 +54,8 @@
     <string name="retry">Retry</string>
     <string name="shuffle">Shuffle</string>
     <string name="more">More</string>
+    <string name="compact_music_loading">Loading music…</string>
+    <string name="compact_more_for_track">More options for %1$s</string>
     <string name="lyrics_offset">Lyrics offset</string>
     <string name="automix_overview">Automix overview</string>
     <string name="auto_quick_picks">Quick picks</string>

@@ -46,6 +46,8 @@
     <string name="retry">Yeniden dene</string>
     <string name="shuffle">Karışık</string>
     <string name="more">Daha fazla</string>
+    <string name="compact_music_loading">Müzik yükleniyor…</string>
+    <string name="compact_more_for_track">%1$s için diğer seçenekler</string>
     <string name="add_to_playlist">Çalma listesine ekle</string>
     <string name="add_to_library">Kitaplığa ekle</string>
     <string name="remove_from_library">Kitaplıktan kaldır</string>

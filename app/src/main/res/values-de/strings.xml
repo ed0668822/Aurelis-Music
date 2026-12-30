@@ -46,6 +46,8 @@
     <string name="retry">Erneut versuchen</string>
     <string name="shuffle">Zufallswiedergabe</string>
     <string name="more">Mehr</string>
+    <string name="compact_music_loading">Musik wird geladen…</string>
+    <string name="compact_more_for_track">Weitere Optionen für %1$s</string>
     <string name="add_to_playlist">Zur Playlist hinzufügen</string>
     <string name="add_to_library">Zur Bibliothek hinzufügen</string>
     <string name="remove_from_library">Aus Bibliothek entfernen</string>

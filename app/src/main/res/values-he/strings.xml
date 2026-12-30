@@ -48,6 +48,8 @@
     <string name="retry">ניסיון חוזר</string>
     <string name="shuffle">ערבוב</string>
     <string name="more">עוד</string>
+    <string name="compact_music_loading">טוען מוזיקה…</string>
+    <string name="compact_more_for_track">אפשרויות נוספות עבור %1$s</string>
     <string name="add_to_playlist">הוספה לפלייליסט</string>
     <string name="add_to_library">הוספה לספרייה</string>
     <string name="remove_from_library">הסרה מהספרייה</string>

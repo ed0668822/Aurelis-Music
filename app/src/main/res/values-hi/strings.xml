@@ -46,6 +46,8 @@
     <string name="retry">फिर कोशिश करें</string>
     <string name="shuffle">शफ़ल</string>
     <string name="more">और</string>
+    <string name="compact_music_loading">संगीत लोड हो रहा है…</string>
+    <string name="compact_more_for_track">%1$s के लिए और विकल्प</string>
     <string name="add_to_playlist">प्लेलिस्ट में जोड़ें</string>
     <string name="add_to_library">लाइब्रेरी में जोड़ें</string>
     <string name="remove_from_library">लाइब्रेरी से हटाएं</string>

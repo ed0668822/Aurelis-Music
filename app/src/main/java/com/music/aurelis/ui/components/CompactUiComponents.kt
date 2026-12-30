@@ -7,9 +7,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import com.music.aurelis.ui.components.SearchPlayingBars
-import com.music.aurelis.ui.components.longPressMenuClickable
-import com.music.aurelis.ui.components.pressScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,15 +47,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -79,7 +82,7 @@ import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.artworkAt
-import com.music.aurelis.ui.theme.AccentRed
+import com.music.aurelis.ui.theme.AurelisPalette
 import com.music.aurelis.ui.theme.rememberArtworkPalette
 
 /** Spacing scale for the Aurelis Music Compact design system. */
@@ -92,20 +95,57 @@ object CompactSpacing {
     val Section = 24.dp
     val PageMargin = 16.dp
     val TrackArtSize = 56.dp
-    val TrackTextGap = 14.dp
-    val TrackDividerInset = 86.dp
-    val RankedTrackDividerInset = 112.dp
+    val TrackTextGap = GutterMd
+    val RankWidth = 28.dp
+    val TrackDividerInset = PageMargin + TrackArtSize + TrackTextGap
+    val RankedTrackDividerInset = TrackDividerInset + RankWidth + GutterSm
+    val TouchTarget = 48.dp
+    val Hairline = 0.5.dp
+    val ShelfCardWidth = 144.dp
 }
 
 /** Corner radii for the Aurelis Music Compact design system. */
 object CompactShapes {
     val Small = RoundedCornerShape(6.dp)
     val Default = RoundedCornerShape(8.dp)
-    val TrackArt = RoundedCornerShape(12.dp)
-    val Medium = RoundedCornerShape(12.dp)
-    val Large = RoundedCornerShape(16.dp)
-    val ExtraLarge = RoundedCornerShape(20.dp)
+    val TrackArt = RoundedCornerShape(10.dp)
+    val Medium = RoundedCornerShape(14.dp)
+    val Large = RoundedCornerShape(18.dp)
+    val ExtraLarge = RoundedCornerShape(22.dp)
     val Pill = CircleShape
+}
+
+/** Catalog-only roles. Inherit the user's font and colors without replacing the app theme. */
+internal object CompactCatalog {
+    val actionInk: Color
+        @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+            AurelisPalette.OnAccentContainerDark
+        } else {
+            AurelisPalette.OnAccentContainerLight
+        }
+    val secondaryInk: Color
+        @Composable get() = with(MaterialTheme.colorScheme) { lerp(onSurfaceVariant, onSurface, 0.22f) }
+    val divider: Color
+        @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+    val card: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainer
+    val placeholder: Color
+        @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f)
+
+    val pageTitle
+        @Composable get() = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 41.sp)
+    val sectionTitle
+        @Composable get() = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp)
+    val itemTitle
+        @Composable get() = MaterialTheme.typography.titleMedium.copy(
+            fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
+        )
+    val metadata
+        @Composable get() = MaterialTheme.typography.bodyMedium
+    val button
+        @Composable get() = MaterialTheme.typography.labelLarge.copy(
+            fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
+        )
 }
 
 /** Compact screen title header matching Apple Music editorial rhythm. */
@@ -122,16 +162,18 @@ fun CompactPageHeader(
     val endClearance = if (actionsWidth > 0.dp) actionsWidth + 8.dp else 0.dp
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val availableRowWidth = maxWidth - endClearance
-        val stackActions = trailing != null && inCrimson &&
-            (LocalDensity.current.fontScale >= 1.25f || availableRowWidth < 460.dp)
+        val fontScale = LocalDensity.current.fontScale
+        val stackActions = trailing != null && inCrimson && (fontScale >= 1.25f || availableRowWidth < 460.dp)
+        val titleBelowActions = endClearance > 0.dp && availableRowWidth < 168.dp * fontScale
         Column(modifier = Modifier.fillMaxWidth()) {
+            if (titleBelowActions) Spacer(Modifier.height(TopBarContentHeight))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (inCrimson) Modifier.heightIn(min = TopBarContentHeight) else Modifier)
                     .padding(
                         start = CompactSpacing.PageMargin,
-                        end = CompactSpacing.PageMargin + endClearance,
+                        end = CompactSpacing.PageMargin + if (titleBelowActions) 0.dp else endClearance,
                         top = if (inCrimson) 4.dp else CompactSpacing.GutterSm,
                         bottom = if (stackActions) 2.dp else CompactSpacing.GutterSm,
                     ),
@@ -151,9 +193,9 @@ fun CompactPageHeader(
                     }
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
+                        style = CompactCatalog.pageTitle,
                         color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.crimsonHeading().semantics { heading() },
                     )
@@ -179,12 +221,7 @@ fun CompactPageHeader(
     }
 }
 
-/**
- * Compact section header with consistent 20 sp bold typography across sections.
- * When [large] is true (default), an actionable header places a 28 dp chevron beside
- * the title and makes the full title clickable instead of showing a red text link.
- * When [large] is false (or when an explicit [actionLabel] link is shown), [actionLabel] renders in [AccentRed] on the trailing edge.
- */
+/** A section can expose one title action, an explicit text button or custom trailing content. */
 @Composable
 fun CompactSectionHeader(
     title: String,
@@ -198,11 +235,7 @@ fun CompactSectionHeader(
     trailing: (@Composable () -> Unit)? = null,
     large: Boolean = true,
 ) {
-    val titleStyle = MaterialTheme.typography.titleLarge.copy(
-        fontSize = if (large) 22.sp else 18.sp,
-        lineHeight = if (large) 28.sp else 24.sp,
-        fontWeight = FontWeight.Bold,
-    )
+    val titleStyle = if (large) CompactCatalog.sectionTitle else MaterialTheme.typography.titleLarge
     val inlineChevron = large && trailing == null && onActionClick != null && (showChevron || actionLabel == null)
     val passiveChevron = large && trailing == null && actionLabel == null && showChevron && onActionClick == null
     Row(
@@ -216,12 +249,12 @@ fun CompactSectionHeader(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = if (inlineChevron) 48.dp else 32.dp)
+                .heightIn(min = if (inlineChevron) CompactSpacing.TouchTarget else 32.dp)
                 .then(
                     if (inlineChevron) {
                         Modifier
                             .clip(CompactShapes.Small)
-                            .clickable(onClick = onActionClick!!)
+                            .clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onActionClick!!)
                     } else {
                         Modifier
                     },
@@ -274,9 +307,9 @@ fun CompactSectionHeader(
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        style = CompactCatalog.metadata,
+                        color = CompactCatalog.secondaryInk,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -291,16 +324,17 @@ fun CompactSectionHeader(
                 Row(
                     modifier = Modifier
                         .clip(CompactShapes.Pill)
-                        .clickable(onClick = onActionClick)
-                        .heightIn(min = 36.dp)
+                        .clickable(role = Role.Button, onClick = onActionClick)
+                        .heightIn(min = CompactSpacing.TouchTarget)
+                        .widthIn(min = CompactSpacing.TouchTarget)
                         .padding(horizontal = 8.dp, vertical = CompactSpacing.GutterXs),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = AccentRed,
+                        style = CompactCatalog.button,
+                        color = CompactCatalog.actionInk,
                     )
                     if (showChevron) {
                         Icon(
@@ -316,7 +350,7 @@ fun CompactSectionHeader(
     }
 }
 
-/** Hairline tonal divider matching `#262629` in dark mode and `#E5E5EA` in light mode. */
+/** Hairline aligned with the start of the text, including in RTL layouts. */
 @Composable
 fun CompactHairlineDivider(
     modifier: Modifier = Modifier,
@@ -324,8 +358,8 @@ fun CompactHairlineDivider(
 ) {
     HorizontalDivider(
         modifier = modifier.padding(start = startInset),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        thickness = CompactSpacing.Hairline,
+        color = CompactCatalog.divider,
     )
 }
 
@@ -390,7 +424,7 @@ fun CompactArtworkBox(
         }
         mutableStateOf(initial)
     }
-    val bgColors = fallbackColors ?: listOf(
+    val bgColors = fallbackColors?.takeIf { it.size >= 2 } ?: listOf(
         MaterialTheme.colorScheme.surfaceVariant,
         MaterialTheme.colorScheme.surface,
     )
@@ -412,7 +446,7 @@ fun CompactArtworkBox(
             Icon(
                 imageVector = fallbackIcon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                tint = if (bgColors.first().luminance() < 0.18f) Color.White else Color.Black,
                 modifier = Modifier.size(26.dp),
             )
         }
@@ -458,130 +492,132 @@ fun CompactHeroPortraitCard(
     width: Dp = 232.dp,
     showPlayBadge: Boolean = true,
 ) {
-    val shape = CompactShapes.ExtraLarge
-    val palette = rememberArtworkPalette(
-        imageUrl = artworkUrl,
-        dark = true,
+    CompactFeatureCard(
+        title = title,
+        subtitle = subtitle,
+        artworkUrl = artworkUrl,
+        onClick = onClick,
+        onLongPress = onLongPress,
+        modifier = modifier.width(width),
+        badge = badgeText,
+        fallbackColors = fallbackColors,
+        aspectRatio = 4f / 5f,
         artPx = CARD_ART_PX,
+        showPlayBadge = showPlayBadge,
     )
-    val fallbackTint = fallbackColors.firstOrNull() ?: Color(0xFF5E1228)
-    val tintColor = if (!artworkUrl.isNullOrBlank()) palette.wash else fallbackTint
-    Box(
+}
+
+/**
+ * The aspect ratio is a minimum, not a constraint on scaled text. Keep the cover
+ * behind the content and anchor the dark part of the gradient to the caption.
+ */
+@Composable
+internal fun CompactFeatureCard(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    modifier: Modifier,
+    badge: String?,
+    fallbackColors: List<Color>,
+    aspectRatio: Float,
+    artPx: Int,
+    showPlayBadge: Boolean,
+    playContentDescription: String? = null,
+) {
+    val tint = if (artworkUrl.isNullOrBlank()) {
+        fallbackColors.firstOrNull() ?: CrimsonAction
+    } else {
+        rememberArtworkPalette(imageUrl = artworkUrl, dark = true, artPx = artPx).wash
+    }
+    val scrim = lerp(Color.Black, tint, 0.18f).copy(alpha = 0.86f)
+    val shape = CompactShapes.ExtraLarge
+    BoxWithConstraints(
         modifier = modifier
-            .width(width)
-            .aspectRatio(4f / 5f)
+            .pressScale(pressedScale = 0.985f)
             .clip(shape)
-            .background(Brush.verticalGradient(fallbackColors))
-            .thumbnailBorder(shape)
-            .pressScale()
-            .longPressMenuClickable(
-                onClick = onClick,
-                onLongClick = onLongPress,
-            ),
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
     ) {
-        val heroPlatformContext = LocalPlatformContext.current
-        val heroSizedUrl = remember(artworkUrl) { artworkUrl.artworkAt(CARD_ART_PX) }
-        val heroRequest = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = CARD_ART_PX)
-        var heroLoading by remember(heroSizedUrl) {
-            val alreadyCached = !heroSizedUrl.isNullOrBlank() &&
-                SingletonImageLoader.get(heroPlatformContext)
-                    .memoryCache?.get(MemoryCache.Key(heroSizedUrl)) != null
-            mutableStateOf(!heroSizedUrl.isNullOrBlank() && !alreadyCached)
-        }
-        if (heroLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .liquidGlassShimmer(
-                        baseColor = tintColor.copy(alpha = 0.28f),
-                        highlightColor = Color.White.copy(alpha = 0.14f),
-                    ),
-            )
-        }
-        if (heroRequest != null) {
-            AsyncImage(
-                model = heroRequest,
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                onState = { state ->
-                    if (state is AsyncImagePainter.State.Success || state is AsyncImagePainter.State.Error) {
-                        heroLoading = false
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        // Editorial multi-stop scrim derived from artwork palette so typography stays crisp on any cover.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.14f),
-                        0.40f to Color.Transparent,
-                        0.66f to tintColor.copy(alpha = 0.68f),
-                        1.0f to Color.Black.copy(alpha = 0.90f),
-                    ),
-                ),
+        CompactArtworkBox(
+            artworkUrl = artworkUrl,
+            contentDescription = null,
+            shape = shape,
+            fallbackColors = fallbackColors,
+            artPx = artPx,
+            modifier = Modifier.matchParentSize(),
         )
-        if (!badgeText.isNullOrBlank()) {
-            Box(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = maxWidth / aspectRatio),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(CompactSpacing.GutterMd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (!badge.isNullOrBlank()) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .clip(CompactShapes.Medium)
+                                .background(Color.Black.copy(alpha = 0.72f))
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+                if (showPlayBadge) {
+                    // On portrait cards the entire card is the action, including this mark.
+                    val playModifier = if (playContentDescription != null) {
+                        Modifier.size(CompactSpacing.TouchTarget).clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier.size(36.dp).clip(CircleShape)
+                    }
+                    Box(playModifier.background(CrimsonAction), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = playContentDescription,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+            Column(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(CompactSpacing.GutterMd)
-                    .clip(CompactShapes.Pill)
-                    .background(Color.Black.copy(alpha = 0.56f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.16f), CompactShapes.Pill)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .fillMaxWidth()
+                    .drawWithCache {
+                        val gradient = Brush.verticalGradient(
+                            colors = listOf(scrim.copy(alpha = 0f), scrim),
+                            endY = 44.dp.toPx(),
+                        )
+                        onDrawBehind { drawRect(gradient) }
+                    }
+                    .padding(start = 14.dp, top = 44.dp, end = 14.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterXs),
             ) {
                 Text(
-                    text = badgeText.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    maxLines = 1,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = if (aspectRatio > 1f) CompactCatalog.sectionTitle else MaterialTheme.typography.titleLarge,
                     color = Color.White,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.84f),
-                        maxLines = 1,
+                        style = CompactCatalog.metadata,
+                        color = Color.White.copy(alpha = 0.90f),
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (showPlayBadge) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(AccentRed),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -623,7 +659,7 @@ fun CompactSquareCard(
         ) {
             CompactArtworkBox(
                 artworkUrl = artworkUrl,
-                contentDescription = title,
+                contentDescription = null,
                 shape = artShape,
                 fallbackIcon = fallbackIcon,
                 modifier = Modifier.fillMaxSize(),
@@ -638,10 +674,11 @@ fun CompactSquareCard(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = badgeText.uppercase(),
+                        text = badgeText,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = Color.White,
-                        maxLines = 1,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -649,10 +686,10 @@ fun CompactSquareCard(
         Spacer(Modifier.height(8.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = CompactCatalog.itemTitle,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = textAlign,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -660,10 +697,10 @@ fun CompactSquareCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = CompactCatalog.metadata,
+                color = CompactCatalog.secondaryInk,
                 textAlign = textAlign,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -671,7 +708,7 @@ fun CompactSquareCard(
     }
 }
 
-/** Compact track row with optional rank index, 60dp rounded artwork, and trailing more-options button. */
+/** Compact track row with optional rank index, rounded artwork, and trailing more-options button. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CompactTrackRow(
@@ -696,7 +733,9 @@ fun CompactTrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 76.dp)
+            .heightIn(min = 72.dp)
+            .semantics { selected = isCurrent }
+            .background(if (isCurrent) CrimsonAction.copy(alpha = 0.08f) else Color.Transparent)
             .pressScale(pressedScale = 0.985f)
             .longPressMenuClickable(
                 onClick = onClick,
@@ -704,7 +743,7 @@ fun CompactTrackRow(
             )
             .padding(
                 horizontal = CompactSpacing.PageMargin,
-                vertical = 6.dp,
+                vertical = CompactSpacing.GutterSm,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -715,15 +754,15 @@ fun CompactTrackRow(
                     fontWeight = FontWeight.SemiBold,
                     fontFeatureSettings = "tnum",
                 ),
-                color = if (isCurrent) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(22.dp),
+                color = if (isCurrent) CompactCatalog.actionInk else CompactCatalog.secondaryInk,
+                modifier = Modifier.widthIn(min = CompactSpacing.RankWidth),
             )
             Spacer(Modifier.width(CompactSpacing.GutterSm))
         }
         Box(modifier = Modifier.size(CompactSpacing.TrackArtSize)) {
             CompactArtworkBox(
                 artworkUrl = artUrl,
-                contentDescription = song.title,
+                contentDescription = null,
                 shape = CompactShapes.TrackArt,
                 artPx = ROW_ART_PX,
                 modifier = Modifier.fillMaxSize(),
@@ -733,16 +772,16 @@ fun CompactTrackRow(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CompactShapes.TrackArt)
-                        .background(Color.Black.copy(alpha = 0.45f)),
+                        .background(Color.Black.copy(alpha = 0.60f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isPlaying) {
-                        SearchPlayingBars(modifier = Modifier.size(18.dp))
+                        SearchPlayingBars(modifier = Modifier.size(24.dp))
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
                             contentDescription = null,
-                            tint = AccentRed,
+                            tint = Color.White,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -753,18 +792,18 @@ fun CompactTrackRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) AccentRed else MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
+                style = CompactCatalog.itemTitle,
+                color = if (isCurrent) CompactCatalog.actionInk else MaterialTheme.colorScheme.onBackground,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitleText.isNotBlank()) {
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = subtitleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    style = CompactCatalog.metadata,
+                    color = CompactCatalog.secondaryInk,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -773,12 +812,12 @@ fun CompactTrackRow(
             onClick = onMoreClick,
             modifier = Modifier
                 .menuAnchor()
-                .size(44.dp),
+                .size(CompactSpacing.TouchTarget),
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreHoriz,
-                contentDescription = stringResource(R.string.more),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = stringResource(R.string.compact_more_for_track, song.title),
+                tint = CompactCatalog.secondaryInk,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -802,115 +841,22 @@ fun AppleMusicTopSongsList(
     showRank: Boolean = false,
     showDuration: Boolean = false,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = CompactSpacing.PageMargin),
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         songs.forEachIndexed { index, song ->
-            val active = isCurrentRow(song)
-            val artUrl = rememberRemoteArtworkUrl(song)
-            val subtitleText = buildString {
-                if (song.artist.isNotBlank()) append(song.artist)
-                val duration = song.durationText?.takeIf { showDuration && it.isNotBlank() }
-                if (duration != null) {
-                    if (isNotEmpty()) append(" · ")
-                    append(duration)
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 68.dp)
-                    .clip(CompactShapes.Medium)
-                    .then(
-                        if (active) Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)) else Modifier,
-                    )
-                    .pressScale(pressedScale = 0.985f)
-                    .longPressMenuClickable(
-                        onClick = { onSongClick(index) },
-                        onLongClick = { onSongMoreClick(song) },
-                    )
-                    .padding(horizontal = 4.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (showRank) {
-                    Text(
-                        text = (index + 1).toString(),
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = if (active) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(24.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                }
-                Box(modifier = Modifier.size(54.dp)) {
-                    CompactArtworkBox(
-                        artworkUrl = artUrl,
-                        contentDescription = song.title,
-                        shape = RoundedCornerShape(9.dp),
-                        artPx = ROW_ART_PX,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    if (active) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(Color.Black.copy(alpha = 0.45f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (isPlaying) {
-                                SearchPlayingBars(modifier = Modifier.size(16.dp))
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = null,
-                                    tint = AccentRed,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = song.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (active) AccentRed else MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (subtitleText.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = subtitleText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                IconButton(
-                    onClick = { onSongMoreClick(song) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .size(40.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreHoriz,
-                        contentDescription = stringResource(R.string.more),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            CompactTrackRow(
+                song = song,
+                onClick = { onSongClick(index) },
+                onMoreClick = { onSongMoreClick(song) },
+                rankNumber = if (showRank) index + 1 else null,
+                isCurrent = isCurrentRow(song),
+                isPlaying = isPlaying,
+                showDuration = showDuration,
+            )
             if (index < songs.lastIndex) {
-                CompactHairlineDivider(startInset = if (showRank) 100.dp else 70.dp)
+                CompactHairlineDivider(
+                    modifier = Modifier.padding(end = CompactSpacing.PageMargin),
+                    startInset = if (showRank) CompactSpacing.RankedTrackDividerInset else CompactSpacing.TrackDividerInset,
+                )
             }
         }
     }
@@ -926,10 +872,10 @@ fun CompactPlayPillButton(
     Row(
         modifier = modifier
             .clip(CompactShapes.Pill)
-            .background(AccentRed.copy(alpha = 0.16f))
+            .background(CrimsonAction.copy(alpha = 0.10f))
             .pressScale()
-            .clickable(onClick = onClick)
-            .heightIn(min = 34.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = CompactSpacing.TouchTarget)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -937,13 +883,13 @@ fun CompactPlayPillButton(
         Icon(
             imageVector = Icons.Rounded.PlayArrow,
             contentDescription = null,
-            tint = AccentRed,
+            tint = CompactCatalog.actionInk,
             modifier = Modifier.size(16.dp),
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = AccentRed,
+            style = CompactCatalog.button,
+            color = CompactCatalog.actionInk,
         )
     }
 }
@@ -954,13 +900,16 @@ fun CompactOfflineBanner(
     message: String,
     modifier: Modifier = Modifier,
 ) {
+    // Accounts and Listen Together also render this banner outside the music lists.
+    val catalog = LocalCrimsonList.current != null
+    val shape = if (catalog) CompactShapes.Medium else RoundedCornerShape(12.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(CompactShapes.Medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
+            .clip(shape)
+            .background(if (catalog) CompactCatalog.card else MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(CompactSpacing.Hairline, MaterialTheme.colorScheme.outlineVariant, shape)
             .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
@@ -973,9 +922,9 @@ fun CompactOfflineBanner(
         )
         Text(
             text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
+            style = if (catalog) CompactCatalog.metadata else MaterialTheme.typography.bodySmall,
+            color = if (catalog) CompactCatalog.secondaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (catalog) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -996,9 +945,9 @@ fun CompactEmptyCard(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CompactShapes.Large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .background(CompactCatalog.card)
+            .border(CompactSpacing.Hairline, CompactCatalog.divider, CompactShapes.Large)
+            .padding(CompactSpacing.GutterLg),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
     ) {
@@ -1007,13 +956,13 @@ fun CompactEmptyCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                    .background(CrimsonAction.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = CompactCatalog.actionInk,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -1027,8 +976,8 @@ fun CompactEmptyCard(
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = CompactCatalog.metadata,
+                color = CompactCatalog.secondaryInk,
             )
         }
         if (!actionLabel.isNullOrBlank() && onAction != null) {
@@ -1036,15 +985,18 @@ fun CompactEmptyCard(
             Box(
                 modifier = Modifier
                     .clip(CompactShapes.Pill)
-                    .background(AccentRed)
+                    .background(CrimsonAction)
                     .pressScale()
-                    .clickable(onClick = onAction)
+                    .clickable(role = Role.Button, onClick = onAction)
+                    .heightIn(min = CompactSpacing.TouchTarget)
+                    .widthIn(min = CompactSpacing.TouchTarget)
                     .padding(horizontal = CompactSpacing.GutterLg, vertical = 10.dp)
                     .testTag("compact_empty_action_button"),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = actionLabel,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = CompactCatalog.button,
                     color = Color.White,
                 )
             }
@@ -1060,10 +1012,10 @@ fun CompactSkeletonRow(
     count: Int = 4,
     modifier: Modifier = Modifier,
 ) {
-    val baseColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    val baseColor = CompactCatalog.placeholder
     val highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f)
     LazyRow(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().catalogLoading(),
         contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
         userScrollEnabled = false,
@@ -1092,7 +1044,7 @@ fun CompactSkeletonRow(
                         .height(10.dp)
                         .clip(CompactShapes.Small)
                         .liquidGlassShimmer(
-                            baseColor = baseColor.copy(alpha = 0.48f),
+                            baseColor = baseColor.copy(alpha = 0.08f),
                             highlightColor = highlightColor,
                         ),
                 )
@@ -1101,7 +1053,7 @@ fun CompactSkeletonRow(
     }
 }
 
-/** Shared neutral pill action button with AccentRed icon and label (Library categories and Local music). */
+/** Shared neutral pill action button with a theme-aware crimson label (Library categories and Local music). */
 @Composable
 fun CategoryActionButton(
     label: String,
@@ -1112,15 +1064,15 @@ fun CategoryActionButton(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
 ) {
-    val contentColor = AccentRed
+    val contentColor = CompactCatalog.actionInk
     Row(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .pressScale()
+            .heightIn(min = CompactSpacing.TouchTarget)
+            .pressScale(enabled = enabled)
             .clip(CompactShapes.Pill)
             .background(containerColor)
             .border(0.5.dp, borderColor, CompactShapes.Pill)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.45f)
             .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1135,9 +1087,9 @@ fun CategoryActionButton(
         Spacer(Modifier.width(CompactSpacing.GutterSm))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = CompactCatalog.button,
             color = contentColor,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

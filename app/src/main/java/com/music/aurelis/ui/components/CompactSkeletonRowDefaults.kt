@@ -4,10 +4,9 @@ package com.music.aurelis.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 
 /**
- * Default-argument overload for [CompactSkeletonRow] matching the standard 144.dp / 3-card
+ * Default-argument overload for [CompactSkeletonRow] matching the standard three-card
  * placeholder layout used across compact search and discovery loading states.
  */
 @Composable
@@ -15,7 +14,7 @@ fun CompactSkeletonRow(
     modifier: Modifier = Modifier,
 ) {
     CompactSkeletonRow(
-        cardWidth = 144.dp,
+        cardWidth = CompactSpacing.ShelfCardWidth,
         count = 3,
         modifier = modifier,
     )
