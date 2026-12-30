@@ -2814,4 +2814,6 @@
     <string name="library_favorites">पसंदीदा</string>
     <string name="library_podcasts">पॉडकास्ट</string>
     <string name="library_replay_story">आपका संगीत, आपकी कहानी</string>
+    <string name="replay_listening_highlights">आपकी पसंद के खास पल</string>
+    <string name="replay_share_poster">पोस्टर शेयर करें</string>
 </resources>

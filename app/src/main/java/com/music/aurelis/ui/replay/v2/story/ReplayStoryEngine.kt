@@ -109,7 +109,9 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
     ): List<String>? = when (kind) {
         ReplaySceneKind.INTRO, ReplaySceneKind.FINAL -> null
         ReplaySceneKind.TIME -> {
-            if ((snapshot.totalMs.value ?: 0L) > 0L) listOf("metric:total_ms") else null
+            if (snapshot.totalMs.coverage != Coverage.UNAVAILABLE && (snapshot.totalMs.value ?: 0L) > 0L) {
+                listOf("metric:total_ms")
+            } else null
         }
         ReplaySceneKind.ACTIVITY -> {
             if (snapshot.days.coverage == Coverage.UNAVAILABLE) {
@@ -119,12 +121,9 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
                 if (snapshot.period != ReplayPeriod.TODAY && activeDays >= 2) listOf("metric:active_days") else null
             }
         }
-        ReplaySceneKind.ARTIST -> {
-            snapshot.artists.firstOrNull()?.let { listOf("artist:${it.id}") }
-        }
-        ReplaySceneKind.TRACK -> {
-            snapshot.tracks.firstOrNull()?.let { listOf("track:${it.id}") }
-        }
+        // Attribute the full countdown to the same rows used for its visual and audio cues.
+        ReplaySceneKind.ARTIST -> snapshot.artists.take(5).map { "artist:${it.id}" }.takeIf { it.isNotEmpty() }
+        ReplaySceneKind.TRACK -> snapshot.tracks.take(5).map { "track:${it.id}" }.takeIf { it.isNotEmpty() }
         ReplaySceneKind.ALBUM -> {
             snapshot.albums.take(3).takeIf { it.isNotEmpty() }?.map { "album:${it.id}" }
         }
@@ -209,8 +208,10 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
             }
         }
         ReplaySceneKind.PERSONALITY -> {
-            if (snapshot.personalitySignals.size >= 3) {
-                snapshot.personalitySignals.take(4).map { "signal:${it.id}" }
+            val signals = snapshot.personalitySignals.distinctBy { it.id }
+                .filter { "signal:${it.id}" in snapshot.factCatalog }
+            if (signals.size >= 3) {
+                signals.take(4).map { "signal:${it.id}" }
             } else {
                 null
             }

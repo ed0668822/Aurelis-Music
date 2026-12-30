@@ -2848,4 +2848,6 @@
     <string name="library_favorites">מועדפים</string>
     <string name="library_podcasts">פודקאסטים</string>
     <string name="library_replay_story">המוזיקה שלך, הסיפור שלך</string>
+    <string name="replay_listening_highlights">רגעי ההאזנה הבולטים שלך</string>
+    <string name="replay_share_poster">שיתוף הכרזה</string>
 </resources>

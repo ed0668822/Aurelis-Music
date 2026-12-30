@@ -2724,4 +2724,6 @@
     <string name="library_favorites">Yêu thích</string>
     <string name="library_podcasts">Podcast</string>
     <string name="library_replay_story">Âm nhạc của bạn, câu chuyện của bạn</string>
+    <string name="replay_listening_highlights">Điểm nhấn âm nhạc của bạn</string>
+    <string name="replay_share_poster">Chia sẻ áp phích</string>
 </resources>

@@ -27,18 +27,7 @@ fun rememberReplayEntrySummary(active: Boolean): ReplaySummary? {
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
         summary = try {
-            val year = ListeningStats.summary(
-                period = ReplayPeriod.THIS_YEAR,
-                resolveMissingArtistFacts = false,
-            )
-            if (!year.hasRecordedListening && ListeningStats.months().isNotEmpty()) {
-                ListeningStats.summary(
-                    period = ReplayPeriod.ALL_TIME,
-                    resolveMissingArtistFacts = false,
-                )
-            } else {
-                year
-            }
+            defaultReplaySummary(resolveArtistFacts = false)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Throwable) {
@@ -46,4 +35,11 @@ fun rememberReplayEntrySummary(active: Boolean): ReplaySummary? {
         }
     }
     return summary
+}
+
+/** Only implicit entry may fall back. An explicit empty year stays empty. */
+internal suspend fun defaultReplaySummary(resolveArtistFacts: Boolean): ReplaySummary {
+    val year = ListeningStats.summary(ReplayPeriod.THIS_YEAR, resolveMissingArtistFacts = resolveArtistFacts)
+    if (year.hasRecordedListening || ListeningStats.months().isEmpty()) return year
+    return ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = resolveArtistFacts)
 }

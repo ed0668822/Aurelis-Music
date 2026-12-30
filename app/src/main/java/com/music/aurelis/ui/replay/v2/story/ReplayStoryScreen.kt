@@ -5,6 +5,8 @@
 
 package com.music.aurelis.ui.replay.v2.story
 
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -434,13 +436,22 @@ fun ReplayStoryScreen(
                     }
                     Row(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
                             .statusBarsPadding()
                             .displayCutoutPadding()
-                            .padding(top = 26.dp, end = 16.dp),
+                            .padding(top = 26.dp, start = 20.dp, end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        Text(
+                            text = ReplayFormatters.formatPeriodLabel(context, state.selectedPeriod),
+                            modifier = Modifier.weight(1f),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         if (globalRank != null && activeScene.kind != ReplaySceneKind.FINAL) ReplayTopBadge(
                             rank = globalRank,
                             palette = palette,
@@ -472,7 +483,7 @@ fun ReplayStoryScreen(
                                 .fillMaxWidth()
                                 .widthIn(max = 560.dp)
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
-                                .height(3.dp)
+                                .height(4.dp)
                                 .semantics { contentDescription = progressDesc },
                         ) {
                             val count = state.scenes.size.coerceAtLeast(1)
@@ -499,7 +510,7 @@ fun ReplayStoryScreen(
                                 }
                                 if (fill > 0f) {
                                     drawRoundRect(
-                                        color = palette.accent,
+                                        color = if (i == activeIdx) ReplayBrand.Rose else Color.White,
                                         topLeft = Offset(left, 0f),
                                         size = Size(segWidth * fill, size.height),
                                         cornerRadius = CornerRadius(size.height / 2f),
@@ -512,8 +523,8 @@ fun ReplayStoryScreen(
                         Button(
                             onClick = { onIntent(ReplayIntent.Export) },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = Color.Black,
+                                containerColor = ReplayBrand.Crimson,
+                                contentColor = Color.White,
                             ),
                             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                                 .padding(bottom = 12.dp),

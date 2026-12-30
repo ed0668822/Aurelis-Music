@@ -2784,4 +2784,6 @@
     <string name="library_favorites">Favorit</string>
     <string name="library_podcasts">Podcast</string>
     <string name="library_replay_story">Musikmu, ceritamu</string>
+    <string name="replay_listening_highlights">Sorotan musikmu</string>
+    <string name="replay_share_poster">Bagikan poster</string>
 </resources>

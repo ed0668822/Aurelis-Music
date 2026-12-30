@@ -5,6 +5,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -406,7 +407,7 @@ internal fun ReplayFive(snapshot: ReplaySnapshot, artists: Boolean, palette: Rep
     val clock = LocalSlideClock.current
     val rows = (if (artists) snapshot.artists else snapshot.tracks).take(5)
     KineticText(
-        runs = listOf(ReplayHeadlineRun(stringResource(if (artists) R.string.replay_v2_scene_artist_kicker else R.string.replay_v2_scene_track_kicker), bold = true)),
+        runs = listOf(ReplayHeadlineRun(stringResource(if (artists) R.string.top_artists else R.string.top_songs), bold = true)),
         start = ReplayTimeline.LIST_MS, style = TextStyle(fontFamily = ReplayHeavyDisplayFamily, fontSize = 30.sp),
         color = palette.primaryInk, center = true,
     )
@@ -419,7 +420,7 @@ internal fun ReplayFive(snapshot: ReplaySnapshot, artists: Boolean, palette: Rep
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val label = if (i == 0) Modifier.enter(clock, start = cue) else Modifier
             Text((i + 1).toString(), modifier = label, fontFamily = ReplayHeavyDisplayFamily, fontSize = 32.sp,
-                color = if (i == 0) palette.accent else palette.primaryInk)
+                color = if (i == 0) ReplayBrand.Rose else palette.primaryInk)
             ReplayCoverArt(row.artworkUrl, null, if (i == 0) 76.dp else 56.dp,
                 if (artists) CircleShape else RoundedCornerShape(10.dp), palette,
                 modifier = if (i != 0 || clock.reduceMotion) Modifier else Modifier.graphicsLayer {
@@ -429,7 +430,7 @@ internal fun ReplayFive(snapshot: ReplaySnapshot, artists: Boolean, palette: Rep
                     translationX = 76.dp.toPx() * remaining
                     translationY = (rows.size - 1) * 32.dp.toPx() * remaining
                 })
-            Text(row.title, modifier = label, color = palette.primaryInk, fontWeight = FontWeight.Black,
+            Text(row.title, modifier = Modifier.weight(1f).then(label), color = palette.primaryInk, fontWeight = FontWeight.Black,
                 fontSize = if (i == 0) 23.sp else 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }

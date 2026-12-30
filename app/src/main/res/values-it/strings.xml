@@ -2753,4 +2753,6 @@
     <string name="library_favorites">Preferiti</string>
     <string name="library_podcasts">Podcast</string>
     <string name="library_replay_story">La tua musica, la tua storia</string>
+    <string name="replay_listening_highlights">I tuoi ascolti in evidenza</string>
+    <string name="replay_share_poster">Condividi poster</string>
 </resources>

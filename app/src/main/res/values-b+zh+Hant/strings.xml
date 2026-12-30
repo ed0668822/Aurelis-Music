@@ -2759,4 +2759,6 @@
     <string name="library_favorites">喜好項目</string>
     <string name="library_podcasts">Podcast</string>
     <string name="library_replay_story">你的音樂，你的故事</string>
+    <string name="replay_listening_highlights">聆聽精選</string>
+    <string name="replay_share_poster">分享海報</string>
 </resources>

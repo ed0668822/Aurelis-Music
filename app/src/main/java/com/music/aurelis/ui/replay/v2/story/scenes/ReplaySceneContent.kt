@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -85,29 +86,30 @@ fun ReplayOrbitBackdrop(
                 )
             }
 
-        val phase = (kind?.ordinal ?: 0) % 4
-        val tint = when (kind) {
-            ReplaySceneKind.HOURS -> when (peakHour ?: 12) {
-                in 0..5 -> Color(0xFF684DF9)
-                in 6..11 -> Color(0xFFFFBF55)
-                in 12..18 -> Color(0xFFFF673D)
-                else -> Color(0xFF993AFF)
+            // Keep the centre clear for figures, even on a bright artwork palette.
+            val tint = when (kind) {
+                ReplaySceneKind.HOURS -> when (peakHour ?: -1) {
+                    in 0..5 -> Color(0xFF907BFF)
+                    in 6..11 -> Color(0xFFFFBF55)
+                    in 12..18 -> Color(0xFFFF805A)
+                    else -> palette.chartAccent
+                }
+                ReplaySceneKind.ARTIST, ReplaySceneKind.DISCOVERY -> palette.chartAccent
+                else -> ReplayBrand.Rose
             }
-            ReplaySceneKind.ARTIST, ReplaySceneKind.DISCOVERY -> palette.chartAccent
-            else -> palette.accent
-        }
-        val travel = if (reducedMotion || !profile.allowsBackgroundDrift) 0f else sin(angle)
-        val r = size.minDimension
-        repeat(5) { i ->
-            val delta = r * (0.12f * i + travel * 0.048f)
-            val ink = tint.copy(alpha = 0.62f - 0.085f * i)
-            when (phase) {
-                0 -> drawCircle(ink, r * 0.32f + delta, Offset(0f, size.height * 0.12f), style = Stroke(r * 0.088f))
-                1 -> drawLine(ink, Offset(-r, delta), Offset(size.width, delta - r * 0.52f), r * 0.075f)
-                2 -> drawCircle(ink, r * 0.48f + delta, Offset(size.width, size.height * 1.08f), style = Stroke(r * 0.095f))
-                else -> drawLine(ink, Offset(delta, size.height + r * 0.1f), Offset(size.width + delta, size.height - r * 0.4f), r * 0.055f)
+            val travel = if (reducedMotion || !profile.allowsBackgroundDrift) 0f else sin(angle)
+            val r = size.minDimension
+            val origin = if (kind == ReplaySceneKind.FINAL || kind == ReplaySceneKind.TIME) {
+                Offset(size.width, size.height * 1.03f)
+            } else Offset(0f, -r * 0.08f)
+            repeat(4) { i ->
+                drawCircle(
+                    color = tint.copy(alpha = 0.42f - i * 0.08f),
+                    radius = r * (0.32f + 0.13f * i + travel * 0.035f),
+                    center = origin,
+                    style = Stroke(r * 0.045f),
+                )
             }
-        }
         }
 
         drawRect(
@@ -147,12 +149,12 @@ fun ReplaySceneContent(
     globalRank: Int? = null,
 ) {
     val fontScale = LocalDensity.current.fontScale
-    val scrollState = rememberScrollState()
+    val scrollState = androidx.compose.runtime.key(scene.id) { rememberScrollState() }
 
     Column(
         modifier = modifier
-            .fillMaxSize()
             .widthIn(max = 560.dp)
+            .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(horizontal = ReplayLayoutTokens.PhoneMargin, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

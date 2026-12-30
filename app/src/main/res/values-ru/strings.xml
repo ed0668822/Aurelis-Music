@@ -2860,4 +2860,6 @@
     <string name="library_favorites">Избранное</string>
     <string name="library_podcasts">Подкасты</string>
     <string name="library_replay_story">Ваша музыка, ваша история</string>
+    <string name="replay_listening_highlights">Главное из вашей музыки</string>
+    <string name="replay_share_poster">Поделиться постером</string>
 </resources>

@@ -2842,4 +2842,6 @@
     <string name="library_favorites">Favorites</string>
     <string name="library_podcasts">Podcasts</string>
     <string name="library_replay_story">Your music, your story</string>
+    <string name="replay_listening_highlights">Your listening highlights</string>
+    <string name="replay_share_poster">Share poster</string>
 </resources>

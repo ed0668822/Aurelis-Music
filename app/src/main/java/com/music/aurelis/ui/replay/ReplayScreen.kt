@@ -3,8 +3,14 @@
 // Copied from TeamBitChord/BitChord 7709344 (v1.12); package and product name changed.
 package com.music.aurelis.ui.replay
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import com.music.aurelis.ui.replay.v2.data.ReplayPeriodSpec
+import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
+import com.music.aurelis.ui.replay.v2.design.ReplayLayoutTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -75,24 +81,7 @@ import com.music.aurelis.ui.theme.AccentRed
 private fun isDarkMode(): Boolean =
     MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-/**
- * The Replay page: four headline cards, four charts and a way to play or share
- * the lot.
- *
- * ## Two ways in to the same numbers
- *
- * The headline cards also live on the Library page, where each one opens this
- * page at its matching chart. They remain here as Replay's own visual summary;
- * the ranked lists below answer the follow-up questions those cards provoke.
- *
- * ## Why the page is washed in the top song's colours
- *
- * The mesh backdrop is the player's, and that is the point: this page is about
- * one particular year of listening, and running it in the colours of the record
- * that defined that year ties the two together without a line of copy saying so.
- * It also means two people's Replays do not look alike, which a fixed brand
- * gradient could never manage.
- */
+/** Summary and deep links share one list, with three items before the charts. */
 @Composable
 fun ReplayScreen(
     state: ReplayState,
@@ -170,7 +159,6 @@ fun ReplayScreen(
         )
 
         val textColor = if (dark) Color.White else Color.Black
-        val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
 
         LazyColumn(
             state = listState,
@@ -185,18 +173,22 @@ fun ReplayScreen(
                         CircularProgressIndicator(color = textColor.copy(alpha = 0.6f))
                     }
                 }
-                summary == null || summary.isEmpty -> item("empty") { EmptyReplay(state.period, dark) }
+                summary == null || !summary.hasRecordedListening -> item("empty") { EmptyReplay(state.period, dark) }
                 else -> {
                     item("cards") {
-                        ReplayCardRow(
-                            cards = summary.cards(context),
-                            holder = holder,
-                            memberSince = state.memberSince,
-                            onCardClick = onOpenStory,
-                        )
+                        val cards = summary.cards(context)
+                        ReplayHighlights(summary, cards.first(), dark) { onOpenStory(ReplayStoryPage.MINUTES) }
+                        if (cards.size > 1) {
+                            ReplayCardRow(
+                                cards = cards.drop(1),
+                                holder = holder,
+                                memberSince = state.memberSince,
+                                onCardClick = onOpenStory,
+                            )
+                        }
                     }
                     item("open") {
-                        ReplayActionRow(AurelisIcons.Play, stringResource(R.string.play_your_replay), dark) {
+                        ReplayActionRow(AurelisIcons.Play, stringResource(R.string.play_your_replay), dark, primary = true) {
                             onOpenStory(ReplayStoryPage.INTRO)
                         }
                     }
@@ -237,7 +229,7 @@ fun ReplayScreen(
                             title = topGenres,
                             rows = summary.genreRows(CHART_LENGTH),
                             dark = dark,
-                            onClick = {},
+                            onClick = null,
                         )
                     } else if (ArtistFacts.genresAvailable) {
                         item("genres-pending") {
@@ -249,13 +241,13 @@ fun ReplayScreen(
                         }
                     }
 
-                    item("habits") { Habits(summary, dark) }
-                    item("share") {
+                    if (!summary.isEmpty) item("habits") { Habits(summary, dark) }
+                    if (!summary.isEmpty) item("share") {
                         ReplayActionRow(
                             Icons.Rounded.IosShare,
-                            stringResource(R.string.share_my_replay),
+                            stringResource(R.string.replay_share_poster),
                             dark,
-                            onShare,
+                            onClick = onShare,
                         )
                     }
                 }
@@ -272,10 +264,11 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
     val context = LocalContext.current
     val textColor = if (dark) Color.White else Color.Black
     Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.replay),
-            style = MaterialTheme.typography.displayLarge,
+            style = MaterialTheme.typography.displayMedium,
+            fontFamily = ReplayTypographyTokens.DisplayFamily,
             fontWeight = FontWeight.W800,
             color = textColor,
         )
@@ -290,64 +283,69 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
     }
 }
 
-/**
- * The four stretches a Replay can cover.
- *
- * Weeks and months rather than a date range, because that is the granularity the
- * listening is actually kept at — see [com.music.aurelis.data.stats.ListeningStats].
- * A "last 30 days" chip would have to be answered from monthly totals, which
- * would make it a lie for the first thirty days of every month.
- */
 @Composable
 private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit, dark: Boolean) {
     val context = LocalContext.current
-    val textColor = if (dark) Color.White else Color.Black
-    // Four equal shares of the full width, each held to one line. Sized to
-    // their labels instead, the chips ran past the edge on a narrow phone and
-    // the last was squeezed into whatever was left, one letter to a line.
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(textColor.copy(alpha = 0.10f))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    val periods = ReplayPeriodSpec.ALL_PERIODS
+    val index = periods.indexOf(selected).coerceAtLeast(0)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (index - 1).coerceAtLeast(0))
+    val ink = if (dark) Color.White else ReplayBrand.Ink
+    LaunchedEffect(index) {
+        val layout = state.layoutInfo
+        if (layout.visibleItemsInfo.none {
+                it.index == index && it.offset >= 0 && it.offset + it.size <= layout.viewportEndOffset
+            }) state.scrollToItem(index)
+    }
+    LazyRow(
+        state = state,
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        ReplayPeriod.entries.filter { it != ReplayPeriod.TODAY }.forEach { period ->
+        items(periods, key = { it.name }) { period ->
             val active = period == selected
-            val background by animateColorAsState(
-                if (active) textColor.copy(alpha = 0.92f) else Color.Transparent,
-                tween(160),
-                label = "periodChip",
-            )
-            Text(
-                text = period.localizedTab(context),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.W700,
-                color = if (active) if (dark) Color.Black else Color.White else textColor.copy(alpha = 0.75f),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(background)
-                    .clickable { onSelect(period) }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
-            )
+            Box(
+                Modifier.clip(CircleShape)
+                    .background(if (active) ReplayBrand.Crimson else ink.copy(alpha = 0.09f))
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(period) })
+                    .heightIn(min = ReplayLayoutTokens.MinTouchTarget)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(period.localizedTab(context), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold, color = if (active) Color.White else ink)
+            }
         }
     }
 }
 
-// ── The cards ───────────────────────────────────────────────────────────────
+@Composable
+private fun ReplayHighlights(summary: ReplaySummary, time: ReplayHeroCard, dark: Boolean, onClick: () -> Unit) {
+    val covers = summary.songs.asSequence().mapNotNull { it.song.thumbnailUrl?.takeIf(String::isNotBlank) }
+        .distinct().take(3).toList()
+    Column(
+        Modifier.padding(horizontal = PAGE_GUTTER + 4.dp).padding(bottom = 14.dp)
+            .fillMaxWidth().clip(RoundedCornerShape(ReplayLayoutTokens.CardRadius))
+            .background(Brush.linearGradient(listOf(ReplayBrand.Ink, if (dark) Color(0xFF67122B) else ReplayBrand.Crimson)))
+            .clickable(onClick = onClick).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (covers.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                covers.forEach { url ->
+                    AsyncImage(model = url.artworkAt(ROW_ART_PX), contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(14.dp)))
+                }
+            }
+        }
+        Text(time.label, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(time.value, color = Color.White, fontFamily = ReplayTypographyTokens.DisplayFamily,
+            fontSize = if (time.value.length > 7) 36.sp else 52.sp, fontWeight = FontWeight.Black)
+        Text(if (summary.isEmpty) stringResource(R.string.replay_v2_recorded_only_note) else time.detail.orEmpty(),
+            color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
+    }
+}
 
-/**
- * The wallet of cards, wherever it is drawn.
- *
- * It lives on the Library page rather than here — see [ReplayScreen]'s note on
- * where each half of Replay belongs — but it is defined alongside the page it
- * summarises, because the two have to keep saying the same thing.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ReplayCardRow(
@@ -391,30 +389,22 @@ private fun replayChartIndex(summary: ReplaySummary, page: ReplayStoryPage): Int
     fun span(rows: List<ReplayRow>): Int = if (rows.isEmpty()) 0 else rows.size + 2
 
     return when (page) {
-        ReplayStoryPage.SONGS -> 3
-        ReplayStoryPage.ARTISTS -> 3 + span(songs)
-        ReplayStoryPage.ALBUMS -> 3 + span(songs) + span(artists)
+        ReplayStoryPage.SONGS -> if (songs.isEmpty()) 0 else 3
+        ReplayStoryPage.ARTISTS -> if (artists.isEmpty()) 0 else 3 + span(songs)
+        ReplayStoryPage.ALBUMS -> if (summary.albums.isEmpty()) 0 else 3 + span(songs) + span(artists)
         else -> 0
     }
 }
 
-/**
- * The two things this page can do, drawn the same way.
- *
- * They sit at either end of it and are the same kind of act — open the Replay,
- * send the Replay — so they have no business looking unalike. The share button
- * used to be a filled red slab, which on a page with no destructive control on
- * it was the loudest thing there and read like one.
- */
 @Composable
-private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onClick: () -> Unit) {
-    val textColor = if (dark) Color.White else Color.Black
+private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, primary: Boolean = false, onClick: () -> Unit) {
+    val textColor = if (dark || primary) Color.White else ReplayBrand.Ink
     Row(
         Modifier
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 18.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(textColor.copy(alpha = 0.12f))
+            .clip(RoundedCornerShape(ReplayLayoutTokens.PillRadius))
+            .background(if (primary) ReplayBrand.Crimson else textColor.copy(alpha = 0.12f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -448,7 +438,7 @@ private fun LazyListScope.chart(
     title: String,
     rows: List<ReplayRow>,
     dark: Boolean,
-    onClick: (Int) -> Unit,
+    onClick: ((Int) -> Unit)?,
     circular: Boolean = false,
 ) {
     if (rows.isEmpty()) return
@@ -457,7 +447,7 @@ private fun LazyListScope.chart(
     // crashes the whole list, and the data behind these rows is years of files
     // written by older builds.
     items(rows, key = { "$key-${it.rank}-${it.key}" }) { row ->
-        ReplayChartRow(row, circular, dark) { onClick(row.rank - 1) }
+        ReplayChartRow(row, circular, dark, onClick?.let { action -> { action(row.rank - 1) } })
     }
     item("$key-gap") { Spacer(Modifier.height(20.dp)) }
 }
@@ -480,14 +470,14 @@ private fun SectionTitle(text: String, dark: Boolean) {
 }
 
 @Composable
-private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: () -> Unit) {
+private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: (() -> Unit)?) {
     val textColor = if (dark) Color.White else Color.Black
-    val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
-    val shape = if (circular) CircleShape else RoundedCornerShape(6.dp)
+    val textVariant = if (dark) Color.White.copy(alpha = 0.72f) else Color.Black.copy(alpha = 0.72f)
+    val shape = if (circular) CircleShape else RoundedCornerShape(11.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -525,7 +515,7 @@ private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onC
             Text(
                 text = row.plays.toString(),
                 style = MaterialTheme.typography.labelMedium,
-                color = textColor.copy(alpha = 0.45f),
+                color = textColor.copy(alpha = 0.68f),
             )
         }
     }
@@ -593,7 +583,7 @@ private fun StatTile(label: String, value: String, dark: Boolean, modifier: Modi
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = textColor.copy(alpha = 0.55f),
+            color = textColor.copy(alpha = 0.72f),
             letterSpacing = 1.sp,
         )
     }
@@ -634,7 +624,7 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
         Spacer(Modifier.height(8.dp))
         Text(
             text = when (period) {
-                ReplayPeriod.TODAY -> stringResource(R.string.not_enough_this_week)
+                ReplayPeriod.TODAY -> stringResource(R.string.replay_v2_empty_honest_body)
                 ReplayPeriod.THIS_WEEK -> stringResource(R.string.not_enough_this_week)
                 ReplayPeriod.THIS_MONTH -> stringResource(R.string.not_enough_this_month)
                 else -> stringResource(R.string.replay_empty_description)

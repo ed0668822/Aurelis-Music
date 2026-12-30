@@ -2880,4 +2880,6 @@
     <string name="library_favorites">Ulubione</string>
     <string name="library_podcasts">Podcasty</string>
     <string name="library_replay_story">Twoja muzyka, Twoja historia</string>
+    <string name="replay_listening_highlights">Najważniejsze chwile z muzyką</string>
+    <string name="replay_share_poster">Udostępnij plakat</string>
 </resources>

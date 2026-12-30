@@ -2785,4 +2785,6 @@
     <string name="library_favorites">お気に入り</string>
     <string name="library_podcasts">ポッドキャスト</string>
     <string name="library_replay_story">あなたの音楽、あなたの物語</string>
+    <string name="replay_listening_highlights">よく聴いた音楽のハイライト</string>
+    <string name="replay_share_poster">ポスターを共有</string>
 </resources>

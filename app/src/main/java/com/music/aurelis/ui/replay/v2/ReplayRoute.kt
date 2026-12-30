@@ -2,6 +2,8 @@
 
 package com.music.aurelis.ui.replay.v2
 
+import com.music.aurelis.ui.replay.v2.story.ReplaySceneKind
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import java.util.Locale
@@ -161,12 +163,14 @@ fun ReplayRoute(
         snapshot?.let { aiIntegration.resolve(it) }
     }
     val palette = rememberReplayPalette(
-        artworkUrl = when (state.activeScene?.kind?.name) {
-            "TRACK" -> snapshot?.tracks?.firstOrNull()?.artworkUrl
-            "ARTIST" -> snapshot?.artists?.firstOrNull()?.artworkUrl
-            "ALBUM" -> snapshot?.albums?.firstOrNull()?.artworkUrl
+        artworkUrl = when (state.activeScene?.kind) {
+            ReplaySceneKind.TRACK -> snapshot?.tracks?.firstOrNull()?.artworkUrl
+            ReplaySceneKind.ARTIST -> snapshot?.artists?.firstOrNull()?.artworkUrl
+            ReplaySceneKind.ALBUM -> snapshot?.albums?.firstOrNull()?.artworkUrl
             else -> null
-        } ?: snapshot?.hero?.artworkUrl,
+        }?.takeIf { it.isNotBlank() }
+            ?: snapshot?.hero?.artworkUrl?.takeIf { it.isNotBlank() }
+            ?: snapshot?.tracks?.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl,
         revision = snapshot?.revisionKey ?: "v1",
     )
     val dashboardPalette = rememberReplayPalette(
@@ -174,7 +178,7 @@ fun ReplayRoute(
         revision = snapshot?.revisionKey ?: "v1",
     )
     val dashboardAccent = if (dashboardPalette.derivedFromArtwork) dashboardPalette.accent
-        else ReplayContrast.ensureMinContrast(Color(0xFFFF536F), dashboardPalette.background)
+        else ReplayContrast.ensureMinContrast(ReplayBrand.Rose, dashboardPalette.background)
     ReplayImmersiveMode(state.surface == ReplaySurface.STORIES && state.modal == ReplayModal.NONE && state.query != null)
     val perf = rememberReplayPerformanceState(
         userReducedMotion = reduceMotion,

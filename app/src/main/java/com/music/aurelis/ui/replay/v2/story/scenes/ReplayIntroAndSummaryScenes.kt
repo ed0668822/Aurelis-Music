@@ -5,6 +5,8 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import androidx.compose.ui.draw.clip
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import com.music.aurelis.ui.screens.ReplayMark
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -81,7 +83,7 @@ internal fun IntroScene(
             snapshot.hero?.artworkUrl?.let(::add)
             snapshot.tracks.mapNotNullTo(this) { it.artworkUrl }
             snapshot.albums.mapNotNullTo(this) { it.artworkUrl }
-        }.distinct()
+        }.filter { it.isNotBlank() }.distinct()
     }
 
     KickerLabel(
@@ -94,7 +96,9 @@ internal fun IntroScene(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(344.dp),
+            .heightIn(min = 280.dp)
+            .clip(RoundedCornerShape(ReplayLayoutTokens.ArtworkRadius))
+            .background(Brush.linearGradient(listOf(ReplayBrand.Ink, ReplayBrand.Crimson))),
         contentAlignment = Alignment.Center,
     ) {
         if (mosaicArtworks.isNotEmpty()) {
@@ -110,9 +114,9 @@ internal fun IntroScene(
                     .matchParentSize()
                     .background(
                         Brush.radialGradient(
-                            0f to Color.Black.copy(alpha = 0.72f),
-                            0.65f to Color.Black.copy(alpha = 0.34f),
-                            1f to Color.Transparent,
+                            0f to Color.Black.copy(alpha = 0.82f),
+                            0.75f to Color.Black.copy(alpha = 0.55f),
+                            1f to ReplayBrand.Ink.copy(alpha = 0.35f),
                         ),
                     ),
             )
@@ -122,7 +126,7 @@ internal fun IntroScene(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .shake(clock, reveal)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 48.dp),
         ) {
             ReplayMark(Modifier.size(width = 112.dp, height = 72.dp).enter(clock, start = 120L))
             Spacer(Modifier.height(8.dp))
@@ -132,7 +136,7 @@ internal fun IntroScene(
                 style = TextStyle(
                     fontFamily = ReplayHeavyDisplayFamily,
                     fontWeight = FontWeight.W900,
-                    fontSize = ReplayTypographyTokens.heroFigureSize(periodLabel.length, fontScale),
+                    fontSize = ReplayTypographyTokens.heroFigureSize(periodLabel.length, fontScale).value.coerceAtMost(52f).sp,
                     lineHeight = 56.sp,
                     shadow = Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 6f), blurRadius = 24f),
                 ),
@@ -148,7 +152,7 @@ internal fun IntroScene(
 
     Spacer(Modifier.height(16.dp))
     Text(
-        text = stringResource(R.string.replay_v2_scene_intro_subtitle),
+        text = stringResource(R.string.replay_listening_highlights),
         color = palette.secondaryInk,
         fontFamily = ReplayTypographyTokens.BodyFamily,
         fontSize = ReplayTypographyTokens.bodySize(large = true),
@@ -181,10 +185,20 @@ internal fun FinalScene(
             .fillMaxWidth()
             .enter(clock, start = 880L, fromY = 20.dp),
     ) {
+        Button(
+            onClick = onExport,
+            shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
+            colors = ButtonDefaults.buttonColors(containerColor = ReplayBrand.Crimson, contentColor = Color.White),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+        ) {
+            Icon(Icons.Rounded.IosShare, contentDescription = null)
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.replay_v2_action_export), fontFamily = ReplayTypographyTokens.BodyFamily)
+        }
         if (hasPlayable) {
             Button(
                 onClick = onPlayTop,
-                colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceElevated, contentColor = palette.primaryInk),
                 shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
                 modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
             ) {
@@ -214,15 +228,6 @@ internal fun FinalScene(
             Icon(Icons.Rounded.Explore, contentDescription = null, tint = palette.primaryInk)
             Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.replay_v2_action_explore), color = palette.primaryInk, fontFamily = ReplayTypographyTokens.BodyFamily)
-        }
-        OutlinedButton(
-            onClick = onExport,
-            shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
-            modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-        ) {
-            Icon(Icons.Rounded.IosShare, contentDescription = null, tint = palette.primaryInk)
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.replay_v2_action_export), color = palette.primaryInk, fontFamily = ReplayTypographyTokens.BodyFamily)
         }
     }
 }

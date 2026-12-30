@@ -42,6 +42,16 @@ data class ReplayPalette(
     val isAmoled: Boolean,
 )
 
+/** Shared sRGB values for Compose and Android Canvas. */
+internal object ReplayBrand {
+    const val CrimsonArgb = 0xFFBE123C
+    const val RoseArgb = 0xFFFF647E
+    const val InkArgb = 0xFF120D14
+    val Crimson = Color(CrimsonArgb)
+    val Rose = Color(RoseArgb)
+    val Ink = Color(InkArgb)
+}
+
 object ReplayLayoutTokens {
     val Grid: Dp = 8.dp
     val PhoneMargin: Dp = 24.dp
@@ -159,12 +169,12 @@ object ReplayContrast {
 object ReplayDefaultPalettes {
     /** Approved neutral Experimental Aurelis palette when no artwork or chromatic accent exists. */
     fun neutral(amoled: Boolean): ReplayPalette {
-        val bg = if (amoled) Color(0xFF000000) else Color(0xFF0B0E14)
-        val surface = if (amoled) Color(0xFF0D0F14) else Color(0xFF141923)
-        val elevated = if (amoled) Color(0xFF171A22) else Color(0xFF1E2431)
-        val accent = Color(0xFFE6EAF2)
+        val bg = if (amoled) Color(0xFF000000) else ReplayBrand.Ink
+        val surface = if (amoled) Color(0xFF0D0F14) else Color(0xFF211820)
+        val elevated = if (amoled) Color(0xFF171A22) else Color(0xFF32232E)
+        val accent = ReplayBrand.Rose
         val accentInk = ReplayContrast.bestInkOn(accent)
-        val chartAccent = Color(0xFF8AA4C8)
+        val chartAccent = Color(0xFFFFACBA)
         return ReplayPalette(
             background = bg,
             surface = surface,
@@ -176,8 +186,8 @@ object ReplayDefaultPalettes {
             chartAccent = ReplayContrast.ensureMinContrast(chartAccent, surface, ReplayContrast.MIN_LARGE_TEXT_OR_ICON),
             divider = Color(0x28FFFFFF),
             statusScrim = Color.Black.copy(alpha = ReplayLayoutTokens.ScrimAlphaMin),
-            orbPrimary = Color(0xFF283447),
-            orbSecondary = Color(0xFF17202D),
+            orbPrimary = Color(0xFF70213A),
+            orbSecondary = Color(0xFF341728),
             derivedFromArtwork = false,
             isAmoled = amoled,
         )

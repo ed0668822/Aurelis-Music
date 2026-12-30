@@ -2790,4 +2790,6 @@
     <string name="library_favorites">รายการโปรด</string>
     <string name="library_podcasts">พอดแคสต์</string>
     <string name="library_replay_story">เพลงของคุณ เรื่องราวของคุณ</string>
+    <string name="replay_listening_highlights">ไฮไลต์การฟังของคุณ</string>
+    <string name="replay_share_poster">แชร์โปสเตอร์</string>
 </resources>

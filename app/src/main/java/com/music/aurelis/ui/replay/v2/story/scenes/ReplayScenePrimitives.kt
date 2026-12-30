@@ -5,6 +5,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.replay.v2.design.ReplayContrast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -69,11 +70,11 @@ internal fun KickerLabel(
 ) {
     Text(
         text = text.uppercase(),
-        color = palette.accent,
+        color = ReplayContrast.ensureMinContrast(palette.accent, palette.background, ReplayContrast.MIN_NORMAL_TEXT),
         fontFamily = ReplayTypographyTokens.BodyFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = ReplayTypographyTokens.labelSize(),
-        letterSpacing = 1.6.sp,
+        letterSpacing = 1.2.sp,
         textAlign = TextAlign.Center,
         modifier = modifier,
     )
@@ -240,9 +241,9 @@ internal fun SurfaceNoteCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(ReplayLayoutTokens.CardRadius))
             .background(palette.surface.copy(alpha = 0.92f))
-            .border(1.dp, palette.divider, RoundedCornerShape(18.dp))
+            .border(1.dp, palette.divider, RoundedCornerShape(ReplayLayoutTokens.CardRadius))
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

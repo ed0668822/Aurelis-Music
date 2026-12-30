@@ -2815,4 +2815,6 @@
     <string name="library_favorites">Favoris</string>
     <string name="library_podcasts">Podcasts</string>
     <string name="library_replay_story">Ta musique, ton histoire</string>
+    <string name="replay_listening_highlights">Tes moments forts en musique</string>
+    <string name="replay_share_poster">Partager l’affiche</string>
 </resources>

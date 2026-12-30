@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -48,9 +49,9 @@ import com.music.aurelis.ui.replay.v2.motion.enter
 import com.music.aurelis.ui.replay.v2.motion.slam
 import java.util.Locale
 
-private val PosterRed = Color(0xFFFA2D48)
+private val PosterRed = ReplayBrand.Rose
 private val PosterInk = Color.White
-private val PosterMuted = Color.White.copy(alpha = 0.62f)
+private val PosterMuted = Color.White.copy(alpha = 0.76f)
 
 /** Width, in share-poster pixels, of the area between the poster's side margins. */
 private const val POSTER_CONTENT_W = 936f
@@ -82,7 +83,7 @@ internal fun ReplayPosterFinale(
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().enter(clock, start = 80L), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Replay · " + ReplayFormatters.formatPeriodLabel(context, snapshot.period),
+                    stringResource(R.string.replay) + " · " + ReplayFormatters.formatPeriodLabel(context, snapshot.period),
                     Modifier.weight(1f).semantics { heading() },
                     color = PosterInk, fontFamily = ReplayTypographyTokens.DisplayFamily,
                     fontWeight = FontWeight.Black, fontSize = s(46f), lineHeight = s(54f),
@@ -108,12 +109,13 @@ internal fun ReplayPosterFinale(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     snapshot.totalMs.value?.let { ms ->
-                        val minutes = formatMinutes(ms)
-                        val size = if (minutes.length > 6) 112f else 148f
+                        val minutes = if (ms < 60_000L) formatListening(context, ms) else formatMinutes(ms)
+                        val width = if (globalRank == null) 936f else 552f
+                        val size = minOf(148f, width / (minutes.length.coerceAtLeast(1) * 0.8f))
                         Text(minutes, Modifier.slam(clock, start = 240L, from = 1.2f), color = PosterInk,
                             fontFamily = ReplayTypographyTokens.DisplayFamily, fontWeight = FontWeight.Black,
                             fontSize = s(size), lineHeight = s(size * 1.05f), maxLines = 1)
-                        Text(stringResource(R.string.minutes_listened).uppercase(locale), color = PosterMuted,
+                        Text(stringResource(if (ms < 60_000L) R.string.replay_v2_scene_time_kicker else R.string.minutes_listened).uppercase(locale), color = PosterMuted,
                             fontWeight = FontWeight.Bold, fontSize = s(30f), lineHeight = s(40f),
                             letterSpacing = s(4f))
                     }

@@ -2771,4 +2771,6 @@
     <string name="library_favorites">Favoriler</string>
     <string name="library_podcasts">Podcastler</string>
     <string name="library_replay_story">Müziğin, hikâyen</string>
+    <string name="replay_listening_highlights">Öne çıkan dinlemelerin</string>
+    <string name="replay_share_poster">Posteri paylaş</string>
 </resources>
