@@ -1384,7 +1384,7 @@
     <string name="artist_signatures_unconfigured">Не настроено — нажмите, чтобы задать URL API</string>
     <string name="artist_signatures_test_failed">Не удалось связаться с API по этому URL</string>
     <string name="search_source_addons">Аддоны</string>
-    <string name="search_addons_none">Нет включённых аддонов. Добавьте аддон в Настройки → Источники.</string>
+    <string name="search_addons_none">Нет активных дополнений. Включите одно в разделе Настройки → Источники.</string>
     <string name="app_icon">Значок приложения</string>
     <string name="app_icon_default">По умолчанию</string>
     <string name="show_queue_history">Показывать историю очереди</string>
@@ -2306,6 +2306,24 @@
     <string name="replay_hub_loyal_days">%1$d дн.</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">Каталог</string>
+    <string name="compact_search_your_library">Медиатека</string>
+    <string name="compact_search_addons">Дополнения</string>
+    <string name="compact_search_catalogue_hint">Исполнитель, песня, альбом</string>
+    <string name="compact_search_addons_hint">Искать в дополнениях</string>
+    <string name="compact_search_pop">Поп</string>
+    <string name="compact_search_latin">Латино</string>
+    <string name="compact_search_rock">Рок</string>
+    <string name="compact_search_browse_categories">Обзор категорий</string>
+    <string name="compact_search_top_result">Лучший результат</string>
+    <string name="compact_search_filter_all">Все</string>
+    <string name="compact_search_filter_songs">Песни</string>
+    <string name="compact_search_filter_videos">Видео</string>
+    <string name="compact_search_filter_albums">Альбомы</string>
+    <string name="compact_search_filter_artists">Исполнители</string>
+    <string name="compact_search_filter_playlists">Плейлисты</string>
+    <string name="compact_search_no_results">По запросу «%1$s» ничего не найдено</string>
+    <string name="compact_search_suggestions">Подсказки</string>
     <string name="compact_search_local_recent">Недавнее в библиотеке</string>
     <string name="compact_search_local_ai_picks">Локальные подборки ИИ</string>
     <string name="compact_search_local_moods">Локальные настроения</string>

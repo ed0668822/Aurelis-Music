@@ -149,7 +149,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -157,7 +156,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
@@ -344,6 +342,7 @@ import com.music.aurelis.ui.components.backdrop.backdrops.snapshotBackdropSource
 import com.music.aurelis.ui.components.isGlassSupported
 import com.music.aurelis.ui.components.lightweightLiquidGlass
 import com.music.aurelis.data.sources.SourceConfig
+import com.music.aurelis.data.sources.AddonSource
 import com.music.aurelis.data.sources.SourceKind
 import com.music.aurelis.data.sources.SourceRegistry
 import com.music.aurelis.ui.components.ChoiceAlert
@@ -904,10 +903,7 @@ private fun AurelisApp(
     val autoplayEnabled = autoplayEnabledFor(partyState, autoplay)
     val partyServerStatus by ListenTogether.serverConnectionState.collectAsStateWithLifecycle()
     val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
-    // Set each time the search tab is tapped, which SearchScreen uses as a
-    // signal to focus the input field.
-    var searchFocusRequested by remember { mutableStateOf(false) }
-    val searchFieldFocus = remember { FocusRequester() }
+    var searchTabTap by remember { mutableIntStateOf(0) }
     // Invalidates an in-flight radio lookup when a later play request wins.
     var playRequestGeneration by remember { mutableIntStateOf(0) }
     // Starting radio from the item already playing must not replace that media
@@ -965,7 +961,6 @@ private fun AurelisApp(
             navigator.openHome()
             viewModel.closeMoodGenre()
             showNowPlaying = false
-            searchFocusRequested = false
         }
     }
     val detailStack by viewModel.detailStack.collectAsStateWithLifecycle()
@@ -4383,15 +4378,15 @@ private fun AurelisApp(
                                     onFilterChange = viewModel::onFilterChange,
                                     searchSource = searchSource,
                                     onSearchSourceChange = onSearchSourceChange,
-                                    hasActiveAddons = addonConfigs.any { it.enabled },
+                                    hasActiveAddons = remember(addonConfigs) {
+                                        SourceRegistry.active().any { it is AddonSource }
+                                    },
                                     results = results,
                                     loadingMore = searchLoadingMore,
                                     onLoadMore = viewModel::loadMoreSearchResults,
                                     listState = searchListState,
                                     scrollResetTrigger = searchScrollReset,
-                                    focusRequester = searchFieldFocus,
-                                    focusRequested = searchFocusRequested,
-                                    onFocusHandled = { searchFocusRequested = false },
+                                    searchTabTap = searchTabTap,
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
                                     onSongClick = { songs, index ->
@@ -4478,7 +4473,10 @@ private fun AurelisApp(
                                     libraryLoading = libraryResults == null || libraryResults is UiState.Loading,
                                     libraryError = if (!canReadLocal) stringResource(R.string.storage_required_read)
                                         else (libraryResults as? UiState.Error)?.message,
-                                    retryLibrary = viewModel::requestLocalScan,
+                                    retryLibrary = {
+                                        if (canReadLocal) viewModel.requestLocalScan()
+                                        else onSearchSourceChange(SearchSource.LIBRARY)
+                                    },
                                     artistSample = deviceSongs.orEmpty(),
                                     addonResults = addonResults,
                                     isBlocked = { song ->
@@ -5027,11 +5025,9 @@ private fun AurelisApp(
                         tabReselectToken++
                     }
 
-                    // Every search tab tap resets the field, focuses it, and opens
-                    // the keyboard through SearchScreen's focus request.
                     if (index == TAB_SEARCH) {
-                        viewModel.onQueryChange("")
-                        searchFocusRequested = true
+                        searchTabTap++
+                        if (wasAtTabRoot) viewModel.onQueryChange("")
                     }
                 }
 

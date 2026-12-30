@@ -2300,6 +2300,24 @@
     <string name="replay_hub_loyal_days">%1$d ימים</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">קטלוג</string>
+    <string name="compact_search_your_library">ספרייה</string>
+    <string name="compact_search_addons">תוספים</string>
+    <string name="compact_search_catalogue_hint">אמן, שיר, אלבום</string>
+    <string name="compact_search_addons_hint">חיפוש בתוספים</string>
+    <string name="compact_search_pop">פופ</string>
+    <string name="compact_search_latin">לטיני</string>
+    <string name="compact_search_rock">רוק</string>
+    <string name="compact_search_browse_categories">עיון בקטגוריות</string>
+    <string name="compact_search_top_result">התוצאה המובילה</string>
+    <string name="compact_search_filter_all">הכול</string>
+    <string name="compact_search_filter_songs">שירים</string>
+    <string name="compact_search_filter_videos">סרטונים</string>
+    <string name="compact_search_filter_albums">אלבומים</string>
+    <string name="compact_search_filter_artists">אמנים</string>
+    <string name="compact_search_filter_playlists">פלייליסטים</string>
+    <string name="compact_search_no_results">אין תוצאות עבור “%1$s”</string>
+    <string name="compact_search_suggestions">הצעות</string>
     <string name="compact_search_local_recent">אחרונים בספרייה שלך</string>
     <string name="compact_search_local_ai_picks">המלצות AI מקומיות</string>
     <string name="compact_search_local_moods">אווירות מקומיות</string>

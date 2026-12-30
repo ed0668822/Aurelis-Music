@@ -1350,7 +1350,7 @@
     <string name="artist_signatures_unconfigured">Nicht konfiguriert — tippen, um die API-URL festzulegen</string>
     <string name="artist_signatures_test_failed">Die API war unter dieser URL nicht erreichbar</string>
     <string name="search_source_addons">Add-ons</string>
-    <string name="search_addons_none">Es sind keine Addons aktiviert. Füge eines unter Einstellungen → Quellen hinzu.</string>
+    <string name="search_addons_none">Keine Add-ons aktiv. Aktiviere eines unter Einstellungen → Quellen.</string>
     <string name="app_icon">App-Symbol</string>
     <string name="app_icon_default">Standard</string>
     <string name="show_queue_history">Wiedergabeverlauf anzeigen</string>
@@ -2272,6 +2272,24 @@
     <string name="replay_hub_loyal_days">%1$d Tage</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">Katalog</string>
+    <string name="compact_search_your_library">Mediathek</string>
+    <string name="compact_search_addons">Add-ons</string>
+    <string name="compact_search_catalogue_hint">Interpret, Titel, Album</string>
+    <string name="compact_search_addons_hint">In Add-ons suchen</string>
+    <string name="compact_search_pop">Pop</string>
+    <string name="compact_search_latin">Latin</string>
+    <string name="compact_search_rock">Rock</string>
+    <string name="compact_search_browse_categories">Kategorien entdecken</string>
+    <string name="compact_search_top_result">Bester Treffer</string>
+    <string name="compact_search_filter_all">Alle</string>
+    <string name="compact_search_filter_songs">Titel</string>
+    <string name="compact_search_filter_videos">Videos</string>
+    <string name="compact_search_filter_albums">Alben</string>
+    <string name="compact_search_filter_artists">Interpreten</string>
+    <string name="compact_search_filter_playlists">Playlists</string>
+    <string name="compact_search_no_results">Keine Ergebnisse für „%1$s“</string>
+    <string name="compact_search_suggestions">Vorschläge</string>
     <string name="compact_search_local_recent">Zuletzt in deiner Mediathek</string>
     <string name="compact_search_local_ai_picks">Lokale KI-Empfehlungen</string>
     <string name="compact_search_local_moods">Lokale Stimmungen</string>

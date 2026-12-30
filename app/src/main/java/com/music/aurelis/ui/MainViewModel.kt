@@ -1913,8 +1913,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         Aui2HostBindingsController.registerSearchBinding(viewModelScope) { query, localOnly ->
-            setSearchSource(if (localOnly) SearchSource.LIBRARY else SearchSource.YOUTUBE)
-            searchFor(query)
+            openSearch(query, if (localOnly) SearchSource.LIBRARY else SearchSource.YOUTUBE)
         }
         startSearchPipeline()
         startSuggestPipeline()
@@ -2933,23 +2932,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             artworkUrl = null, entityType = EntityType.TRACK))
     }
 
-    /**
-     * Runs a term the user picked out of a list rather than typed — a recent
-     * search, or one of [suggestions] — and floats it to the top of the
-     * history. Picking is as deliberate as submitting, so it searches on the
-     * spot.
-     *
-     * Preserve the original typed query separately from selected media.
-     */
-    fun searchFor(term: String) {
+    /** Suggestions, recents and incoming links target the catalogue anonymously. */
+    fun searchFor(term: String) = openSearch(term, SearchSource.YOUTUBE)
+
+    private fun openSearch(term: String, source: SearchSource) {
+        // Replace the previous term before changing source so it is never sent along.
         _query.value = term
+        if (_searchSource.value != source) {
+            setSearchSource(source)
+            return
+        }
+        if (source == SearchSource.LIBRARY) {
+            _searchScrollReset.value += 1
+            return
+        }
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = null
-        // Picking a suggestion or history item is deliberate, but it must NOT
-        // pollute the user's YTMusic server-side search history — only an
-        // explicit keyboard submission should do that.  Use the anonymous
-        // endpoint so YouTube does not log this query against the account.
         runSearch(anonymous = true)
     }
 
@@ -2958,6 +2957,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearSearchHistory() = SearchHistory.clear()
 
     private fun invalidateSearchPage() {
+        addonSearchJob?.cancel()
+        _addonResults.value = null
         newestRequestId.incrementAndGet()
         searchSession = null
         _searchLoadingMore.value = false
@@ -2974,8 +2975,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _suggestions.value = emptyList()
             _typeaheadResults.value = null
             _results.value = null
-            addonSearchJob?.cancel()
-            _addonResults.value = null
             // The list is about to switch from search results to recent
             // searches (or the empty state) — without this it can keep
             // whatever scroll offset the results list was left at, landing
@@ -3005,7 +3004,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _suggestions.value = emptyList()
         _typeaheadResults.value = null
         if (_searchSource.value == SearchSource.ADDONS) {
-            runAddonSearch(q)
+            runAddonSearch(q, record = true)
             return
         }
         recordSearch()
@@ -3017,8 +3016,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * only costs its own rows; the list is the rest of them, round-robin so
      * no single catalogue buries the others.
      */
-    private fun runAddonSearch(q: String) {
-        SearchHistory.recordAddonQuery(q)
+    private fun runAddonSearch(q: String, record: Boolean) {
         addonSearchJob?.cancel()
         _searchScrollReset.value += 1
         // Every enabled addon, including ones the connection's quality setting
@@ -3029,6 +3027,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _addonResults.value = UiState.Error(text(R.string.search_addons_none))
             return
         }
+        if (record) SearchHistory.recordAddonQuery(q)
         _addonResults.value = UiState.Loading
         addonSearchJob = viewModelScope.launch {
             val perAddon = coroutineScope {
@@ -3044,27 +3043,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val longest = perAddon.maxOfOrNull { it.size } ?: 0
                 for (i in 0 until longest) perAddon.forEach { rows -> rows.getOrNull(i)?.let(::add) }
             }
+            currentCoroutineContext().ensureActive()
             _addonResults.value = UiState.Success(merged)
         }
     }
 
-    /**
-     * Points the Search tab at YouTube Music or at the Local Music folder.
-     *
-     * The query carries over: whatever is in the field is answered again by
-     * the source just picked, so flipping is a way to compare the two rather
-     * than a reset.
-     */
+    /** Compare the same term without submitting it to another history. */
     fun setSearchSource(source: SearchSource) {
         if (_searchSource.value == source) return
         invalidateSearchPage()
         _searchSource.value = source
         _typeaheadResults.value = null
         _searchScrollReset.value += 1
+        val term = _query.value.trim()
+        searchSubmitted = term.isNotEmpty()
         when (source) {
             SearchSource.LIBRARY -> requestLocalScan()
-            SearchSource.YOUTUBE -> submitSearch()
-            SearchSource.ADDONS -> if (_query.value.isNotBlank()) submitSearch()
+            SearchSource.YOUTUBE -> if (term.isNotEmpty()) runSearch(anonymous = true)
+            SearchSource.ADDONS -> if (term.isNotEmpty()) runAddonSearch(term, record = false)
         }
     }
 
@@ -3097,9 +3093,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onFilterChange(value: SearchFilter) {
-        if (_filter.value == value) return
+        if (_searchSource.value != SearchSource.YOUTUBE || _query.value.isBlank()) return
+        if (_filter.value == value && _results.value != null) return
         _filter.value = value
         searchSubmitted = true
+        _suggestions.value = emptyList()
+        _typeaheadResults.value = null
         runSearch()
     }
 

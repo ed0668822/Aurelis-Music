@@ -41,6 +41,8 @@ import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,10 +58,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -101,6 +103,7 @@ import com.music.aurelis.ui.components.CompactTrackRow
 import com.music.aurelis.ui.components.EditorialFilterChip
 import com.music.aurelis.ui.components.EditorialSearchField
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.core.animateDpAsState
@@ -142,9 +145,7 @@ fun CompactSearchScreen(
     onLoadMore: () -> Unit,
     listState: LazyListState,
     scrollResetTrigger: Int,
-    focusRequester: FocusRequester,
-    focusRequested: Boolean,
-    onFocusHandled: () -> Unit,
+    searchTabTap: Int,
     currentSong: Song?,
     isPlaying: Boolean,
     onSongClick: (List<Song>, Int) -> Unit,
@@ -233,13 +234,13 @@ fun CompactSearchScreen(
         )
     }
 
-    LaunchedEffect(focusRequested) {
-        if (focusRequested) {
-            runCatching { focusRequester.requestFocus() }
-            keyboard?.show()
-            onFocusHandled()
-        }
+    val focusManager = LocalFocusManager.current
+    fun dismissInput() {
+        focusManager.clearFocus()
+        keyboard?.hide()
     }
+    // Runs on entry, including a return from a detail page, and on each tab tap.
+    LaunchedEffect(searchTabTap) { dismissInput() }
 
     var handledReset by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(scrollResetTrigger) {
@@ -274,17 +275,11 @@ fun CompactSearchScreen(
         exploreSections.flatMap { it.items }.distinctBy { it.browseId to it.params }.take(12)
     }
 
-    // Search is intentionally limited to YouTube Music and the on-device library.
-    // Addon providers remain available to playback and source resolution, not as a
-    // separate search catalogue.
-    val sourceOptions = remember {
-        listOf(SearchSource.YOUTUBE, SearchSource.LIBRARY)
-    }
-
+    val sourceOptions = SearchSource.entries
     val searchPlaceholder = when (searchSource) {
-        SearchSource.YOUTUBE -> stringResource(R.string.search_hint)
+        SearchSource.YOUTUBE -> stringResource(R.string.compact_search_catalogue_hint)
         SearchSource.LIBRARY -> stringResource(R.string.compact_search_library_hint)
-        SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
+        SearchSource.ADDONS -> stringResource(R.string.compact_search_addons_hint)
     }
     var expandedHistory by rememberSaveable(searchSource) { mutableStateOf(false) }
     val quickArtists = remember(query.isBlank(), aiEnabled, intelligenceSnapshot, artistSample, libraryResults, searchSource, effectiveAiRecs) {
@@ -321,9 +316,8 @@ fun CompactSearchScreen(
                     query = query,
                     onQueryChange = onQueryChange,
                     placeholder = searchPlaceholder,
-                    focusRequester = focusRequester,
                     onSubmit = {
-                        keyboard?.hide()
+                        dismissInput()
                         if (searchSource == SearchSource.LIBRARY && query.isNotBlank()) {
                             SearchHistory.recordLocalQuery(query)
                         }
@@ -346,14 +340,19 @@ fun CompactSearchScreen(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = CompactSpacing.PageMargin)
+                        .selectableGroup()
                         .testTag("compact_search_source_segmented"),
                 ) {
                     segmentedOptions.forEach { (source, label) ->
                         val active = searchSource == source
                         val underline by animateDpAsState(if (active) 40.dp else 0.dp, label = "scope")
                         Column(
-                            modifier = Modifier.weight(1f).clip(CompactShapes.Medium)
-                                .selectable(selected = active, role = Role.Tab, onClick = { onSearchSourceChange(source) })
+                            modifier = Modifier.weight(if (source == SearchSource.ADDONS) 1.2f else 1f)
+                                .clip(CompactShapes.Medium)
+                                .selectable(selected = active, role = Role.Tab) {
+                                    dismissInput()
+                                    onSearchSourceChange(source)
+                                }
                                 .testTag("search_source_${source.name.lowercase()}").heightIn(min = 48.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -361,7 +360,7 @@ fun CompactSearchScreen(
                             Text(label, style = MaterialTheme.typography.titleSmall,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                textAlign = TextAlign.Center)
                             Spacer(Modifier.height(6.dp))
                             Spacer(Modifier.width(underline).height(3.dp).background(AccentRed, CircleShape))
                         }
@@ -376,10 +375,22 @@ fun CompactSearchScreen(
             }
         }
 
+        if (searchSource == SearchSource.ADDONS && !hasActiveAddons) {
+            item(key = "search:addons_disabled") {
+                CompactEmptyCard(
+                    title = stringResource(R.string.compact_search_addons),
+                    subtitle = stringResource(R.string.search_addons_none),
+                    icon = Icons.Rounded.Search,
+                )
+            }
+            if (query.isNotBlank()) return@CrimsonList
+        }
+
         // Blank query state: Recent Searches + Recommendations + Browse Categories Grid
         if (query.isBlank()) {
             if (searchSource == SearchSource.ADDONS) {
                 if (addonHistory.isNotEmpty()) {
+                    val visible = if (expandedHistory) addonHistory else addonHistory.take(3)
                     item(key = "search:addon_history_header") {
                         CompactSectionHeader(
                             title = stringResource(R.string.recent_searches),
@@ -389,16 +400,28 @@ fun CompactSearchScreen(
                         )
                     }
                     itemsIndexed(
-                        items = addonHistory,
+                        items = visible,
                         key = { index, term -> "search:addon_hist:$index:$term" },
                     ) { index, term ->
                         SearchRecentRow(
                             title = term,
-                            onClick = { onAddonHistoryClick(term) },
+                            onClick = {
+                                dismissInput()
+                                onAddonHistoryClick(term)
+                            },
                             onRemove = { onAddonHistoryRemove(term) },
                             removeContentDescription = stringResource(R.string.recent_search_remove, term),
-                            showDivider = index < addonHistory.lastIndex,
+                            showDivider = index < visible.lastIndex,
                         )
+                    }
+                    if (addonHistory.size > 3) {
+                        item(key = "search:addon_history_toggle") {
+                            HistoryToggle(expandedHistory) { expandedHistory = !expandedHistory }
+                        }
+                    }
+                } else if (hasActiveAddons) {
+                    item(key = "search:addons_ready") {
+                        CompactEmptyCard(title = stringResource(R.string.compact_search_addons_hint))
                     }
                 }
             } else if (searchSource == SearchSource.LIBRARY) {
@@ -493,7 +516,7 @@ fun CompactSearchScreen(
                                     artwork = entity.artworkUrl,
                                     roundArtwork = entity.entityType == com.music.aurelis.data.model.EntityType.ARTIST,
                                     onClick = {
-                                        keyboard?.hide()
+                                        dismissInput()
                                         onHistoryClick(entity)
                                     },
                                     onLongClick = { onHistoryRemove(entity) },
@@ -517,6 +540,20 @@ fun CompactSearchScreen(
                         modifier = Modifier.padding(top = CompactSpacing.GutterLg),
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                     ) {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                        ) {
+                            items(genreShortcuts) { id ->
+                                val genre = stringResource(id)
+                                EditorialFilterChip(genre, selected = false, onClick = {
+                                    dismissInput()
+                                    val category = exploreSections.asSequence().flatMap { it.items.asSequence() }
+                                        .firstOrNull { it.title.equals(genre, ignoreCase = true) }
+                                    if (category != null) onCategoryClick(category) else onSuggestionClick(genre)
+                                })
+                            }
+                        }
                         CompactSectionHeader(title = stringResource(R.string.compact_search_browse_categories))
                         if (browseCategories.isNotEmpty()) {
                             SearchBrowseCategoriesGrid(
@@ -785,9 +822,12 @@ fun CompactSearchScreen(
                         null -> {
                             item(key = "search:addons_hint") {
                                 CompactEmptyCard(
-                                    title = stringResource(R.string.search_source_addons),
+                                    title = stringResource(R.string.compact_search_addons_hint),
                                     actionLabel = stringResource(R.string.search),
-                                    onAction = onSubmit,
+                                    onAction = {
+                                        dismissInput()
+                                        onSubmit()
+                                    },
                                     icon = Icons.Rounded.Search,
                                 )
                             }
@@ -845,6 +885,12 @@ fun CompactSearchScreen(
                 }
 
                 SearchSource.YOUTUBE -> {
+                    stickyHeader(key = "search:filter_pills") {
+                        SearchFilters(filter) { option ->
+                            dismissInput()
+                            onFilterChange(option)
+                        }
+                    }
                     if (results == null) {
                         // Keep text query suggestions pinned at the top while typing (Apple Music UX)
                         if (refinedSuggestions.isNotEmpty()) {
@@ -864,7 +910,7 @@ fun CompactSearchScreen(
                                             .fillMaxWidth()
                                             .heightIn(min = 48.dp)
                                             .clickable {
-                                                keyboard?.hide()
+                                                dismissInput()
                                                 onSuggestionClick(suggestion)
                                             }
                                             .padding(horizontal = CompactSpacing.PageMargin, vertical = 10.dp),
@@ -885,14 +931,16 @@ fun CompactSearchScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f),
                                         )
-                                    if (suggestion != query) IconButton(onClick = {
-                                        onQueryChange(suggestion)
-                                        focusRequester.requestFocus()
-                                        keyboard?.show()
-                                    }) {
-                                        Icon(Icons.Rounded.ChevronRight, contentDescription = suggestion,
-                                            tint = AccentRed, modifier = Modifier.rotate(-135f))
-                                    }
+                                        if (suggestion != query) {
+                                            IconButton(onClick = { onQueryChange(suggestion) }) {
+                                                Icon(
+                                                    Icons.Rounded.ChevronRight,
+                                                    contentDescription = stringResource(R.string.recent_search_edit, suggestion),
+                                                    tint = AccentRed,
+                                                    modifier = Modifier.rotate(-135f),
+                                                )
+                                            }
+                                        }
                                     }
                                     if (index < refinedSuggestions.lastIndex) {
                                         CompactHairlineDivider(startInset = 50.dp)
@@ -961,34 +1009,6 @@ fun CompactSearchScreen(
                             }
                         }
                     } else {
-                        // Filter pills for YouTube results
-                        stickyHeader(key = "search:filter_pills") {
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                                modifier = Modifier
-                                    .fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                                    .padding(vertical = CompactSpacing.GutterSm)
-                                    .testTag("search_filter_chips"),
-                            ) {
-                                items(SearchFilter.entries, key = { it.name }) { option ->
-                                    val label = when (option) {
-                                        SearchFilter.ALL -> stringResource(R.string.compact_search_filter_all)
-                                        SearchFilter.SONGS -> stringResource(R.string.compact_search_filter_songs)
-                                        SearchFilter.VIDEOS -> stringResource(R.string.compact_search_filter_videos)
-                                        SearchFilter.ALBUMS -> stringResource(R.string.compact_search_filter_albums)
-                                        SearchFilter.ARTISTS -> stringResource(R.string.compact_search_filter_artists)
-                                        SearchFilter.PLAYLISTS -> stringResource(R.string.compact_search_filter_playlists)
-                                    }
-                                    EditorialFilterChip(
-                                        label = label,
-                                        selected = option == filter,
-                                        onClick = { onFilterChange(option) },
-                                    )
-                                }
-                            }
-                        }
-
                         when (results) {
                             is UiState.Loading -> {
                                 item(key = "search:results_loading") {
@@ -1246,6 +1266,70 @@ fun CompactSearchScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun searchFilterLabel(filter: SearchFilter): String = stringResource(
+    when (filter) {
+        SearchFilter.ALL -> R.string.compact_search_filter_all
+        SearchFilter.SONGS -> R.string.compact_search_filter_songs
+        SearchFilter.ALBUMS -> R.string.compact_search_filter_albums
+        SearchFilter.VIDEOS -> R.string.compact_search_filter_videos
+        SearchFilter.ARTISTS -> R.string.compact_search_filter_artists
+        SearchFilter.PLAYLISTS -> R.string.compact_search_filter_playlists
+    },
+)
+
+private val genreShortcuts = listOf(
+    R.string.compact_search_pop,
+    R.string.compact_search_latin,
+    R.string.compact_search_rock,
+)
+
+private val primaryFilters = listOf(SearchFilter.ALL, SearchFilter.SONGS, SearchFilter.ALBUMS)
+private val moreFilters = SearchFilter.entries.filterNot { it in primaryFilters }
+
+@Composable
+private fun SearchFilters(filter: SearchFilter, onSelect: (SearchFilter) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(vertical = CompactSpacing.GutterSm)
+            .testTag("search_filter_chips"),
+    ) {
+        items(primaryFilters, key = { it.name }) { option ->
+            EditorialFilterChip(
+                label = searchFilterLabel(option),
+                selected = option == filter,
+                onClick = { onSelect(option) },
+            )
+        }
+        item(key = "more") {
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                val more = stringResource(R.string.more)
+                EditorialFilterChip(
+                    label = if (filter in moreFilters) "$more · ${searchFilterLabel(filter)}" else more,
+                    selected = filter in moreFilters,
+                    onClick = { expanded = true },
+                )
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    moreFilters.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(searchFilterLabel(option)) },
+                            onClick = {
+                                expanded = false
+                                onSelect(option)
+                            },
+                        )
                     }
                 }
             }

@@ -1266,7 +1266,7 @@
     <string name="artist_signatures_unconfigured">Chưa được định cấu hình — nhấn để đặt URL API</string>
     <string name="artist_signatures_test_failed">Không thể kết nối tới API tại URL này</string>
     <string name="search_source_addons">Addon</string>
-    <string name="search_addons_none">Chưa bật addon nào. Hãy thêm một addon trong Cài đặt → Nguồn.</string>
+    <string name="search_addons_none">Chưa bật tiện ích nào. Hãy bật một tiện ích trong Cài đặt → Nguồn.</string>
     <string name="app_icon">Biểu tượng ứng dụng</string>
     <string name="app_icon_default">Mặc định</string>
     <string name="show_queue_history">Hiện lịch sử hàng đợi</string>
@@ -2188,6 +2188,24 @@
     <string name="replay_hub_loyal_days">%1$d ngày</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">Danh mục</string>
+    <string name="compact_search_your_library">Thư viện</string>
+    <string name="compact_search_addons">Tiện ích</string>
+    <string name="compact_search_catalogue_hint">Nghệ sĩ, bài hát, album</string>
+    <string name="compact_search_addons_hint">Tìm trong tiện ích</string>
+    <string name="compact_search_pop">Pop</string>
+    <string name="compact_search_latin">Latinh</string>
+    <string name="compact_search_rock">Rock</string>
+    <string name="compact_search_browse_categories">Khám phá thể loại</string>
+    <string name="compact_search_top_result">Kết quả hàng đầu</string>
+    <string name="compact_search_filter_all">Tất cả</string>
+    <string name="compact_search_filter_songs">Bài hát</string>
+    <string name="compact_search_filter_videos">Video</string>
+    <string name="compact_search_filter_albums">Album</string>
+    <string name="compact_search_filter_artists">Nghệ sĩ</string>
+    <string name="compact_search_filter_playlists">Danh sách phát</string>
+    <string name="compact_search_no_results">Không có kết quả cho “%1$s”</string>
+    <string name="compact_search_suggestions">Gợi ý</string>
     <string name="compact_search_local_recent">Gần đây trong thư viện</string>
     <string name="compact_search_local_ai_picks">Gợi ý AI cục bộ</string>
     <string name="compact_search_local_moods">Tâm trạng cục bộ</string>

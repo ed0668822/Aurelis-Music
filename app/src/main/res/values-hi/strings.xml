@@ -1350,7 +1350,7 @@
     <string name="artist_signatures_unconfigured">कॉन्फ़िगर नहीं है — API URL सेट करने के लिए टैप करें</string>
     <string name="artist_signatures_test_failed">उस URL पर API तक नहीं पहुंचा जा सका</string>
     <string name="search_source_addons">ऐडऑन</string>
-    <string name="search_addons_none">कोई ऐडऑन चालू नहीं है। सेटिंग → स्रोत में जाकर एक जोड़ें।</string>
+    <string name="search_addons_none">कोई ऐड-ऑन चालू नहीं है। सेटिंग → स्रोत में जाकर कोई ऐड-ऑन चालू करें।</string>
     <string name="app_icon">ऐप आइकन</string>
     <string name="app_icon_default">डिफ़ॉल्ट</string>
     <string name="show_queue_history">कतार का इतिहास दिखाएँ</string>
@@ -2272,6 +2272,24 @@
     <string name="replay_hub_loyal_days">%1$d दिन</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">कैटलॉग</string>
+    <string name="compact_search_your_library">लाइब्रेरी</string>
+    <string name="compact_search_addons">ऐड-ऑन</string>
+    <string name="compact_search_catalogue_hint">कलाकार, गाना, एल्बम</string>
+    <string name="compact_search_addons_hint">ऐड-ऑन में खोजें</string>
+    <string name="compact_search_pop">पॉप</string>
+    <string name="compact_search_latin">लैटिन</string>
+    <string name="compact_search_rock">रॉक</string>
+    <string name="compact_search_browse_categories">श्रेणियाँ देखें</string>
+    <string name="compact_search_top_result">सबसे अच्छा नतीजा</string>
+    <string name="compact_search_filter_all">सभी</string>
+    <string name="compact_search_filter_songs">गाने</string>
+    <string name="compact_search_filter_videos">वीडियो</string>
+    <string name="compact_search_filter_albums">एल्बम</string>
+    <string name="compact_search_filter_artists">कलाकार</string>
+    <string name="compact_search_filter_playlists">प्लेलिस्ट</string>
+    <string name="compact_search_no_results">“%1$s” के लिए कोई नतीजा नहीं मिला</string>
+    <string name="compact_search_suggestions">सुझाव</string>
     <string name="compact_search_local_recent">आपकी लाइब्रेरी में हालिया</string>
     <string name="compact_search_local_ai_picks">लोकल AI सुझाव</string>
     <string name="compact_search_local_moods">लोकल मूड्स</string>

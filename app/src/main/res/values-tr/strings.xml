@@ -2229,6 +2229,24 @@
     <string name="replay_hub_loyal_days">%1$d gün</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">Katalog</string>
+    <string name="compact_search_your_library">Arşiv</string>
+    <string name="compact_search_addons">Eklentiler</string>
+    <string name="compact_search_catalogue_hint">Sanatçı, şarkı, albüm</string>
+    <string name="compact_search_addons_hint">Eklentilerde ara</string>
+    <string name="compact_search_pop">Pop</string>
+    <string name="compact_search_latin">Latin</string>
+    <string name="compact_search_rock">Rock</string>
+    <string name="compact_search_browse_categories">Kategorilere göz at</string>
+    <string name="compact_search_top_result">En iyi sonuç</string>
+    <string name="compact_search_filter_all">Tümü</string>
+    <string name="compact_search_filter_songs">Şarkılar</string>
+    <string name="compact_search_filter_videos">Videolar</string>
+    <string name="compact_search_filter_albums">Albümler</string>
+    <string name="compact_search_filter_artists">Sanatçılar</string>
+    <string name="compact_search_filter_playlists">Çalma listeleri</string>
+    <string name="compact_search_no_results">“%1$s” için sonuç bulunamadı</string>
+    <string name="compact_search_suggestions">Öneriler</string>
     <string name="compact_search_local_recent">Kitaplığındaki son aramalar</string>
     <string name="compact_search_local_ai_picks">Yerel YZ önerileri</string>
     <string name="compact_search_local_moods">Yerel ruh halleri</string>

@@ -1289,7 +1289,7 @@
     <string name="artist_signatures_unconfigured">Non configurato — tocca per impostare l\'URL dell\'API</string>
     <string name="artist_signatures_test_failed">Impossibile raggiungere l\'API a questo URL</string>
     <string name="search_source_addons">Addon</string>
-    <string name="search_addons_none">Nessun addon attivo. Aggiungine uno in Impostazioni → Fonti.</string>
+    <string name="search_addons_none">Nessuna estensione attiva. Attivane una in Impostazioni → Fonti.</string>
     <string name="app_icon">Icona dell’app</string>
     <string name="app_icon_default">Predefinita</string>
     <string name="show_queue_history">Mostra cronologia della coda</string>
@@ -2211,6 +2211,24 @@
     <string name="replay_hub_loyal_days">%1$d giorni</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">Catalogo</string>
+    <string name="compact_search_your_library">Libreria</string>
+    <string name="compact_search_addons">Estensioni</string>
+    <string name="compact_search_catalogue_hint">Artista, brano, album</string>
+    <string name="compact_search_addons_hint">Cerca nelle estensioni</string>
+    <string name="compact_search_pop">Pop</string>
+    <string name="compact_search_latin">Latina</string>
+    <string name="compact_search_rock">Rock</string>
+    <string name="compact_search_browse_categories">Esplora le categorie</string>
+    <string name="compact_search_top_result">Miglior risultato</string>
+    <string name="compact_search_filter_all">Tutto</string>
+    <string name="compact_search_filter_songs">Brani</string>
+    <string name="compact_search_filter_videos">Video</string>
+    <string name="compact_search_filter_albums">Album</string>
+    <string name="compact_search_filter_artists">Artisti</string>
+    <string name="compact_search_filter_playlists">Playlist</string>
+    <string name="compact_search_no_results">Nessun risultato per “%1$s”</string>
+    <string name="compact_search_suggestions">Suggerimenti</string>
     <string name="compact_search_local_recent">Recenti nella tua libreria</string>
     <string name="compact_search_local_ai_picks">Consigli IA locali</string>
     <string name="compact_search_local_moods">Atmosfere locali</string>

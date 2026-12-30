@@ -1326,7 +1326,7 @@
     <string name="artist_signatures_unconfigured">Belum dikonfigurasi — ketuk untuk mengatur URL API</string>
     <string name="artist_signatures_test_failed">Tidak dapat menjangkau API di URL tersebut</string>
     <string name="search_source_addons">Addon</string>
-    <string name="search_addons_none">Tidak ada addon yang aktif. Tambahkan satu di Pengaturan → Sumber.</string>
+    <string name="search_addons_none">Tidak ada pengaya aktif. Aktifkan di Setelan → Sumber.</string>
     <string name="app_icon">Ikon aplikasi</string>
     <string name="app_icon_default">Bawaan</string>
     <string name="show_queue_history">Tampilkan riwayat antrean</string>
@@ -2248,6 +2248,24 @@
     <string name="replay_hub_loyal_days">%1$d hari</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">Katalog</string>
+    <string name="compact_search_your_library">Koleksi</string>
+    <string name="compact_search_addons">Pengaya</string>
+    <string name="compact_search_catalogue_hint">Artis, lagu, album</string>
+    <string name="compact_search_addons_hint">Cari di pengaya</string>
+    <string name="compact_search_pop">Pop</string>
+    <string name="compact_search_latin">Latin</string>
+    <string name="compact_search_rock">Rock</string>
+    <string name="compact_search_browse_categories">Jelajahi kategori</string>
+    <string name="compact_search_top_result">Hasil teratas</string>
+    <string name="compact_search_filter_all">Semua</string>
+    <string name="compact_search_filter_songs">Lagu</string>
+    <string name="compact_search_filter_videos">Video</string>
+    <string name="compact_search_filter_albums">Album</string>
+    <string name="compact_search_filter_artists">Artis</string>
+    <string name="compact_search_filter_playlists">Playlist</string>
+    <string name="compact_search_no_results">Tidak ada hasil untuk “%1$s”</string>
+    <string name="compact_search_suggestions">Saran</string>
     <string name="compact_search_local_recent">Terbaru di perpustakaanmu</string>
     <string name="compact_search_local_ai_picks">Pilihan AI lokal</string>
     <string name="compact_search_local_moods">Suasana lokal</string>

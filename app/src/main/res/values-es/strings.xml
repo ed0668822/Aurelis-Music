@@ -1347,7 +1347,7 @@
     <string name="artist_signatures_unconfigured">Sin configurar — toca para establecer la URL de la API</string>
     <string name="artist_signatures_test_failed">No se pudo contactar con la API en esa URL</string>
     <string name="search_source_addons">Addons</string>
-    <string name="search_addons_none">No hay addons activados. Añade uno en Ajustes → Fuentes.</string>
+    <string name="search_addons_none">No hay complementos activos. Activa uno en Ajustes → Fuentes.</string>
     <string name="app_icon">Icono de la app</string>
     <string name="app_icon_default">Predeterminado</string>
     <string name="show_queue_history">Mostrar historial de la cola</string>
@@ -2037,9 +2037,14 @@
     <string name="compact_library_more_sources">Fuentes conectadas</string>
     <string name="compact_library_sign_in_banner">Inicia sesión en YouTube Music para sincronizar tus playlists, álbumes y canciones.</string>
 
-    <string name="compact_search_catalogue">Catálogo Aurelis</string>
-    <string name="compact_search_your_library">Tu Biblioteca</string>
-    <string name="compact_search_addons">Addons</string>
+    <string name="compact_search_catalogue">Catálogo</string>
+    <string name="compact_search_your_library">Biblioteca</string>
+    <string name="compact_search_addons">Complementos</string>
+    <string name="compact_search_catalogue_hint">Artista, canción, álbum</string>
+    <string name="compact_search_addons_hint">Buscar en complementos</string>
+    <string name="compact_search_pop">Pop</string>
+    <string name="compact_search_latin">Latino</string>
+    <string name="compact_search_rock">Rock</string>
     <string name="compact_search_browse_categories">Explorar categorías</string>
     <string name="compact_search_top_result">Mejor resultado</string>
     <string name="compact_search_filter_all">Todo</string>

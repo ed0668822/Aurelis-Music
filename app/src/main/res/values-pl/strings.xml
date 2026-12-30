@@ -2326,6 +2326,24 @@
     <string name="replay_hub_loyal_days">%1$d dni</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">Katalog</string>
+    <string name="compact_search_your_library">Biblioteka</string>
+    <string name="compact_search_addons">Dodatki</string>
+    <string name="compact_search_catalogue_hint">Wykonawca, utwór, album</string>
+    <string name="compact_search_addons_hint">Szukaj w dodatkach</string>
+    <string name="compact_search_pop">Pop</string>
+    <string name="compact_search_latin">Latynoska</string>
+    <string name="compact_search_rock">Rock</string>
+    <string name="compact_search_browse_categories">Przeglądaj kategorie</string>
+    <string name="compact_search_top_result">Najlepszy wynik</string>
+    <string name="compact_search_filter_all">Wszystko</string>
+    <string name="compact_search_filter_songs">Utwory</string>
+    <string name="compact_search_filter_videos">Filmy</string>
+    <string name="compact_search_filter_albums">Albumy</string>
+    <string name="compact_search_filter_artists">Wykonawcy</string>
+    <string name="compact_search_filter_playlists">Playlisty</string>
+    <string name="compact_search_no_results">Brak wyników dla „%1$s”</string>
+    <string name="compact_search_suggestions">Sugestie</string>
     <string name="compact_search_local_recent">Ostatnie w bibliotece</string>
     <string name="compact_search_local_ai_picks">Lokalne polecenia AI</string>
     <string name="compact_search_local_moods">Lokalne nastroje</string>

@@ -2248,6 +2248,24 @@
     <string name="replay_hub_loyal_days">%1$d 天</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">曲库</string>
+    <string name="compact_search_your_library">资料库</string>
+    <string name="compact_search_addons">插件</string>
+    <string name="compact_search_catalogue_hint">艺人、歌曲、专辑</string>
+    <string name="compact_search_addons_hint">在插件中搜索</string>
+    <string name="compact_search_pop">流行</string>
+    <string name="compact_search_latin">拉丁</string>
+    <string name="compact_search_rock">摇滚</string>
+    <string name="compact_search_browse_categories">浏览类别</string>
+    <string name="compact_search_top_result">最佳结果</string>
+    <string name="compact_search_filter_all">全部</string>
+    <string name="compact_search_filter_songs">歌曲</string>
+    <string name="compact_search_filter_videos">视频</string>
+    <string name="compact_search_filter_albums">专辑</string>
+    <string name="compact_search_filter_artists">艺人</string>
+    <string name="compact_search_filter_playlists">播放列表</string>
+    <string name="compact_search_no_results">未找到与“%1$s”相关的结果</string>
+    <string name="compact_search_suggestions">搜索建议</string>
     <string name="compact_search_local_recent">媒体库最近搜索</string>
     <string name="compact_search_local_ai_picks">本地 AI 推荐</string>
     <string name="compact_search_local_moods">本地氛围</string>

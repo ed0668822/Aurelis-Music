@@ -1332,7 +1332,7 @@
     <string name="artist_signatures_unconfigured">ยังไม่ได้กำหนดค่า — แตะเพื่อตั้งค่า URL API</string>
     <string name="artist_signatures_test_failed">ไม่สามารถเข้าถึง API ที่ URL นี้ได้</string>
     <string name="search_source_addons">แอดออน</string>
-    <string name="search_addons_none">ยังไม่ได้เปิดใช้แอดออน เพิ่มได้ที่ การตั้งค่า → แหล่งที่มา</string>
+    <string name="search_addons_none">ยังไม่ได้เปิดใช้ส่วนเสริม เปิดใช้ได้ที่ การตั้งค่า → แหล่งที่มา</string>
     <string name="app_icon">ไอคอนแอป</string>
     <string name="app_icon_default">ค่าเริ่มต้น</string>
     <string name="show_queue_history">แสดงประวัติคิว</string>
@@ -2254,6 +2254,24 @@
     <string name="replay_hub_loyal_days">%1$d วัน</string>
 
     <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_catalogue">แค็ตตาล็อก</string>
+    <string name="compact_search_your_library">คลังเพลง</string>
+    <string name="compact_search_addons">ส่วนเสริม</string>
+    <string name="compact_search_catalogue_hint">ศิลปิน เพลง อัลบั้ม</string>
+    <string name="compact_search_addons_hint">ค้นหาในส่วนเสริม</string>
+    <string name="compact_search_pop">ป๊อป</string>
+    <string name="compact_search_latin">ละติน</string>
+    <string name="compact_search_rock">ร็อก</string>
+    <string name="compact_search_browse_categories">สำรวจหมวดหมู่</string>
+    <string name="compact_search_top_result">ผลลัพธ์ที่ดีที่สุด</string>
+    <string name="compact_search_filter_all">ทั้งหมด</string>
+    <string name="compact_search_filter_songs">เพลง</string>
+    <string name="compact_search_filter_videos">วิดีโอ</string>
+    <string name="compact_search_filter_albums">อัลบั้ม</string>
+    <string name="compact_search_filter_artists">ศิลปิน</string>
+    <string name="compact_search_filter_playlists">เพลย์ลิสต์</string>
+    <string name="compact_search_no_results">ไม่พบผลลัพธ์สำหรับ “%1$s”</string>
+    <string name="compact_search_suggestions">คำแนะนำ</string>
     <string name="compact_search_local_recent">ล่าสุดในคลังของคุณ</string>
     <string name="compact_search_local_ai_picks">คำแนะนำ AI ในเครื่อง</string>
     <string name="compact_search_local_moods">อารมณ์เพลงในเครื่อง</string>
