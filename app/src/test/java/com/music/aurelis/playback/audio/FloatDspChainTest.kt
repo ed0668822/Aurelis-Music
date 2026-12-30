@@ -2,12 +2,13 @@
 
 package com.music.aurelis.playback.audio
 
-import com.music.aurelis.playback.EqCurve
-import com.music.aurelis.playback.EqLayout
 import com.music.aurelis.playback.EqualizerProcessor
 import com.music.aurelis.playback.PeakLimiter
 import com.music.aurelis.playback.SpatialAudioProcessor
 import com.music.aurelis.playback.TransitionFilterProcessor
+import com.music.aurelis.playback.equalizer.MornyeEqualizerFilter
+import com.music.aurelis.playback.equalizer.MornyeEqualizerSettings
+import com.music.aurelis.playback.equalizer.MornyeFilterType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,10 +37,15 @@ class FloatDspChainTest {
         eq.configure(sampleRate, 2)
 
         // Boost 1 kHz band by +6 dB
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        gains[3] = 6.0f // 1000 Hz bell (slot 3)
-        eq.setTuning(enabled = true, EqCurve(gains, qs, 0f), balance = 0f)
+        eq.setSettings(
+            MornyeEqualizerSettings(
+                enabled = true,
+                parametric = true,
+                filters = listOf(MornyeEqualizerFilter(MornyeFilterType.PEAK, 1000.0, 6.0, 0.707)),
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
         eq.flush()
 
         val frames = 256
@@ -64,11 +70,15 @@ class FloatDspChainTest {
         eq.configure(sampleRate, 2)
 
         val boostDb = 6.0f
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        val targetSlot = 3 // 1000 Hz bell (slot 3 in EqLayout)
-        gains[targetSlot] = boostDb
-        eq.setTuning(enabled = true, EqCurve(gains, qs, 0f), balance = 0f)
+        eq.setSettings(
+            MornyeEqualizerSettings(
+                enabled = true,
+                parametric = true,
+                filters = listOf(MornyeEqualizerFilter(MornyeFilterType.PEAK, 1000.0, boostDb.toDouble(), 0.707)),
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
         eq.flush()
 
         // Generate 1 kHz sine wave
@@ -102,11 +112,18 @@ class FloatDspChainTest {
         val eq = EqualizerProcessor()
         eq.configure(sampleRate, 2)
 
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        gains[0] = 6.0f // 60 Hz shelf
-        gains[9] = 6.0f // 14 kHz shelf
-        eq.setTuning(enabled = true, EqCurve(gains, qs, 0f), balance = 0f)
+        eq.setSettings(
+            MornyeEqualizerSettings(
+                enabled = true,
+                parametric = true,
+                filters = listOf(
+                    MornyeEqualizerFilter(MornyeFilterType.LOW_SHELF, 60.0, 6.0, 0.707),
+                    MornyeEqualizerFilter(MornyeFilterType.HIGH_SHELF, 14000.0, 6.0, 0.707),
+                ),
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
         eq.flush()
 
         val frames = 1024
@@ -134,7 +151,7 @@ class FloatDspChainTest {
     fun `eq bypass when flat passes samples through untouched`() {
         val eq = EqualizerProcessor()
         eq.configure(sampleRate, 2)
-        eq.setTuning(enabled = false, EqCurve.FLAT, balance = 0f)
+        eq.setSettings(MornyeEqualizerSettings(enabled = false))
         eq.flush()
 
         val frames = 64
@@ -156,9 +173,14 @@ class FloatDspChainTest {
         val eq = EqualizerProcessor()
         eq.configure(sampleRate, 2)
 
-        val gains = FloatArray(EqLayout.SLOTS) { 3f }
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        eq.setTuning(enabled = true, EqCurve(gains, qs, 0f), balance = 0f)
+        eq.setSettings(
+            MornyeEqualizerSettings(
+                enabled = true,
+                gains = List(10) { 3.0 },
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
         eq.flush()
 
         val frames = 256
@@ -184,10 +206,15 @@ class FloatDspChainTest {
 
         // 16-bit resolution floor is ~3.05e-5. Test with 1.0e-7.
         val tinyVal = 1.0e-7f
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        gains[5] = 6.0f
-        eq.setTuning(enabled = true, EqCurve(gains, qs, 0f), balance = 0f)
+        eq.setSettings(
+            MornyeEqualizerSettings(
+                enabled = true,
+                parametric = true,
+                filters = listOf(MornyeEqualizerFilter(MornyeFilterType.PEAK, 1000.0, 6.0, 0.707)),
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
         eq.flush()
 
         val frames = 128
@@ -345,7 +372,7 @@ class FloatDspChainTest {
 
         // Enable spatial, set flat EQ, open transition
         chain.spatial.enabled = true
-        chain.equalizer.setTuning(enabled = true, EqCurve.FLAT, balance = 0f)
+        chain.equalizer.setSettings(MornyeEqualizerSettings(enabled = true, autoHeadroom = false, limiter = false))
         chain.transition.open()
         chain.flush()
 
@@ -370,9 +397,9 @@ class FloatDspChainTest {
     }
 
     /**
-     * The equaliser hands its overs on rather than clamping them: a stage after
-     * it may turn the signal back down, and an over squared off here would stay
-     * squared off.
+     * The equaliser hands its overs on rather than clamping them when its own
+     * limiter is off: a stage after it may turn the signal back down, and an
+     * over squared off here would stay squared off.
      */
     @Test
     fun `eq stage preserves headroom without clipping above 1_0`() {
@@ -380,10 +407,10 @@ class FloatDspChainTest {
         chain.configure(sampleRate, 2)
 
         chain.spatial.enabled = false
-        // Flat EQ with +3 dB preamp
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        chain.equalizer.setTuning(enabled = true, EqCurve(gains, qs, preampDb = 3.0f), balance = 0f)
+        // Flat EQ with +3 dB preamp and limiter off
+        chain.equalizer.setSettings(
+            MornyeEqualizerSettings(enabled = true, preamp = 3.0, autoHeadroom = false, limiter = false),
+        )
         chain.flush()
 
         val frames = 64
@@ -408,9 +435,9 @@ class FloatDspChainTest {
         chain.configure(sampleRate, 2)
 
         chain.spatial.enabled = false
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        chain.equalizer.setTuning(enabled = true, EqCurve(gains, qs, preampDb = 3.0f), balance = 0f)
+        chain.equalizer.setSettings(
+            MornyeEqualizerSettings(enabled = true, preamp = 3.0, autoHeadroom = false, limiter = false),
+        )
         chain.transition.open()
         chain.flush()
 
@@ -442,10 +469,15 @@ class FloatDspChainTest {
         chain.configure(sampleRate, 2)
         chain.spatial.enabled = false
         chain.transition.open()
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        gains[0] = 6f
-        chain.equalizer.setTuning(enabled = true, EqCurve(gains, qs, preampDb = -3f), balance = 0f)
+        chain.equalizer.setSettings(
+            MornyeEqualizerSettings(
+                enabled = true,
+                gains = listOf(6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+                preamp = -3.0,
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
         chain.flush()
 
         val frames = 1024
@@ -462,7 +494,7 @@ class FloatDspChainTest {
             chain.process(block)
         }
         repeat(10) { pass() }
-        chain.equalizer.setTuning(enabled = false, EqCurve.FLAT, balance = 0f)
+        chain.equalizer.setSettings(MornyeEqualizerSettings(enabled = false))
         // Far longer than the EQ glide and the limiter's release together.
         repeat(80) { pass() }
 
@@ -490,10 +522,14 @@ class FloatDspChainTest {
         chain.configure(sampleRate, 2)
 
         chain.spatial.enabled = true
-        val gains = FloatArray(EqLayout.SLOTS)
-        val qs = FloatArray(EqLayout.SLOTS) { 0.707f }
-        gains[2] = 4.0f
-        chain.equalizer.setTuning(enabled = true, EqCurve(gains, qs, 0f), balance = 0f)
+        chain.equalizer.setSettings(
+            MornyeEqualizerSettings(
+                enabled = true,
+                gains = listOf(0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+                autoHeadroom = false,
+                limiter = true,
+            ),
+        )
         chain.transition.setCutoffs(lowPassHz = 8000f, highPassHz = 100f)
 
         val blockSize = 512

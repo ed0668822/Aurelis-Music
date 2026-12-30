@@ -62,9 +62,6 @@ sealed interface AppRoute {
 
     /** A Settings choice with more options than its row can show, as a page. */
     data class SettingsChoice(val choice: SettingsChoiceKind) : AppRoute
-
-    /** The Equalizer's list of preset curves. */
-    data object EqualizerPresets : AppRoute
 }
 
 /**

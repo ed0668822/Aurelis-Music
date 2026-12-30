@@ -17,8 +17,7 @@ import com.music.aurelis.auth.AuthStore
 import com.music.aurelis.data.canvas.SpotifyToken
 import com.music.aurelis.data.lyrics.LyricsSource
 import com.music.aurelis.data.sources.SourceKind
-import com.music.aurelis.playback.EqLayout
-import com.music.aurelis.playback.EqualizerPreset
+import com.music.aurelis.playback.equalizer.MornyeEqualizerStore
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.playback.AutoMixVisualFeed
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -156,21 +155,6 @@ enum class ThemeMode(val label: String) {
  * app shipped with before that, every weight its own and spaced tight.
  */
 enum class AppFont { DEFAULT, LEGACY }
-
-/**
- * Which of the equaliser's two tabs is driving the sound.
- *
- * One at a time rather than both at once: they are two ways of describing the
- * same curve, and summing them would mean a tone pad sitting at dead centre
- * still quietly altering whatever the sliders said.
- */
-enum class EqualizerMode {
-    /** The tone pad: tilt, contour, and how wide each is. */
-    DYNAMIC,
-
-    /** Seven sliders and a preset list. */
-    MANUAL,
-}
 
 /** Stable persisted ordering for each on-device music library. */
 enum class LocalMusicSort {
@@ -428,33 +412,6 @@ object AppSettings {
      * and lose nothing.
      */
     val equalizerEnabled = MutableStateFlow(false)
-
-    /** Which tab is driving it. */
-    val equalizerMode = MutableStateFlow(EqualizerMode.DYNAMIC)
-
-    /** Tone pad, horizontal: warm at -5, bright at +5. */
-    val equalizerToneX = MutableStateFlow(0)
-
-    /** Tone pad, vertical: scooped at -5, mid-forward at +5. */
-    val equalizerToneY = MutableStateFlow(0)
-
-    /** Tone pad bandwidth: Broad when false, Focused when true. */
-    val equalizerFocused = MutableStateFlow(false)
-
-    /** Left/right trim, -1 hard left to +1 hard right. Applies to both tabs. */
-    val equalizerBalance = MutableStateFlow(0f)
-
-    /** The manual tab's seven gains, in decibels, low to high. */
-    val equalizerBands = MutableStateFlow(EqualizerPreset.FLAT.bands)
-
-    /**
-     * Which preset the bands currently are, or [EqualizerPreset.CUSTOM].
-     *
-     * Derived from [equalizerBands] rather than independent of it — see
-     * [setEqualizerBands] — so a slider dragged back to where a preset left it
-     * makes the row say that preset's name again instead of "Custom" forever.
-     */
-    val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
 
@@ -1167,16 +1124,9 @@ object AppSettings {
             prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, true)
-        equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
-        equalizerMode.value = runCatching {
-            EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
-        }.getOrDefault(EqualizerMode.DYNAMIC)
-        equalizerToneX.value = prefs.getInt(KEY_EQ_TONE_X, 0).coerceIn(-EqLayout.TONE_STEPS, EqLayout.TONE_STEPS)
-        equalizerToneY.value = prefs.getInt(KEY_EQ_TONE_Y, 0).coerceIn(-EqLayout.TONE_STEPS, EqLayout.TONE_STEPS)
-        equalizerFocused.value = prefs.getBoolean(KEY_EQ_FOCUSED, false)
-        equalizerBalance.value = prefs.getFloat(KEY_EQ_BALANCE, 0f).coerceIn(-1f, 1f)
-        equalizerBands.value = readEqualizerBands()
-        equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
+        MornyeEqualizerStore.init(prefs) { enabled ->
+            equalizerEnabled.value = enabled
+        }
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: ThemeMode.DARK.name)
@@ -1636,66 +1586,7 @@ object AppSettings {
 
     fun setEqualizerEnabled(value: Boolean) {
         equalizerEnabled.value = value
-        prefs.edit().putBoolean(KEY_EQ_ENABLED, value).apply()
-    }
-
-    fun setEqualizerMode(value: EqualizerMode) {
-        equalizerMode.value = value
-        prefs.edit().putString(KEY_EQ_MODE, value.name).apply()
-    }
-
-    fun setEqualizerTone(x: Int, y: Int) {
-        val steps = EqLayout.TONE_STEPS
-        val clampedX = x.coerceIn(-steps, steps)
-        val clampedY = y.coerceIn(-steps, steps)
-        equalizerToneX.value = clampedX
-        equalizerToneY.value = clampedY
-        prefs.edit().putInt(KEY_EQ_TONE_X, clampedX).putInt(KEY_EQ_TONE_Y, clampedY).apply()
-    }
-
-    fun setEqualizerFocused(value: Boolean) {
-        equalizerFocused.value = value
-        prefs.edit().putBoolean(KEY_EQ_FOCUSED, value).apply()
-    }
-
-    fun setEqualizerBalance(value: Float) {
-        val clamped = value.coerceIn(-1f, 1f)
-        equalizerBalance.value = clamped
-        prefs.edit().putFloat(KEY_EQ_BALANCE, clamped).apply()
-    }
-
-    /**
-     * Writes the manual tab's seven gains, and renames the preset row to suit.
-     *
-     * Stored as text rather than seven keys of their own so that a backup
-     * carries them: [exportPrefs] copies the preference file as it stands, and
-     * one string is one thing to keep in step rather than seven.
-     */
-    fun setEqualizerBands(values: List<Float>) {
-        val clamped = List(EqLayout.MANUAL_COUNT) {
-            values.getOrElse(it) { 0f }.coerceIn(-EqLayout.MANUAL_RANGE_DB, EqLayout.MANUAL_RANGE_DB)
-        }
-        equalizerBands.value = clamped
-        equalizerPreset.value = EqualizerPreset.matching(clamped)
-        prefs.edit().putString(KEY_EQ_BANDS, clamped.joinToString(",")).apply()
-    }
-
-    /** Applies a preset's curve. [EqualizerPreset.CUSTOM] carries none, so it does nothing. */
-    fun setEqualizerPreset(preset: EqualizerPreset) {
-        if (preset == EqualizerPreset.CUSTOM) return
-        setEqualizerBands(preset.bands)
-    }
-
-    private fun readEqualizerBands(): List<Float> {
-        val stored = prefs.getString(KEY_EQ_BANDS, null)
-            ?.split(",")
-            ?.mapNotNull { it.trim().toFloatOrNull() }
-            .orEmpty()
-        // Padded rather than rejected: a backup written by a build with a
-        // different number of bands should restore the ones it does have.
-        return List(EqLayout.MANUAL_COUNT) {
-            stored.getOrElse(it) { 0f }.coerceIn(-EqLayout.MANUAL_RANGE_DB, EqLayout.MANUAL_RANGE_DB)
-        }
+        MornyeEqualizerStore.setEnabled(value)
     }
 
     fun setPlaybackSpeed(value: Float) {
@@ -2833,13 +2724,6 @@ object AppSettings {
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
-    private const val KEY_EQ_ENABLED = "equalizer_enabled"
-    private const val KEY_EQ_MODE = "equalizer_mode"
-    private const val KEY_EQ_TONE_X = "equalizer_tone_x"
-    private const val KEY_EQ_TONE_Y = "equalizer_tone_y"
-    private const val KEY_EQ_FOCUSED = "equalizer_focused"
-    private const val KEY_EQ_BALANCE = "equalizer_balance"
-    private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_AMOLED_PALETTE = "amoled_palette"

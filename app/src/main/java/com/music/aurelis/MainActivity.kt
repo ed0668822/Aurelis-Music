@@ -218,7 +218,6 @@ import com.music.aurelis.ui.components.handleDacVolumeKey
 import com.music.aurelis.ui.components.VolumeHud
 import com.music.aurelis.ui.navigation.AppDestination
 import com.music.aurelis.ui.navigation.AppRoute
-import com.music.aurelis.ui.screens.EqualizerPresetPage
 import com.music.aurelis.ui.screens.SettingsChoicePage
 import com.music.aurelis.ui.components.SpotifyImportAlert
 import com.music.aurelis.ui.screens.WearOsScreen
@@ -453,7 +452,6 @@ private fun AppRoute?.settingsAdjacentTitle(): Int? = when (this) {
     AppRoute.Sources -> R.string.source
     AppRoute.Discord -> R.string.discord
     AppRoute.Equalizer -> R.string.equalizer
-    AppRoute.EqualizerPresets -> R.string.equalizer_preset
     AppRoute.WearOs -> R.string.wear_os_page_title
     else -> null
 }
@@ -3700,12 +3698,6 @@ private fun AurelisApp(
                         } else if (pageRoute == AppRoute.Equalizer) {
                             EqualizerScreen(
                                 contentPadding = listPadding,
-                                onOpenPresets = { navigator.push(AppRoute.EqualizerPresets) },
-                            )
-                        } else if (pageRoute == AppRoute.EqualizerPresets) {
-                            EqualizerPresetPage(
-                                onChosen = { navigator.pop() },
-                                contentPadding = listPadding,
                             )
                         } else if (pageRoute is AppRoute.SettingsChoice) {
                             SettingsChoicePage(
@@ -4583,7 +4575,6 @@ private fun AurelisApp(
                         AppRoute.Settings -> stringResource(R.string.settings)
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
-                        AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
@@ -5431,6 +5422,15 @@ private fun AurelisApp(
                     {
                         songActions = null
                         showLyricsOffset = true
+                    }
+                } else {
+                    null
+                },
+                onEqualizer = if (fromPlayer) {
+                    {
+                        songActions = null
+                        dismissPlayer()
+                        navigator.push(AppRoute.Equalizer)
                     }
                 } else {
                     null

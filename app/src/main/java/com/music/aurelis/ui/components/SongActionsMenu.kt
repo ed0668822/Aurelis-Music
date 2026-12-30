@@ -166,6 +166,8 @@ fun SongActionsMenu(
     onCopyLog: (() -> Unit)? = null,
     /** Opens the timing control offered only by the main player's menu. */
     onLyricsOffset: (() -> Unit)? = null,
+    /** Opens the equalizer screen from the main player's options menu (D07). */
+    onEqualizer: (() -> Unit)? = null,
     /**
      * Opens the Automix mix popup on the next transition. Null hides the row —
      * the player passes one only while Automix is on.
@@ -402,7 +404,7 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
+        if (showSleepTimer || onEqualizer != null || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
             if (startsGroup()) IosMenuSeparator()
             if (showSleepTimer) {
                 ActionRow(
@@ -411,6 +413,21 @@ fun SongActionsMenu(
                     value = sleepTimerStatus(),
                     accent = palette.accent,
                 ) { pickingSleepTimer = true }
+            }
+            onEqualizer?.let {
+                val eqState by com.music.aurelis.playback.equalizer.MornyeEqualizerStore.state.collectAsStateWithLifecycle()
+                val eqValue = if (eqState.settings.enabled) {
+                    eqState.matchedPreset?.name ?: stringResource(R.string.mornye_eq_custom)
+                } else {
+                    stringResource(R.string.off)
+                }
+                ActionRow(
+                    icon = SfIcons.Tune,
+                    label = stringResource(R.string.equalizer),
+                    value = eqValue,
+                    accent = palette.accent,
+                    onClick = it,
+                )
             }
             // The same popup "Mixing" opens mid-blend, on the transition
             // still to come.
