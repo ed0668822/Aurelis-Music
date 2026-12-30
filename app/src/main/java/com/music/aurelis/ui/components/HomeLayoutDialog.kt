@@ -62,6 +62,25 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 
+/** Build the same complete list for Settings, the header editor and Home. */
+@Composable
+internal fun homeSections(shelves: List<HomeSectionPref>): List<HomeSectionPref> {
+    val hideRecent by AppSettings.hideRecents.collectAsStateWithLifecycle()
+    val hideMixes by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
+    val shortcuts by AppSettings.homeSpeedDial.collectAsStateWithLifecycle()
+    val hideMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
+    // The old artist shelf used its localized title as a key.
+    val artistKey = HomeLayout.shelfKey(stringResource(R.string.compact_home_trending_top_artists))
+    return listOf(
+        HomeSectionPref(HomeLayout.RECENTS, stringResource(R.string.compact_recently_played), !hideRecent),
+        HomeSectionPref(HomeLayout.MIXES_REPLAY, stringResource(R.string.shelf_for_you), !hideMixes),
+        HomeSectionPref(HomeLayout.SPEED_DIAL, stringResource(R.string.home_shortcuts), shortcuts),
+        HomeSectionPref(HomeLayout.QUICK_PICKS, stringResource(R.string.compact_home_recommendations)),
+        HomeSectionPref(artistKey, stringResource(R.string.artists)),
+        HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, stringResource(R.string.find_your_mood), !hideMoods),
+    ) + shelves
+}
+
 /**
  * The listener's Home order and visibility, in one card: tick a row to keep it
  * on Home, drag it by its handle to move it, and Reset puts the feed's own
@@ -86,7 +105,10 @@ fun HomeLayoutDialog(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val saved by AppSettings.homeLayout.collectAsStateWithLifecycle()
-    val editable = remember(saved, sections) { saved.editableSections(sections) }
+    val hideVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
+    val hideChips by AppSettings.hideHomeChips.collectAsStateWithLifecycle()
+    val natural = homeSections(sections)
+    val editable = saved.editableSections(natural)
     val shape = RoundedCornerShape(ALERT_CORNER)
 
     Box(
@@ -177,9 +199,9 @@ fun HomeLayoutDialog(
                                 HomeLayout.SPEED_DIAL,
                             )
                         }
-                        val current = AppSettings.homeLayout.value.editableSections(sections)
+                        val current = AppSettings.homeLayout.value.editableSections(natural)
                         val byKey = current.associateBy { it.key }
-                        val prioritized = priorityKeys.mapNotNull { byKey[it]?.copy(visible = true) }
+                        val prioritized = priorityKeys.mapNotNull { byKey[it] }
                         val prioritizedKeys = prioritized.mapTo(HashSet()) { it.key }
                         val remainder = current.filter { it.key !in prioritizedKeys }
                         AppSettings.setHomeLayout(HomeLayout(prioritized + remainder))
@@ -216,12 +238,13 @@ fun HomeLayoutDialog(
             }
 
             ReorderableHomeSectionList(
+                modifier = Modifier.weight(1f, fill = false),
                 order = editable,
                 onReorder = { AppSettings.setHomeLayout(HomeLayout(it)) },
                 onToggle = { section ->
                     // Read the whole list afresh: a reorder may have saved one
                     // since this row's callback was made.
-                    val current = AppSettings.homeLayout.value.editableSections(sections)
+                    val current = AppSettings.homeLayout.value.editableSections(natural)
                     AppSettings.setHomeLayout(
                         HomeLayout(
                             current.map { row ->
@@ -237,7 +260,7 @@ fun HomeLayoutDialog(
                 label = stringResource(R.string.reset_to_default),
                 emphasised = false,
                 onClick = AppSettings::resetHomeLayout,
-                enabled = !saved.isDefault,
+                enabled = !saved.isDefault || editable.any { !it.visible } || hideVideos || hideChips,
             )
             AlertRule()
             AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)
@@ -247,12 +270,19 @@ fun HomeLayoutDialog(
 
 @Composable
 private fun ReorderableHomeSectionList(
+    modifier: Modifier,
     order: List<HomeSectionPref>,
     onReorder: (List<HomeSectionPref>) -> Unit,
     onToggle: (HomeSectionPref) -> Unit,
 ) {
-    var liveOrder by remember(order) { mutableStateOf(order) }
+    val latestOrder by androidx.compose.runtime.rememberUpdatedState(order)
+    val saveOrder by androidx.compose.runtime.rememberUpdatedState(onReorder)
+    var liveOrder by remember { mutableStateOf(order) }
     var draggedKey by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(order, draggedKey) {
+        if (draggedKey == null) liveOrder = order
+    }
 
     /** Distance the finger has covered since this gesture began, in pixels. */
     var totalDrag by remember { mutableStateOf(0f) }
@@ -335,7 +365,7 @@ private fun ReorderableHomeSectionList(
     val dynamicMaxHeight = (screenHeight * 0.42f).coerceIn(180.dp, HOME_SECTIONS_MAX_HEIGHT)
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .heightIn(max = dynamicMaxHeight)
             .clipToBounds()
             .onSizeChanged { viewportHeightPx = it.height.toFloat() }
@@ -377,8 +407,7 @@ private fun ReorderableHomeSectionList(
                             contentDescription = stringResource(R.string.drag_to_reorder),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                             modifier = Modifier
-                                .padding(horizontal = 6.dp)
-                                .size(18.dp)
+                                .size(48.dp)
                                 // A constant key on purpose — see the note on
                                 // the row's [key] above: only the handle's own
                                 // identity should ever restart this gesture.
@@ -399,16 +428,19 @@ private fun ReorderableHomeSectionList(
                                             draggedKey = null
                                             totalDrag = 0f
                                             autoScroll.setSpeed(0f)
-                                            onReorder(liveOrder)
+                                            val latest = latestOrder.associateBy { it.key }
+                                            val moved = liveOrder.mapNotNull { latest[it.key] }
+                                            saveOrder((moved + latestOrder).distinctBy { it.key })
                                         },
                                         onDragCancel = {
                                             draggedKey = null
                                             totalDrag = 0f
                                             autoScroll.setSpeed(0f)
-                                            liveOrder = order
+                                            liveOrder = latestOrder
                                         },
                                     )
-                                },
+                                }
+                                .padding(12.dp),
                         )
                         Text(
                             text = section.title,

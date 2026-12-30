@@ -3,6 +3,8 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.CompactArtworkBox
+import com.music.aurelis.ui.components.homeSections
 import com.music.aurelis.ui.components.LocalCrimsonTopBarActionsWidth
 import com.music.aurelis.ui.components.TopBarContentHeight
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,9 +28,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -59,7 +58,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -75,7 +73,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.innertube.InnertubeParser
 import com.music.aurelis.data.settings.AppSettings
 import coil3.SingletonImageLoader
-import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -103,7 +100,6 @@ import com.music.aurelis.ui.components.CompactHeroPortraitCard
 import com.music.aurelis.ui.components.EditorialArtistSpotlightRow
 import com.music.aurelis.ui.components.EditorialChipRow
 import com.music.aurelis.ui.components.EditorialTonalIconButton
-import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.isEditorialArtistShelf
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.thumbnailBorder
@@ -122,19 +118,20 @@ import com.music.aurelis.ui.components.CompactSectionHeader
 import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
-import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.components.crimsonHeading
 import java.util.Calendar
 
 private data class HomeHeroMixCard(
     val id: String,
-    val title: String,
-    val subtitle: String,
-    val artworkUrl: String?,
+    val item: ShelfItem,
+    val songs: List<Song> = emptyList(),
+    val source: String = item.title,
     val badge: String? = null,
-    val fallbackColors: List<Color>,
-    val onClick: () -> Unit,
+)
+
+private fun Song.homeCard() = ShelfItem(
+    title, artist, thumbnailUrl, videoId, null, isVideo, artist, artistId, artists, albumName, albumId, durationText,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,7 +146,6 @@ internal fun CompactHomeScreen(
     listState: LazyListState,
     currentSong: Song?,
     isPlaying: Boolean,
-    title: String,
     festiveLogo: Boolean,
     onFestiveLogoClick: () -> Unit,
     signedIn: Boolean,
@@ -166,40 +162,43 @@ internal fun CompactHomeScreen(
     onLoadMore: () -> Unit,
     loadingMore: Boolean,
     recentlyPlayedLoading: Boolean,
-    showDailyPicks: Boolean,
     newReleaseShelves: List<HomeShelf>,
     libraryShelves: List<HomeShelf>,
-    localAlbums: List<ShelfItem>,
     favorites: List<Song>,
     dailyPicksTaste: DailyPicksTaste,
     replaySummary: ReplaySummary?,
     onOpenReplay: () -> Unit,
     onOpenHistory: () -> Unit = {},
     onShowAllShelf: (HomeShelf) -> Unit = {},
-    onPlayFavorites: (List<Song>, String) -> Unit,
-    intelligenceMixTitle: String,
-    onPlayIntelligenceMix: (List<Song>, String) -> Unit,
+    onMoodClick: (TopPickMood, String) -> Unit,
+    onShowMixes: (HomeShelf, Map<ShelfItem, List<Song>>) -> Unit,
+    onShowTracks: (HomeShelf, List<Song>) -> Unit,
     onMoodsShowAll: () -> Unit,
     chips: List<HomeChip> = emptyList(),
     selectedChip: HomeChip? = null,
     onChipClick: (HomeChip?) -> Unit = {},
-    onCustomizeLayout: (List<HomeSectionPref>) -> Unit = {},
+    onCustomizeLayout: () -> Unit,
     onNaturalSectionsChanged: (List<HomeSectionPref>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
     val shelves = (state as? UiState.Success)?.data.orEmpty()
 
-    val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val intelligence by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
+    val aiEnabled = intelligence && intelligenceHome
+    val hideVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val aiOnlineEnabled by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
 
+    val visibleFavorites = remember(favorites, hideVideos) {
+        if (hideVideos) favorites.filterNot { it.isVideo } else favorites
+    }
     val feedInput = HomeFeedInput(
         shelves = shelves,
         newReleaseShelves = newReleaseShelves,
         libraryShelves = libraryShelves,
-        localAlbums = localAlbums,
-        favorites = favorites,
+        favorites = visibleFavorites,
         dailyPicksTaste = dailyPicksTaste,
         replaySummary = replaySummary,
         signedIn = signedIn,
@@ -214,9 +213,8 @@ internal fun CompactHomeScreen(
     val feedReady = feed?.input == feedInput
     val recentShelf = feed?.recentShelf
     val recentItems = feed?.recentItems.orEmpty()
-    val topMusicShelf = feed?.topMusicShelf
     val userPreferredGenres = feed?.preferredGenres.orEmpty()
-    val trendingTopArtistItems = feed?.trending.orEmpty()
+    val artistItems = feed?.artists.orEmpty()
     val ytMixItems = feed?.mixes.orEmpty()
 
     // Keep a bounded number of expanded rows while the vertical list recycles its children.
@@ -225,168 +223,44 @@ internal fun CompactHomeScreen(
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DiscoveryPage<ShelfItem>>?): Boolean = size > 12
         }
     }
-    val picksState = rememberLazyListState()
+    val picksState = androidx.compose.runtime.key(selectedChip?.params) { rememberLazyListState() }
     val quickPickSongs = discoveryWindow(
         feed?.ranked?.quickPicks.orEmpty(), feed?.pickSource, picksState, perColumn = 4,
         identity = { it.localUri ?: it.videoId },
-        convert = { item -> if (item.isVideo) null else InnertubeParser.songFromShelfItem(item) },
+        convert = { item -> if (hideVideos && item.isVideo) null else InnertubeParser.songFromShelfItem(item) },
     )
     val remainingShelves = feed?.ranked?.shelves.orEmpty()
 
-    val replayTitle = stringResource(R.string.compact_replay_your_summary)
-    val replayBadge = stringResource(R.string.compact_replay_badge, currentYear)
-    val replaySubtitle = when {
-        replaySummary != null && !replaySummary.isEmpty ->
-            stringResource(R.string.compact_replay_top_songs_count, replaySummary.distinctSongs.coerceAtLeast(replaySummary.songs.size))
-        replaySummary != null && replaySummary.hasRecordedListening ->
-            stringResource(R.string.replay_v2_duration_minutes, (replaySummary.recordedMs / 60_000L).toInt().coerceAtLeast(1))
-        else ->
-            stringResource(R.string.compact_replay_start_listening)
-    }
     val favoritesLabel = stringResource(R.string.compact_mix_favorites)
     val updatedTodayLabel = stringResource(R.string.compact_mix_updated_today)
     val chillLabel = stringResource(R.string.compact_mix_chill)
     val energyLabel = stringResource(R.string.compact_mix_energy)
-
-    val quickPicksLabel = stringResource(R.string.auto_quick_picks)
+    val mixLabel = stringResource(R.string.home_daily_mix)
+    val shuffledFavorites = remember(feedInput.favorites) { feedInput.favorites.shuffled() }
     val heroCards = remember(
-        replaySummary, favorites, dailyPicksTaste, shelves, ytMixItems,
-        replayTitle, replayBadge, replaySubtitle, favoritesLabel,
-        updatedTodayLabel, chillLabel, energyLabel, intelligenceMixTitle,
-        quickPicksLabel, aiEnabled, quickPickSongs,
+        shuffledFavorites, dailyPicksTaste, ytMixItems, favoritesLabel, updatedTodayLabel,
+        chillLabel, energyLabel, mixLabel, aiEnabled, quickPickSongs,
     ) {
-        buildList {
-            // 1. Always lead with Replay hero card connected to AppRoute.Replay
-            val replayArt = replaySummary?.songs?.firstOrNull()?.song?.thumbnailUrl
-                ?: favorites.firstOrNull()?.thumbnailUrl
-                ?: shelves.firstOrNull()?.items?.firstOrNull()?.thumbnailUrl
-            add(
-                HomeHeroMixCard(
-                    id = "hero:replay",
-                    title = replayTitle,
-                    subtitle = replaySubtitle,
-                    artworkUrl = replayArt,
-                    badge = replayBadge,
-                    fallbackColors = listOf(Color(0xFF232634), Color(0xFF121319)),
-                    onClick = onOpenReplay,
-                ),
-            )
-
-            // 2. Aurelis Intelligence Mix (when AI is on) or deterministic Standard Mix (when AI is off)
-            if (aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty()) {
-                val mixSongs = dailyPicksTaste.intelligenceMix
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:intelligence",
-                        title = intelligenceMixTitle,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = mixSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        badge = "AI",
-                        fallbackColors = listOf(Color(0xFF202533), Color(0xFF111318)),
-                        onClick = { onPlayIntelligenceMix(mixSongs, intelligenceMixTitle) },
-                    ),
-                )
-            } else if (!aiEnabled && quickPickSongs.isNotEmpty()) {
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:standard_mix",
-                        title = quickPicksLabel,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = quickPickSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        badge = null,
-                        fallbackColors = listOf(Color(0xFF22242C), Color(0xFF121317)),
-                        onClick = { onPlayIntelligenceMix(quickPickSongs, quickPicksLabel) },
-                    ),
-                )
+        buildList<HomeHeroMixCard> {
+            fun mix(id: String, label: String, tracks: List<Song>, badge: String? = null) {
+                if (tracks.isEmpty()) return
+                val artwork = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                val item = ShelfItem(label, updatedTodayLabel, artwork, videoId = null, browseId = null)
+                add(HomeHeroMixCard(id, item, tracks, badge = badge))
             }
-
-            // 3. Personalized YouTube Music mixes ordered by Aurelis AI (My Supermix, Discover Mix, etc.)
-            ytMixItems.forEachIndexed { idx, (sourceShelf, item) ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:ytmix:${item.browseId ?: item.videoId ?: idx}",
-                        title = item.title,
-                        subtitle = item.subtitle.ifBlank { sourceShelf.ifBlank { updatedTodayLabel } },
-                        artworkUrl = item.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF1F232E), Color(0xFF121317)),
-                        onClick = { onItemClick(item, sourceShelf.ifBlank { item.title }) },
-                    ),
-                )
+            val smart = aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty()
+            val daily = if (smart) dailyPicksTaste.intelligenceMix else quickPickSongs
+            mix("daily", mixLabel, daily, if (smart) "Aurelis Intelligence" else null)
+            mix("favorites", favoritesLabel, shuffledFavorites)
+            ytMixItems.forEach { (source, item) ->
+                add(HomeHeroMixCard("remote:" + item.discoveryKey(), item, source = source))
             }
-
-            // 4. Mix Favoritos (live favorite tracks)
-            if (favorites.isNotEmpty()) {
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:favorites",
-                        title = favoritesLabel,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = favorites.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF282230), Color(0xFF131218)),
-                        onClick = { onPlayFavorites(favorites, favoritesLabel) },
-                    ),
-                )
+            mix("relax", chillLabel, dailyPicksTaste.localMoodMixes[TopPickMood.RELAX].orEmpty())
+            mix("energy", energyLabel, dailyPicksTaste.localMoodMixes[TopPickMood.ENERGY].orEmpty())
+            dailyPicksTaste.genreMixes.entries.take(12).forEach { (genre, tracks) ->
+                mix("genre:$genre", genre, tracks)
             }
-
-            // 5. Local acoustic mood mixes (Chill / Energy)
-            dailyPicksTaste.localMoodMixes[TopPickMood.RELAX]?.takeIf { it.isNotEmpty() }?.let { tracks ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:chill",
-                        title = chillLabel,
-                        subtitle = tracks.firstOrNull()?.artist.orEmpty().ifBlank { updatedTodayLabel },
-                        artworkUrl = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF134047), Color(0xFF10191E)),
-                        onClick = { onPlayIntelligenceMix(tracks, chillLabel) },
-                    ),
-                )
-            }
-            dailyPicksTaste.localMoodMixes[TopPickMood.ENERGY]?.takeIf { it.isNotEmpty() }?.let { tracks ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:energy",
-                        title = energyLabel,
-                        subtitle = tracks.firstOrNull()?.artist.orEmpty().ifBlank { updatedTodayLabel },
-                        artworkUrl = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF5C2810), Color(0xFF1E1410)),
-                        onClick = { onPlayIntelligenceMix(tracks, energyLabel) },
-                    ),
-                )
-            }
-
-            // 6. Learned genre mixes
-            dailyPicksTaste.genreMixes.entries.filter { it.value.isNotEmpty() }.take(12).forEach { (genre, tracks) ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:genre:$genre",
-                        title = genre,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF33262C), Color(0xFF141417)),
-                        onClick = { onPlayIntelligenceMix(tracks, genre) },
-                    ),
-                )
-            }
-
-            // 7. If the user has fewer than 3 hero cards, top up from real feed shelves
-            if (size < 3) {
-                val extraShelf = shelves.firstOrNull { shelf ->
-                    shelf.items.any { it.browseId != null }
-                }
-                extraShelf?.items?.take(3 - size)?.forEachIndexed { idx, item ->
-                    add(
-                        HomeHeroMixCard(
-                            id = "hero:feed:${item.browseId ?: idx}",
-                            title = item.title,
-                            subtitle = item.subtitle.ifBlank { extraShelf.title },
-                            artworkUrl = item.thumbnailUrl,
-                            fallbackColors = listOf(Color(0xFF2B2B30), Color(0xFF16161A)),
-                            onClick = { onItemClick(item, extraShelf.title) },
-                        ),
-                    )
-                }
-            }
-        }
+        }.distinctBy { it.id }
     }
 
     // Trigger infinite pagination as the user approaches the bottom of the feed.
@@ -398,7 +272,7 @@ internal fun CompactHomeScreen(
         }
     }
     LaunchedEffect(shouldLoadMore, feedReady) {
-        if (feedReady && shouldLoadMore && state is UiState.Success) {
+        if (selectedChip == null && feedReady && shouldLoadMore && state is UiState.Success) {
             onLoadMore()
         }
     }
@@ -409,7 +283,7 @@ internal fun CompactHomeScreen(
     val prefetchTargets = remember(heroCards, recentItems, quickPickSongs) {
         buildList {
             heroCards.take(4).forEach { card ->
-                card.artworkUrl.artworkAt(CARD_ART_PX)?.let { add(it to CARD_ART_PX) }
+                card.item.thumbnailUrl.artworkAt(CARD_ART_PX)?.let { add(it to CARD_ART_PX) }
             }
             recentItems.take(4).forEach { item ->
                 item.thumbnailUrl.artworkAt(CARD_ART_PX)?.let { add(it to CARD_ART_PX) }
@@ -438,75 +312,35 @@ internal fun CompactHomeScreen(
     }
 
     val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
-    val homeSpeedDial by AppSettings.homeSpeedDial.collectAsStateWithLifecycle()
     val hideHomeChips by AppSettings.hideHomeChips.collectAsStateWithLifecycle()
-
-    val speedDialTitle = stringResource(R.string.speed_dial)
-    val mixesReplayTitle = stringResource(R.string.compact_home_mixes_replay)
-    val recentlyPlayedTitle = stringResource(R.string.compact_recently_played)
-    val recommendationsTitle = if (selectedChip == null) quickPicksLabel else stringResource(R.string.compact_home_recommendations)
-    val trendingArtistsTitle = stringResource(R.string.compact_home_trending_top_artists)
-
-    val speedDialItems = remember(recentItems, quickPickSongs) {
-        val base = recentItems.take(9)
-        if (base.size >= 3) {
-            base
-        } else {
-            val extra = quickPickSongs.map { song ->
-                ShelfItem(
-                    title = song.title,
-                    subtitle = song.artist,
-                    thumbnailUrl = song.thumbnailUrl,
-                    videoId = song.videoId,
-                    browseId = null,
-                )
-            }
-            (base + extra).distinctBy { it.videoId ?: it.browseId ?: it.title }.take(9)
-        }
+    val trendingKey = HomeLayout.shelfKey(stringResource(R.string.compact_home_trending_top_artists))
+    val recommendationsTitle = stringResource(R.string.compact_home_recommendations)
+    val shortcuts = remember(recentItems, libraryShelves, quickPickSongs, hideVideos) {
+        val saved = libraryShelves.asSequence().flatMap { it.items.asSequence() }
+            .filter { !it.browseId.isNullOrBlank() && !(hideVideos && it.isVideo) }
+            .take(6)
+        (recentItems.asSequence().take(3) + saved + quickPickSongs.asSequence().map { it.homeCard() } + recentItems)
+            .distinctBy { it.discoveryKey() }.take(9).toList()
     }
-
+    val songIndex = remember(quickPickSongs) { quickPickSongs.associateBy { it.videoId } }
     val shelvesByKey = remember(remainingShelves) {
         remainingShelves.associateBy { HomeLayout.shelfKey(it.title) }
     }
-    val trendingKey = remember(trendingArtistsTitle) { HomeLayout.shelfKey(trendingArtistsTitle) }
-
-    val naturalSections = remember(
-        homeSpeedDial, speedDialItems, speedDialTitle,
-        showDailyPicks, mixesReplayTitle,
-        recentlyPlayedLoading, recentItems, recentlyPlayedTitle,
-        quickPickSongs, recommendationsTitle,
-        remainingShelves, trendingTopArtistItems, trendingKey, trendingArtistsTitle,
-    ) {
-        buildList {
-            if (homeSpeedDial && speedDialItems.isNotEmpty()) {
-                add(HomeSectionPref(HomeLayout.SPEED_DIAL, speedDialTitle))
-            }
-            if (quickPickSongs.isNotEmpty()) {
-                add(HomeSectionPref(HomeLayout.QUICK_PICKS, recommendationsTitle))
-            }
-            if (recentlyPlayedLoading || recentItems.isNotEmpty()) {
-                add(HomeSectionPref(HomeLayout.RECENTS, recentlyPlayedTitle))
-            }
-            if (showDailyPicks) {
-                add(HomeSectionPref(HomeLayout.MIXES_REPLAY, mixesReplayTitle))
-            }
-            remainingShelves.forEach { shelf ->
-                add(HomeSectionPref(HomeLayout.shelfKey(shelf.title), shelf.title))
-            }
-            if (trendingTopArtistItems.isNotEmpty()) {
-                add(HomeSectionPref(trendingKey, trendingArtistsTitle))
-            }
-        }
+    val extraSections = remember(shelvesByKey) {
+        shelvesByKey.map { (key, shelf) -> HomeSectionPref(key, shelf.title) }
     }
-
-    LaunchedEffect(naturalSections, feedReady) {
-        if (feedReady) onNaturalSectionsChanged(naturalSections)
+    val natural = homeSections(extraSections)
+    LaunchedEffect(extraSections, feedReady, selectedChip) {
+        if (selectedChip == null && feedReady && state is UiState.Success) onNaturalSectionsChanged(extraSections)
     }
-
-    val effectiveLayout = if (selectedChip != null) HomeLayout.Default else homeLayout
-    val orderedSections = remember(effectiveLayout, naturalSections) {
-        effectiveLayout.arrange(naturalSections)
+    LaunchedEffect(hideHomeChips, selectedChip) {
+        if (hideHomeChips && selectedChip != null) onChipClick(null)
     }
+    val orderedSections = if (selectedChip == null) homeLayout.arrange(natural) else buildList {
+        if (quickPickSongs.isNotEmpty()) add(HomeSectionPref(HomeLayout.QUICK_PICKS, recommendationsTitle))
+        addAll(extraSections)
+    }
+    val loading = (state is UiState.Loading && offlineBanner == null) || (feed == null && state is UiState.Success)
 
     ProvideSharedShimmerClock(active = shimmerVisible) {
         Box(
@@ -527,25 +361,22 @@ internal fun CompactHomeScreen(
                     .fillMaxSize()
                     .testTag("compact_home_list"),
                 header = {
-                    // Brand Header: ic_logo + Aurelis wordmark + optional neutral Replay year pill
                     CompactHomeBrandHeader(
                         currentYear = currentYear,
-                        hasReplayData = replaySummary != null && replaySummary.hasRecordedListening,
-                        replayContentDescription = replayTitle,
                         onOpenReplay = onOpenReplay,
                         festiveLogo = festiveLogo,
                         onFestiveLogoClick = onFestiveLogoClick,
-                        onCustomizeClick = { onCustomizeLayout(naturalSections) },
+                        onCustomizeClick = onCustomizeLayout,
                     )
                 },
             ) {
 
                 // Mood / Activity Filter Chips
-                if (!hideHomeChips && chips.isNotEmpty()) {
+                if (!hideHomeChips && (chips.isNotEmpty() || selectedChip != null)) {
                     item(key = "home:chips", contentType = "chips") {
                         EditorialChipRow(
-                            items = chips,
-                            selected = chips.firstOrNull { it.params == selectedChip?.params },
+                            items = (chips + listOfNotNull(selectedChip)).distinctBy { it.params },
+                            selected = chips.firstOrNull { it.params == selectedChip?.params } ?: selectedChip,
                             onSelect = onChipClick,
                             labelOf = { it.title },
                             keyOf = { it.params },
@@ -567,282 +398,202 @@ internal fun CompactHomeScreen(
                     }
                 }
 
-                // Loading / Error / Content sections
-                when (val page = if (feed == null && state is UiState.Success) UiState.Loading else state) {
-                    is UiState.Loading -> {
-                        if (showDailyPicks && selectedChip == null && effectiveLayout.isVisible(HomeLayout.MIXES_REPLAY)) {
-                            item(key = "home:mixes_replay", contentType = "hero_carousel") {
-                                CompactMixesReplaySection(
-                                    title = mixesReplayTitle,
-                                    heroCards = heroCards,
-                                    onMoodsShowAll = onMoodsShowAll,
-                                )
-                            }
-                        }
-                        if (selectedChip == null) {
-                            item(key = "home:skeleton_recent", contentType = "skeleton_shelf") {
+                if (state is UiState.Error) {
+                    item(key = "home:error") {
+                        CompactEmptyCard(state.message, actionLabel = stringResource(R.string.try_again), onAction = onRetry)
+                    }
+                }
+                if (selectedChip != null && state !is UiState.Error) {
+                    item(key = "home:mood:${selectedChip.params}") {
+                        CompactMoodEditorialHero(
+                            moodTitle = selectedChip.title,
+                            subtitle = recommendationsTitle,
+                            canPlay = quickPickSongs.isNotEmpty(),
+                            onPlayClick = { onSongClick(quickPickSongs, 0, selectedChip.title) },
+                        )
+                    }
+                }
+                if (orderedSections.isEmpty() && selectedChip == null) {
+                    item(key = "home:hidden") {
+                        CompactEmptyCard(
+                            title = stringResource(R.string.home_all_hidden),
+                            subtitle = stringResource(R.string.home_restore_hint),
+                            actionLabel = stringResource(R.string.compact_library_edit),
+                            onAction = onCustomizeLayout,
+                        )
+                    }
+                } else if (orderedSections.isEmpty() && state !is UiState.Error) {
+                    item(key = "home:activity_state") {
+                        if (loading) CompactSkeletonRow(cardWidth = 140.dp, cardAspectRatio = 1f)
+                        else CompactEmptyCard(
+                            title = stringResource(R.string.home_empty_filter),
+                            actionLabel = stringResource(R.string.try_again),
+                            onAction = onRetry,
+                        )
+                    }
+                }
+                orderedSections.forEach { section ->
+                    item(key = "home:${section.key}", contentType = section.key) {
+                        val title = section.title
+                        when (section.key) {
+                            HomeLayout.RECENTS -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                    CompactSectionHeader(title = recentlyPlayedTitle)
-                                    CompactSkeletonRow(cardWidth = 152.dp, cardAspectRatio = 1f)
-                                }
-                            }
-                        }
-                        item(key = "home:skeleton_shelves", contentType = "skeleton_shelf") {
-                            Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                CompactSectionHeader(title = recommendationsTitle)
-                                CompactSkeletonRow(cardWidth = 140.dp, cardAspectRatio = 1f, count = 3)
-                            }
-                        }
-                    }
-
-                    is UiState.Error -> {
-                        item(key = "home:error", contentType = "empty_card") {
-                            CompactEmptyCard(
-                                title = page.message,
-                                actionLabel = stringResource(R.string.try_again),
-                                onAction = onRetry,
-                            )
-                        }
-                    }
-
-                    is UiState.Success -> {
-                        if (selectedChip != null) {
-                            item(key = "home:mood_hero:${selectedChip.params}", contentType = "hero_banner") {
-                                CompactMoodEditorialHero(
-                                    moodTitle = selectedChip.title,
-                                    subtitle = recommendationsTitle,
-                                    canPlay = quickPickSongs.isNotEmpty(),
-                                    onPlayClick = { onSongClick(quickPickSongs, 0, selectedChip.title) },
-                                )
-                            }
-                        }
-                        orderedSections.forEach { section ->
-                            when (section.key) {
-                                HomeLayout.SPEED_DIAL -> if (selectedChip == null && speedDialItems.isNotEmpty()) {
-                                    item(key = "home:speed_dial", contentType = "speed_dial") {
-                                        CompactSpeedDialSection(
-                                            title = speedDialTitle,
-                                            items = speedDialItems,
-                                            onItemClick = { item -> onItemClick(item, speedDialTitle) },
-                                            onItemLongPress = onItemLongPress,
+                                    CompactSectionHeader(title, showChevron = true, onActionClick = onOpenHistory)
+                                    if (recentItems.isEmpty()) {
+                                        HomeHint(
+                                            loading || recentlyPlayedLoading,
+                                            if (signedIn) R.string.home_empty_recents else R.string.history_sign_in_required,
                                         )
+                                    } else {
+                                        val row = rememberLazyListState()
+                                        val items = shelfWindow(recentItems, recentShelf, row, windows, "recent")
+                                        HomeCards(items, row, title, onItemClick, onItemLongPress, "home_recent_carousel")
                                     }
                                 }
-
-                                HomeLayout.MIXES_REPLAY -> if (selectedChip == null && showDailyPicks) {
-                                    item(key = "home:mixes_replay", contentType = "hero_carousel") {
-                                        CompactMixesReplaySection(
-                                            title = mixesReplayTitle,
-                                            heroCards = heroCards,
-                                            onMoodsShowAll = onMoodsShowAll,
-                                        )
-                                    }
-                                }
-
-                                HomeLayout.RECENTS -> if (selectedChip == null && (recentlyPlayedLoading || recentItems.isNotEmpty())) {
-                                    item(key = "home:recently_played", contentType = "square_shelf") {
-                                        val shelfLabel = recentShelf?.title?.takeIf { it.isNotBlank() }
-                                            ?: recentlyPlayedTitle
-                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                            CompactSectionHeader(
-                                                title = recentlyPlayedTitle,
-                                                showChevron = true,
-                                                onActionClick = onOpenHistory,
+                            }
+                            HomeLayout.MIXES_REPLAY -> {
+                                val cards = heroCards.map { it.item }
+                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                    if (cards.isEmpty()) {
+                                        CompactSectionHeader(title)
+                                        HomeHint(loading)
+                                    } else {
+                                        CompactSectionHeader(title, showChevron = true, onActionClick = {
+                                            onShowMixes(
+                                                HomeShelf(title, cards),
+                                                heroCards.filter { it.songs.isNotEmpty() }.associate { it.item to it.songs },
                                             )
-                                            if (recentlyPlayedLoading && recentItems.isEmpty()) {
-                                                CompactSkeletonRow(cardWidth = 152.dp, cardAspectRatio = 1f)
-                                            } else {
-                                                val recentRowState = rememberLazyListState()
-                                                val recentPage = shelfWindow(recentItems, recentShelf, recentRowState, windows, "recent")
-                                                LazyRow(
-                                                    state = recentRowState,
-                                                    flingBehavior = rememberSnapFlingBehavior(lazyListState = recentRowState),
-                                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                    modifier = Modifier.testTag("home_recent_carousel"),
-                                                ) {
-                                                    items(
-                                                        items = recentPage,
-                                                        key = { "recent:${it.discoveryKey()}" },
-                                                        contentType = { "square_card" },
-                                                    ) { item ->
-                                                        CompactSquareCard(
-                                                            title = item.title,
-                                                            subtitle = item.subtitle,
-                                                            artworkUrl = item.thumbnailUrl,
-                                                            isCircular = item.browseId?.startsWith("UC") == true,
-                                                            onClick = { onItemClick(item, shelfLabel) },
-                                                            onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(132.dp),
-                                                        )
-                                                    }
-                                                }
+                                        })
+                                        val row = rememberLazyListState()
+                                        LazyRow(
+                                            state = row,
+                                            flingBehavior = rememberSnapFlingBehavior(lazyListState = row),
+                                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            modifier = Modifier.testTag("home_mixes_carousel"),
+                                        ) {
+                                            items(heroCards, key = { it.id }) { card ->
+                                                CompactHeroPortraitCard(
+                                                    title = card.item.title,
+                                                    subtitle = card.item.subtitle.ifBlank { card.source },
+                                                    artworkUrl = card.item.thumbnailUrl,
+                                                    badgeText = card.badge,
+                                                    width = 176.dp,
+                                                    showPlayBadge = card.songs.isNotEmpty() || card.item.videoId != null,
+                                                    onClick = {
+                                                        if (card.songs.isEmpty()) onItemClick(card.item, card.source)
+                                                        else onSongClick(card.songs, 0, card.item.title)
+                                                    },
+                                                    onLongPress = {
+                                                        if (card.songs.isEmpty()) onItemLongPress(card.item)
+                                                        else onSongLongPress(card.songs.first())
+                                                    },
+                                                    modifier = Modifier.testTag("home_hero_${card.id}"),
+                                                )
                                             }
                                         }
                                     }
                                 }
-
-                                HomeLayout.QUICK_PICKS -> if (quickPickSongs.isNotEmpty()) {
-                                    item(key = "home:quick_picks", contentType = "top_songs") {
-                                        val isCurrentRow = remember(quickPickSongs, currentSong) {
+                            }
+                            HomeLayout.SPEED_DIAL -> if (shortcuts.isEmpty()) {
+                                Column {
+                                    CompactSectionHeader(title)
+                                    HomeHint(loading)
+                                }
+                            } else {
+                                CompactSpeedDialSection(
+                                    title, shortcuts,
+                                    onItemClick = { item ->
+                                        val song = songIndex[item.videoId]
+                                        if (song?.localUri != null) onSongClick(listOf(song), 0, title)
+                                        else onItemClick(item, title)
+                                    },
+                                    onItemLongPress = { item ->
+                                        val song = songIndex[item.videoId]
+                                        if (song != null) onSongLongPress(song) else onItemLongPress(item)
+                                    },
+                                )
+                            }
+                            HomeLayout.FIND_YOUR_MOOD -> FindYourMoodShelf(onMoodClick, onMoodsShowAll)
+                            HomeLayout.QUICK_PICKS -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+                                    if (quickPickSongs.isEmpty()) {
+                                        CompactSectionHeader(title)
+                                        HomeHint(loading)
+                                    } else {
+                                        CompactSectionHeader(title, showChevron = true, onActionClick = {
+                                            onShowTracks(HomeShelf(title, quickPickSongs.map { it.homeCard() }), quickPickSongs)
+                                        })
+                                        val playing = remember(quickPickSongs, currentSong) {
                                             playingRowMatcher(quickPickSongs, currentSong)
                                         }
-                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
-                                            CompactSectionHeader(
-                                                title = recommendationsTitle,
-                                                showChevron = true,
-                                                onActionClick = { onSongClick(quickPickSongs, 0, recommendationsTitle) },
-                                                modifier = Modifier.testTag("home_quick_picks_play_all"),
-                                            )
-                                            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                                                val pageWidth = maxWidth * 0.93f
-                                                LazyRow(state = picksState, flingBehavior = rememberSnapFlingBehavior(lazyListState = picksState)) {
-                                                    items((quickPickSongs.size + 3) / 4) { column ->
-                                                        val start = column * 4
-                                                        val page = quickPickSongs.subList(start, minOf(start + 4, quickPickSongs.size))
-                                                        AppleMusicTopSongsList(
-                                                            songs = page,
-                                                            modifier = Modifier.width(pageWidth),
-                                                            isCurrentRow = isCurrentRow,
-                                                            isPlaying = isPlaying,
-                                                            showRank = false,
-                                                            showDuration = true,
-                                                            onSongClick = { local ->
-                                                                val index = start + local
-                                                                quickPickSongs.getOrNull(index)?.let {
-                                                                    ListeningStats.rememberRecommendationGenres(it, userPreferredGenres)
-                                                                }
-                                                                onSongClick(quickPickSongs, index, recommendationsTitle)
-                                                            },
-                                                            onSongMoreClick = onSongLongPress,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                trendingKey -> if (trendingTopArtistItems.isNotEmpty()) {
-                                    item(key = "home:trending_top_artists", contentType = "square_shelf") {
-                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                            CompactSectionHeader(
-                                                title = trendingArtistsTitle,
-                                                showChevron = true,
-                                                onActionClick = {
-                                                    onShowAllShelf(
-                                                        HomeShelf(
-                                                            title = trendingArtistsTitle,
-                                                            items = trendingTopArtistItems,
-                                                        ),
+                                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                            val pageWidth = maxWidth * 0.93f
+                                            LazyRow(state = picksState, flingBehavior = rememberSnapFlingBehavior(lazyListState = picksState)) {
+                                                items((quickPickSongs.size + 3) / 4) { column ->
+                                                    val start = column * 4
+                                                    AppleMusicTopSongsList(
+                                                        songs = quickPickSongs.subList(start, minOf(start + 4, quickPickSongs.size)),
+                                                        modifier = Modifier.width(pageWidth),
+                                                        isCurrentRow = playing,
+                                                        isPlaying = isPlaying,
+                                                        showRank = false,
+                                                        showDuration = true,
+                                                        onSongClick = { local ->
+                                                            val index = start + local
+                                                            ListeningStats.rememberRecommendationGenres(quickPickSongs[index], userPreferredGenres)
+                                                            onSongClick(quickPickSongs, index, title)
+                                                        },
+                                                        onSongMoreClick = onSongLongPress,
                                                     )
-                                                },
-                                            )
-                                            val trendingRowState = rememberLazyListState()
-                                            val window = shelfWindow(trendingTopArtistItems, topMusicShelf, trendingRowState, windows, "trending")
-                                            if (isEditorialArtistShelf(trendingTopArtistItems)) {
-                                                EditorialArtistSpotlightRow(
-                                                    items = window,
-                                                    rowState = trendingRowState,
-                                                    cardWidth = 112.dp,
-                                                    keyPrefix = "trending_artist",
-                                                    onItemClick = { item -> onItemClick(item, trendingArtistsTitle) },
-                                                    onItemLongPress = onItemLongPress,
-                                                    modifier = Modifier.testTag("home_trending_top_artists_carousel"),
-                                                )
-                                            } else {
-                                                LazyRow(
-                                                    state = trendingRowState,
-                                                    flingBehavior = rememberSnapFlingBehavior(lazyListState = trendingRowState),
-                                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                    modifier = Modifier.testTag("home_trending_top_artists_carousel"),
-                                                ) {
-                                                    items(
-                                                        items = window,
-                                                        key = { "trending_artist:${it.discoveryKey()}" },
-                                                        contentType = { "square_card" },
-                                                    ) { item ->
-                                                        CompactSquareCard(
-                                                            title = item.title,
-                                                            subtitle = item.subtitle,
-                                                            artworkUrl = item.thumbnailUrl,
-                                                            isCircular = item.browseId?.startsWith("UC") == true,
-                                                            onClick = { onItemClick(item, trendingArtistsTitle) },
-                                                            onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(140.dp),
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                else -> shelvesByKey[section.key]?.let { shelf ->
-                                    item(key = "home:shelf:${shelf.title}", contentType = "square_shelf") {
-                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                            CompactSectionHeader(
-                                                title = shelf.title,
-                                                showChevron = true,
-                                                onActionClick = { onShowAllShelf(shelf) },
-                                            )
-                                            val shelfRowState = rememberLazyListState()
-                                            val window = shelfWindow(shelf.items, shelf, shelfRowState, windows, "shelf:" + shelf.title)
-                                            if (isEditorialArtistShelf(shelf.items)) {
-                                                EditorialArtistSpotlightRow(
-                                                    items = window,
-                                                    rowState = shelfRowState,
-                                                    cardWidth = 112.dp,
-                                                    keyPrefix = shelf.title,
-                                                    onItemClick = { item -> onItemClick(item, shelf.title) },
-                                                    onItemLongPress = onItemLongPress,
-                                                )
-                                            } else {
-                                                LazyRow(
-                                                    state = shelfRowState,
-                                                    flingBehavior = rememberSnapFlingBehavior(lazyListState = shelfRowState),
-                                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                ) {
-                                                    items(
-                                                        items = window,
-                                                        key = { "${shelf.title}:${it.discoveryKey()}" },
-                                                        contentType = { "square_card" },
-                                                    ) { item ->
-                                                        CompactSquareCard(
-                                                            title = item.title,
-                                                            subtitle = item.subtitle,
-                                                            artworkUrl = item.thumbnailUrl,
-                                                            isCircular = item.browseId?.startsWith("UC") == true,
-                                                            onClick = { onItemClick(item, shelf.title) },
-                                                            onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(140.dp),
-                                                        )
-                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
-
-                        // Sign-in prompt if guest with very sparse feed
-                        if (!signedIn && shelves.isEmpty()) {
-                            item(key = "home:signin", contentType = "empty_card") {
-                                CompactEmptyCard(
-                                    title = stringResource(R.string.personalized_recommendations),
-                                    subtitle = stringResource(R.string.compact_library_sign_in_banner),
-                                    actionLabel = stringResource(R.string.sign_in),
-                                    onAction = onSignIn,
-                                )
+                            else -> {
+                                val shelf = if (section.key == trendingKey && selectedChip == null) {
+                                    HomeShelf(title, artistItems)
+                                } else shelvesByKey[section.key] ?: return@item
+                                val row = rememberLazyListState()
+                                val visible = shelfWindow(shelf.items, shelf, row, windows, section.key)
+                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                    if (visible.isEmpty()) {
+                                        CompactSectionHeader(title)
+                                        HomeHint(loading)
+                                    } else {
+                                        CompactSectionHeader(title, showChevron = true, onActionClick = {
+                                            onShowAllShelf(shelf.copy(items = visible))
+                                        })
+                                        if (isEditorialArtistShelf(visible)) {
+                                            EditorialArtistSpotlightRow(
+                                                items = visible,
+                                                rowState = row,
+                                                cardWidth = 112.dp,
+                                                keyPrefix = section.key,
+                                                onItemClick = { onItemClick(it, title) },
+                                                onItemLongPress = onItemLongPress,
+                                            )
+                                        } else HomeCards(visible, row, title, onItemClick, onItemLongPress, section.key)
+                                    }
+                                }
                             }
                         }
                     }
                 }
+                if (!signedIn && selectedChip == null) {
+                    item(key = "home:signin") {
+                        CompactEmptyCard(
+                            title = stringResource(R.string.personalized_recommendations),
+                            subtitle = stringResource(R.string.compact_library_sign_in_banner),
+                            actionLabel = stringResource(R.string.sign_in),
+                            onAction = onSignIn,
+                        )
+                    }
+                }
 
-                if (loadingMore) {
+                if (loadingMore && selectedChip == null) {
                     item(key = "home:loading_more", contentType = "loading_more") {
                         Box(
                             modifier = Modifier
@@ -866,8 +617,6 @@ internal fun CompactHomeScreen(
 @Composable
 private fun CompactHomeBrandHeader(
     currentYear: Int,
-    hasReplayData: Boolean,
-    replayContentDescription: String,
     onOpenReplay: () -> Unit,
     festiveLogo: Boolean,
     onFestiveLogoClick: () -> Unit,
@@ -880,7 +629,7 @@ private fun CompactHomeBrandHeader(
     val endClearance = if (actionsWidth > 0.dp) actionsWidth + 8.dp else 0.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val availableRowWidth = maxWidth - endClearance
-        val stackControls = LocalDensity.current.fontScale >= 1.25f || festiveLogo || availableRowWidth < 300.dp
+        val stackControls = LocalDensity.current.fontScale >= 1.25f || festiveLogo || availableRowWidth < 370.dp
         val brandTitle: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             Icon(
                 painter = painterResource(R.drawable.ic_logo),
@@ -902,49 +651,26 @@ private fun CompactHomeBrandHeader(
             )
         }
         val replayPill: @Composable () -> Unit = {
-            if (hasReplayData) {
-                val shortYear = (currentYear % 100).toString().padStart(2, '0')
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-                        .pressScale()
-                        .clickable(onClick = onOpenReplay)
-                        .heightIn(min = 30.dp)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        text = "REPLAY '$shortYear",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = replayContentDescription,
-                        tint = AccentRed,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
+            androidx.compose.material3.TextButton(onClick = onOpenReplay) {
+                Text(
+                    text = "Replay ’" + (currentYear % 100).toString().padStart(2, '0'),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
         val actionButtons: @Composable () -> Unit = {
             if (festiveLogo) {
                 EditorialTonalIconButton(
                     icon = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.diwali_title),
                     tint = MaterialTheme.colorScheme.onSurface,
                     onClick = onFestiveLogoClick,
                 )
             }
-            EditorialTonalIconButton(
-                icon = Icons.Rounded.Tune,
-                contentDescription = stringResource(R.string.customize_home),
-                tint = AccentRed,
-                onClick = onCustomizeClick,
-            )
+            androidx.compose.material3.TextButton(onClick = onCustomizeClick) {
+                Text(stringResource(R.string.compact_library_edit))
+            }
         }
         if (stackControls) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -1011,40 +737,39 @@ private fun CompactHomeBrandHeader(
 }
 
 @Composable
-private fun CompactMixesReplaySection(
+private fun HomeHint(loading: Boolean, message: Int = R.string.home_empty_suggestions) {
+    if (loading) CompactSkeletonRow(cardWidth = 140.dp, cardAspectRatio = 1f)
+    else Text(
+        stringResource(message),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun HomeCards(
+    cards: List<ShelfItem>,
+    state: LazyListState,
     title: String,
-    heroCards: List<HomeHeroMixCard>,
-    onMoodsShowAll: () -> Unit,
+    onItemClick: (ShelfItem, String) -> Unit,
+    onItemLongPress: (ShelfItem) -> Unit,
+    tag: String,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-        CompactSectionHeader(
-            title = title,
-            showChevron = true,
-            onActionClick = onMoodsShowAll,
-        )
-        val rowState = rememberLazyListState()
-        val rememberedCards = remember(heroCards) {
-            heroCards.distinctBy { it.id }.sortedBy { if (it.id == "hero:replay") 1 else 0 }
-        }
-        LazyRow(
-            state = rowState,
-            flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
-            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.testTag("home_mixes_carousel"),
-        ) {
-            items(rememberedCards, key = { it.id }, contentType = { "hero_card" }) { card ->
-                CompactHeroPortraitCard(
-                    title = card.title,
-                    subtitle = card.subtitle,
-                    artworkUrl = card.artworkUrl,
-                    badgeText = card.badge,
-                    fallbackColors = card.fallbackColors,
-                    width = 176.dp,
-                    onClick = card.onClick,
-                    modifier = Modifier.testTag("home_hero_${card.id}"),
-                )
-            }
+    LazyRow(
+        state = state,
+        flingBehavior = rememberSnapFlingBehavior(lazyListState = state),
+        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.testTag(tag),
+    ) {
+        items(cards, key = { it.discoveryKey() }) { card ->
+            CatalogShelfCard(
+                item = card,
+                onClick = { onItemClick(card, title) },
+                onLongPress = { onItemLongPress(card) },
+                modifier = Modifier.width(if (card.isVideo) 212.dp else 140.dp),
+            )
         }
     }
 }
@@ -1094,11 +819,11 @@ private fun CompactSpeedDialSection(
                                         onLongClick = { onItemLongPress(item) },
                                     ),
                             ) {
-                                AsyncImage(
-                                    model = item.thumbnailUrl?.artworkAt(CARD_ART_PX),
+                                CompactArtworkBox(
+                                    artworkUrl = item.thumbnailUrl,
                                     contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(52.dp).clip(tileShape),
+                                    shape = tileShape,
+                                    modifier = Modifier.size(52.dp),
                                 )
                                 Text(
                                     text = item.title,
@@ -1194,7 +919,7 @@ private fun CompactMoodEditorialHero(
         if (canPlay) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .pressScale()
                     .clip(CompactShapes.Pill)
                     .background(AccentRed)
@@ -1241,7 +966,6 @@ private class DiscoveryPage<T>(val seed: List<T>, val source: String?, val param
     var token by mutableStateOf<String?>(null)
     var exhausted = source.isNullOrBlank()
     val visited = hashSetOf<String?>()
-    var limit by mutableStateOf(12)
 }
 
 @Composable
@@ -1252,7 +976,8 @@ private fun shelfWindow(
     cache: MutableMap<String, DiscoveryPage<ShelfItem>>,
     key: String,
 ): List<ShelfItem> = discoveryWindow(
-    seed, shelf, state, 1, ShelfItem::discoveryKey, { it }, cache, key,
+    seed, shelf, state, 1, ShelfItem::discoveryKey,
+    { it.takeUnless { item -> item.isVideo && AppSettings.hideHomeVideos.value } }, cache, key,
 )
 
 @Composable
@@ -1279,12 +1004,10 @@ private fun <T : Any> discoveryWindow(
             state.canScrollBackward && (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - (4 / perColumn)
         }
     }
-    LaunchedEffect(nearEnd, window, window.rows.size, window.token, window.limit) {
+    LaunchedEffect(nearEnd, window, window.rows.size, window.token) {
         if (!nearEnd) return@LaunchedEffect
         with(window) {
-            if (limit < rows.size) {
-                limit = minOf(500, limit + 16)
-            } else if (source != null && !exhausted && rows.size < 500 && token !in visited) {
+            if (source != null && !exhausted && rows.size < 500 && token !in visited) {
                 val page = shelfRequests.withPermit {
                     com.music.aurelis.data.YtMusicRepository.homeShelfPage(source, params, token)
                 }.getOrNull() ?: return@LaunchedEffect
@@ -1294,9 +1017,8 @@ private fun <T : Any> discoveryWindow(
                     (combined.size == rows.size && token != null) || visited.size >= 32
                 rows = combined
                 token = page.continuation
-                limit = minOf(500, limit + 16)
             }
         }
     }
-    return window.rows.take(window.limit)
+    return window.rows
 }

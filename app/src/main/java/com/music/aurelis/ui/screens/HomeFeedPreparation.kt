@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.innertube.InnertubeParser
 import com.music.aurelis.data.model.HomeChip
 import com.music.aurelis.data.model.HomeShelf
@@ -32,7 +33,6 @@ internal data class HomeFeedInput(
     val shelves: List<HomeShelf>,
     val newReleaseShelves: List<HomeShelf>,
     val libraryShelves: List<HomeShelf>,
-    val localAlbums: List<ShelfItem>,
     val favorites: List<Song>,
     val dailyPicksTaste: DailyPicksTaste,
     val replaySummary: ReplaySummary?,
@@ -50,10 +50,9 @@ internal class PreparedHomeFeed(
     val ranker: PreparedMusicRanker?,
     val recentShelf: HomeShelf?,
     val recentItems: List<ShelfItem>,
-    val topMusicShelf: HomeShelf?,
     val pickSource: HomeShelf?,
     val ranked: Aui2SurfaceCoordinator.RankedHomeFeed,
-    val trending: List<ShelfItem>,
+    val artists: List<ShelfItem>,
     val mixes: List<Pair<String, ShelfItem>>,
     val preferredGenres: List<String>,
 )
@@ -76,12 +75,13 @@ internal class HomeFeedCache {
             val prepared = withContext(Dispatchers.Default) { input.prepare(reusable) }
             // The flow can advance before Compose cancels the old effect.
             if (input.intelligenceSnapshot === IntelligenceMemory.snapshot.value &&
-                input.aiEnabled == AppSettings.intelligenceEnabled.value &&
+                input.aiEnabled == (AppSettings.intelligenceEnabled.value && AppSettings.intelligenceHome.value) &&
                 input.aiOnlineEnabled == AppSettings.intelligenceOnlineDiscovery.value
             ) page = prepared
         }
         return page?.takeIf {
-            (it.input.shelves.isNotEmpty() || input.shelves.isEmpty()) &&
+            it.input.selectedChip == input.selectedChip &&
+                (it.input.shelves.isNotEmpty() || input.shelves.isEmpty()) &&
                 it.input.aiEnabled == input.aiEnabled &&
                 it.input.aiOnlineEnabled == input.aiOnlineEnabled &&
                 it.input.intelligenceSnapshot.resetEpoch == input.intelligenceSnapshot.resetEpoch
@@ -90,10 +90,9 @@ internal class HomeFeedCache {
 }
 
 private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?): PreparedHomeFeed {
-    // Identify authentic Recents / Listen Again and Quick Picks shelves without stealing unrelated YT Music shelves.
-    val recentShelf = shelves.firstOrNull { shelf ->
-        IntelligenceFeedRanker.isRecentsOrHistoryShelf(shelf.title)
-    }
+    // The repository builds this exact shelf from history. "Listen again" is
+    // ranked by frequency, and recently added albums are not listening events.
+    val recentShelf = shelves.firstOrNull { it.title == YtMusicRepository.RECENT_TITLE && selectedChip == null }
     val topMusicShelf = shelves.firstOrNull { shelf ->
         IntelligenceFeedRanker.isTopMusicOrChartShelf(shelf.title) &&
             shelf.items.any { it.videoId != null }
@@ -116,17 +115,13 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
 
     val recentKeys = HashSet<String>()
     val recentItems = run {
-        val raw = when {
-            recentShelf != null && recentShelf.items.isNotEmpty() -> recentShelf.items
-            libraryShelves.isNotEmpty() -> libraryShelves.flatMap { it.items }
-            else -> localAlbums
-        }
+        val raw = recentShelf?.items.orEmpty()
         val seenKeys = HashSet<String>()
         raw.asSequence().filter { item ->
             val id = item.videoId ?: item.browseId
             val artist = InnertubeParser.artistOf(item)
             val semantic = IntelligenceFeedRanker.normalizedTrackKey(item.title, artist)
-            val key = semantic.ifEmpty { id ?: item.title.lowercase() }
+            val key = id ?: semantic.ifEmpty { item.title.lowercase() }
             val unique = seenKeys.add(key)
             if (unique && semantic.isNotEmpty()) recentKeys.add(semantic)
             unique
@@ -151,11 +146,11 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
             .filter { it.videoId != null || !it.artist.isNullOrBlank() }
             .mapNotNullTo(this) { InnertubeParser.artistOf(it).takeUnless(InnertubeParser::isNoiseArtistToken) }
     }
-    val replayLearnedGenres = ListeningStats.learnedGenres()
+    val replayLearnedGenres = if (aiEnabled) ListeningStats.learnedGenres() else emptyList()
     val userPreferredGenres = (publishedGenres + replaySummary?.genres.orEmpty().map { it.title } + replayLearnedGenres)
         .distinctBy(IntelligenceFeedRanker::genreKey)
 
-    val hasPersonalProfile = signedIn || userPreferredArtists.isNotEmpty() || intelligenceSnapshot.tracks.isNotEmpty()
+    val hasPersonalProfile = signedIn || userPreferredArtists.isNotEmpty() || (aiEnabled && intelligenceSnapshot.tracks.isNotEmpty())
 
     val pickSourceShelf = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
     currentCoroutineContext().ensureActive()
@@ -175,9 +170,9 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
         } else {
             emptyList()
         }
-        val replaySongs = replaySummary?.songs.orEmpty().map { it.song }
+        val replaySongs = replaySummary?.songs.orEmpty().map { it.song }.filterNot { it.isVideo && AppSettings.hideHomeVideos.value }
         val rawPool = when {
-            selectedChip != null && chipShelfSongs.isNotEmpty() -> chipShelfSongs
+            selectedChip != null -> chipShelfSongs
             hasPersonalProfile && aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty() ->
                 (fromShelf + dailyPicksTaste.intelligenceMix + favorites).distinctBy { it.videoId }
             !aiEnabled && (fromShelf.isNotEmpty() || favorites.isNotEmpty() || replaySongs.isNotEmpty()) ->
@@ -209,7 +204,7 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
             recentShelf?.title?.let(IntelligenceFeedRanker::genreKey),
             pickSourceShelf?.title?.let(IntelligenceFeedRanker::genreKey),
         )
-        val candidateShelves = if (signedIn && shelves.size >= 2) {
+        val candidateShelves = if (selectedChip != null || (signedIn && shelves.size >= 2)) {
             shelves
         } else {
             shelves + newReleaseShelves
@@ -250,7 +245,9 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
         val seenShelfTitles = HashSet<String>(usedTitles)
 
         val job = currentCoroutineContext()
-        val dedupedShelves = coordinated.shelves.mapNotNull { shelf ->
+        // Ranking may omit entire shelves on a cold start. Keep every available
+        // section in the editor, including videos when the listener allows them.
+        val dedupedShelves = (coordinated.shelves + candidateShelves).mapNotNull { shelf ->
             job.ensureActive()
             val shelfKey = IntelligenceFeedRanker.genreKey(shelf.title)
                 .ifEmpty { shelf.title.trim().lowercase() }
@@ -270,7 +267,7 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
                 )
                 key.isEmpty() || seenTrackKeys.add(key)
             }
-            if (filteredItems.isEmpty()) null else shelf.copy(items = filteredItems)
+            if (filteredItems.isEmpty()) shelf else shelf.copy(items = filteredItems)
         }
 
         Aui2SurfaceCoordinator.RankedHomeFeed(
@@ -280,28 +277,26 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
     }
 
     currentCoroutineContext().ensureActive()
-    val trendingTopArtistItems = run {
-        val topArtists = buildSet {
-            replaySummary?.artists.orEmpty().take(10).mapTo(this) { it.title }
-            addAll(userPreferredArtists.take(12))
+    val artists = buildList<ShelfItem> {
+        val candidates = (shelves + libraryShelves).flatMap { it.items }
+        addAll(candidates.filter { it.browseId?.startsWith("UC") == true && it.videoId == null })
+        fun addArtist(name: String, id: String?) {
+            if (id?.startsWith("UC") == true && !InnertubeParser.isNoiseArtistToken(name)) {
+                add(ShelfItem(name, "", null, videoId = null, browseId = id))
+            }
         }
-        val allCandidates = (
-            shelves.filter { IntelligenceFeedRanker.isTopMusicOrChartShelf(it.title) }.flatMap { it.items } +
-                newReleaseShelves.flatMap { it.items } +
-                shelves.flatMap { it.items }
-            )
-            .filter { !it.isVideo && (it.videoId != null || it.browseId != null) }
-            .distinctBy { it.videoId ?: it.browseId ?: "${it.title}|${it.subtitle}" }
-        val ranked = IntelligenceFeedRanker.rankExploreItems(
-            items = allCandidates,
-            preferredArtists = topArtists,
-            preferredGenres = userPreferredGenres,
-            ranker = if (aiEnabled) homeRanker else null,
-        )
-        ranked.take(500)
-    }
+        for (item in candidates) {
+            item.artists.forEach { addArtist(it.name, it.browseId) }
+            addArtist(InnertubeParser.artistOf(item), item.artistId)
+        }
+        for (song in favorites) {
+            song.artists.forEach { addArtist(it.name, it.browseId) }
+            addArtist(song.artist, song.artistId)
+        }
+    }.distinctBy { it.browseId }
+        .sortedByDescending { it.title in userPreferredArtists }
+        .take(500)
 
-    currentCoroutineContext().ensureActive()
     val ytMixItems = if (!signedIn) emptyList() else {
         val mixShelves = shelves.filter { IntelligenceFeedRanker.isPersonalizedMixShelf(it.title) }
         val candidates = mixShelves.flatMap { shelf ->
@@ -332,10 +327,9 @@ private suspend fun HomeFeedInput.prepare(reusableRanker: PreparedMusicRanker?):
         ranker = homeRanker,
         recentShelf = recentShelf,
         recentItems = recentItems,
-        topMusicShelf = topMusicShelf,
         pickSource = pickSourceShelf,
         ranked = rankedHomeFeed,
-        trending = trendingTopArtistItems,
+        artists = artists,
         mixes = ytMixItems,
         preferredGenres = userPreferredGenres,
     )

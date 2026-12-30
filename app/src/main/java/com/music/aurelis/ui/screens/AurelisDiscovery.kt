@@ -64,7 +64,6 @@ internal fun rememberAurelisDiscovery(
     deviceSongs: List<Song>?,
     localFavorites: List<Song>,
     youtubeFavorites: List<Song>,
-    hideTopPicks: Boolean,
     hideHomeVideos: Boolean,
     homeState: UiState<List<HomeShelf>>,
     exploreState: UiState<List<MoodGenreSection>>,
@@ -140,7 +139,7 @@ internal fun rememberAurelisDiscovery(
         }
     }
 
-    val songsForPicks = deviceSongs.takeUnless { hideTopPicks }.orEmpty()
+    val songsForPicks = deviceSongs.orEmpty()
     val localAlbumsForPicks by produceState(emptyList<ShelfItem>(), songsForPicks) {
         value = withContext(Dispatchers.Default) {
             LocalGroups.albumsOf("local:all", songsForPicks, emptyList()).map { album ->
@@ -150,8 +149,8 @@ internal fun rememberAurelisDiscovery(
     }
     // Read the complete device listening chart without requesting artist metadata.
     // Refresh on entry, pull-to-refresh and periodically while Home is visible.
-    val listeningTaste by produceState<ReplaySummary?>(null, homeVisible, refreshKey, hideTopPicks) {
-        if (hideTopPicks || !homeVisible) return@produceState
+    val listeningTaste by produceState<ReplaySummary?>(null, homeVisible, refreshKey) {
+        if (!homeVisible) return@produceState
         while (true) {
             value = try {
                 ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
@@ -172,9 +171,9 @@ internal fun rememberAurelisDiscovery(
     val homeTastePolicy = Triple(useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot.resetEpoch)
     val preparedHomeTaste by produceState<Pair<Triple<Boolean, Boolean, Long>, DailyPicksTaste>?>(
         null, listeningTaste, songsForPicks, favoriteSongsForPicks, ytHistorySongs, genreFactsRevision, replayGenresAllowed,
-        hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, preparedProfile, intelligencePerformance, homeVisible, analysisRevision,
+        hideHomeVideos, homeTastePolicy, intelligenceSnapshot, preparedProfile, intelligencePerformance, homeVisible, analysisRevision,
     ) {
-        if (hideTopPicks || !homeVisible) return@produceState
+        if (!homeVisible) return@produceState
         val (taste, decisionMode) = withContext(Dispatchers.Default) {
             val history = listeningTaste
             val budget = if (useIntelligenceHome) IntelligenceBudget.resolve(context, intelligencePerformance)
@@ -374,12 +373,12 @@ internal fun rememberAurelisDiscovery(
             UiState.Success(IntelligenceFeedRanker.orderExplore(loaded.data, exploreGenres))
         } else exploreState
     }
-    val preferredArtists = remember(dailyPicksTaste, favoriteSongsForPicks, ytHistorySongs, intelligenceSnapshot) {
+    val preferredArtists = remember(dailyPicksTaste, favoriteSongsForPicks, ytHistorySongs, intelligenceSnapshot, intelligenceEnabled) {
         buildSet {
             addAll(dailyPicksTaste.artists)
             favoriteSongsForPicks.forEach { if (it.artist.isNotBlank()) add(it.artist) }
             ytHistorySongs.forEach { if (it.artist.isNotBlank()) add(it.artist) }
-            intelligenceSnapshot.tracks.values.asSequence()
+            if (intelligenceEnabled) intelligenceSnapshot.tracks.values.asSequence()
                 .filter { it.rating != -1 && (it.rating == 1 || it.plays >= 2) && it.artist.isNotBlank() }
                 .forEach { add(it.artist) }
         }

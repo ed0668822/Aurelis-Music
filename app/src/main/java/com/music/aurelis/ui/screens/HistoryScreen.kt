@@ -70,6 +70,8 @@ fun HistoryScreen(
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
     onRetry: () -> Unit,
+    signedIn: Boolean,
+    onSignIn: () -> Unit,
     contentPadding: PaddingValues,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
@@ -103,8 +105,8 @@ fun HistoryScreen(
             is UiState.Error -> item(key = "history:message") {
                 MessageState(
                     message = state.message,
-                    actionLabel = stringResource(R.string.try_again),
-                    onAction = onRetry,
+                    actionLabel = stringResource(if (signedIn) R.string.try_again else R.string.sign_in),
+                    onAction = if (signedIn) onRetry else onSignIn,
                 )
             }
 
@@ -112,7 +114,11 @@ fun HistoryScreen(
                 val songs = state.data
                 if (songs.isEmpty()) {
                     item(key = "history:empty") {
-                        MessageState(message = stringResource(R.string.history_empty))
+                        MessageState(
+                            message = stringResource(R.string.history_empty),
+                            actionLabel = stringResource(R.string.try_again),
+                            onAction = onRetry,
+                        )
                     }
                 } else {
                     item(key = "history:search") {
@@ -129,7 +135,7 @@ fun HistoryScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(48.dp)
                                     .pressScale()
                                     .clip(CircleShape)
                                     .appleGlassCard(CircleShape)

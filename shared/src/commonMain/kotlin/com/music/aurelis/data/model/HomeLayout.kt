@@ -29,13 +29,29 @@ data class HomeLayout(
     fun isVisible(key: String): Boolean =
         sections.firstOrNull { it.key == key }?.visible ?: true
 
+    /** Keep existing positions, including rows currently absent from the feed. */
+    fun withVisibility(key: String, visible: Boolean): HomeLayout =
+        copy(sections = sections.map { if (it.key == key) it.copy(visible = visible) else it })
+
+    /** Older versions used TOP_PICKS for what is now the mixes row. */
+    fun normalized(): HomeLayout {
+        val hasMixes = sections.any { it.key == MIXES_REPLAY }
+        return copy(sections = sections.mapNotNull {
+            when {
+                it.key != TOP_PICKS -> it
+                hasMixes -> null
+                else -> it.copy(key = MIXES_REPLAY)
+            }
+        }.distinctBy { it.key })
+    }
+
     companion object {
         val Default = HomeLayout()
 
-        /** Speed Dial ("Listen again") 3x3 grid at the top of Home. */
+        /** Speed Dial shortcuts. */
         const val SPEED_DIAL = "speed_dial"
 
-        /** Aurelis Hero Mixes & Replay carousel (includes Aurelis IA Mix, Replay, Chill, Energy). */
+        /** For You mixes. Keep the original ID now that Replay lives in the header. */
         const val MIXES_REPLAY = "mixes_replay"
 
         /** Quick Picks / Top Songs (routed by Aurelis IA or deterministic standard algorithm). */
@@ -91,5 +107,5 @@ fun HomeLayout.editableSections(natural: List<HomeSectionPref>): List<HomeSectio
         byKey[pref.key]?.copy(visible = pref.visible) ?: pref
     }
     val savedKeys = saved.mapTo(HashSet()) { it.key }
-    return saved + natural.filter { it.key !in savedKeys }
+    return saved + natural.distinctBy { it.key }.filter { it.key !in savedKeys }
 }

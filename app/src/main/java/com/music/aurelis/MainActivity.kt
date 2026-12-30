@@ -991,33 +991,25 @@ private fun AurelisApp(
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
     val allNewReleases by viewModel.homeNewReleases.collectAsStateWithLifecycle()
-    val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
-    val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val homeNewReleases = remember(allNewReleases, hideHomeVideos) {
         if (hideHomeVideos) allNewReleases.withoutVideos() else allNewReleases
     }
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
+    val visibleHomeState = remember(homeState, hideHomeVideos) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
-            var shelves = loaded.data
-            if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
-            if (hideHomeVideos) shelves = shelves.withoutVideos()
-            UiState.Success(shelves)
-        } else {
-            homeState
-        }
+        if (loaded != null && hideHomeVideos) UiState.Success(loaded.data.withoutVideos()) else homeState
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
     val homeChips by viewModel.homeChips.collectAsStateWithLifecycle()
     val selectedHomeChip by viewModel.selectedHomeChip.collectAsStateWithLifecycle()
     val homeChipFeed by viewModel.homeChipFeed.collectAsStateWithLifecycle()
-    var showHomeLayoutDialog by remember { mutableStateOf(false) }
-    var homeNaturalSections by remember {
-        mutableStateOf<List<com.music.aurelis.data.model.HomeSectionPref>>(emptyList())
+    val activityFeed = remember(homeChipFeed, hideHomeVideos) {
+        val loaded = homeChipFeed as? UiState.Success
+        if (loaded != null && hideHomeVideos) UiState.Success(loaded.data.withoutVideos()) else homeChipFeed
     }
+    var showHomeLayoutDialog by remember { mutableStateOf(false) }
 
 
     // The top bar's icon is the quiet, always-there nudge; this is the
@@ -1084,6 +1076,9 @@ private fun AurelisApp(
     val googleAccounts by viewModel.googleAccounts.collectAsStateWithLifecycle()
     val activeAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
     val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
+    var homeNaturalSections by remember(activeAccountId, activeProfileId) {
+        mutableStateOf<List<com.music.aurelis.data.model.HomeSectionPref>>(emptyList())
+    }
     val historyState by viewModel.history.collectAsStateWithLifecycle()
     val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
     val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
@@ -1430,7 +1425,9 @@ private fun AurelisApp(
         }
     }
 
-    val homeListState = rememberLazyListState()
+    val unfilteredHomeState = rememberLazyListState()
+    val activityListState = key(selectedHomeChip?.params) { rememberLazyListState() }
+    val homeListState = if (selectedHomeChip == null) unfilteredHomeState else activityListState
     val exploreListState = rememberLazyListState()
     val radioListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
@@ -1536,11 +1533,11 @@ private fun AurelisApp(
         if (!canReadLocal || scanLocal) viewModel.refreshDeviceCatalog(canReadLocal)
     }
     val homeFeedCache = remember(
-        activeAccountId, activeProfileId, signedIn, selectedHomeChip, hideRecents, hideHomeVideos, hideTopPicks,
+        activeAccountId, activeProfileId, signedIn, selectedHomeChip, hideHomeVideos,
         canReadLocal, localMusicFolderUri, filterNonMusicAudio,
     ) { HomeFeedCache() }
     val discovery = key(
-        activeAccountId, activeProfileId, hideRecents, hideHomeVideos, hideTopPicks,
+        activeAccountId, activeProfileId, hideHomeVideos,
         canReadLocal, localMusicFolderUri, filterNonMusicAudio,
     ) {
         rememberAurelisDiscovery(
@@ -1551,7 +1548,6 @@ private fun AurelisApp(
             deviceSongs = deviceSongs,
             localFavorites = likedGroup?.songs.orEmpty(),
             youtubeFavorites = youtubeFavorites,
-            hideTopPicks = hideTopPicks,
             hideHomeVideos = hideHomeVideos,
             homeState = visibleHomeState,
             exploreState = exploreState,
@@ -3465,6 +3461,8 @@ private fun AurelisApp(
                         if (pageRoute == AppRoute.History) {
                             HistoryScreen(
                                 state = historyState,
+                                signedIn = signedIn,
+                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                 listState = historyListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
@@ -3533,9 +3531,14 @@ private fun AurelisApp(
                                 shelf = pageRoute.shelf,
                                 gridState = rememberLazyGridState(),
                                 onItemClick = { item ->
-                                    val song = shelfSong(item)
+                                    val mix = pageRoute.mixes[item]
+                                    val tracks = pageRoute.tracks
+                                    val index = if (tracks.isEmpty()) -1 else pageRoute.shelf.items.indexOf(item)
+                                    val song = InnertubeParser.songFromShelfItem(item)
                                     val browseId = item.browseId
                                     when {
+                                        mix != null -> playFrom(mix, 0, QueueSource(item.title, PlaybackSourceType.HOME))
+                                        index in tracks.indices -> playFrom(tracks, index, QueueSource(shelfTitle, PlaybackSourceType.HOME))
                                         song != null -> playRadio(
                                             song,
                                             QueueSource(shelfTitle, PlaybackSourceType.HOME),
@@ -3548,7 +3551,11 @@ private fun AurelisApp(
                                         )
                                     }
                                 },
-                                onItemLongPress = onShelfLongPress,
+                                onItemLongPress = { item ->
+                                    val song = pageRoute.tracks.getOrNull(pageRoute.shelf.items.indexOf(item))
+                                        ?: pageRoute.mixes[item]?.firstOrNull()
+                                    if (song != null) openSongMenu(song) else onShelfLongPress(item)
+                                },
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Moods) {
@@ -4057,12 +4064,11 @@ private fun AurelisApp(
                                 publishedArtists = discovery.preferredArtists,
                                 publishedGenres = discovery.preferredGenres,
                                 shimmerVisible = !coveredByPlayer,
-                                state = if (selectedHomeChip != null) homeChipFeed else discovery.organizedHome,
+                                state = if (selectedHomeChip == null) discovery.organizedHome else activityFeed,
                                 offlineBanner = if (online) null else stringResource(R.string.compact_offline_banner),
                                 listState = homeListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
-                                title = stringResource(R.string.home),
                                 festiveLogo = diwaliFestive,
                                 onFestiveLogoClick = { showDiwali = true },
                                 signedIn = signedIn,
@@ -4088,18 +4094,16 @@ private fun AurelisApp(
                                     playFrom(songs, index, QueueSource(label, PlaybackSourceType.HOME))
                                 },
                                 onSongLongPress = openSongMenu,
-                                onRetry = viewModel::loadHome,
+                                onRetry = viewModel::retryHome,
                                 refreshing = MainViewModel.Feed.HOME in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
                                 pullState = homePull,
                                 contentPadding = listPadding,
                                 onLoadMore = viewModel::loadMoreHome,
                                 loadingMore = homeLoadingMore,
-                                recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
-                                showDailyPicks = !hideTopPicks,
+                                recentlyPlayedLoading = homeRecentlyPlayedLoading,
                                 newReleaseShelves = homeNewReleases,
                                 libraryShelves = (libraryState as? UiState.Success)?.data?.shelves.orEmpty(),
-                                localAlbums = discovery.localAlbumsForPicks,
                                 favorites = discovery.favoriteSongsForPicks,
                                 dailyPicksTaste = discovery.dailyPicksTaste,
                                 replaySummary = replayEntrySummary,
@@ -4110,22 +4114,19 @@ private fun AurelisApp(
                                     navigator.push(AppRoute.History)
                                     viewModel.loadHistory()
                                 },
-                                onPlayFavorites = { songs, label ->
-                                    playFrom(songs.shuffled(), 0, QueueSource(label, PlaybackSourceType.HOME))
+                                onMoodClick = playMood,
+                                onShowMixes = { shelf, mixes ->
+                                    navigator.push(AppRoute.ShelfShowAll(shelf, mixes = mixes))
                                 },
-                                intelligenceMixTitle = stringResource(R.string.intelligence_title),
-                                onPlayIntelligenceMix = { songs, label ->
-                                    playFrom(songs, 0, QueueSource(label, PlaybackSourceType.HOME))
+                                onShowTracks = { shelf, tracks ->
+                                    navigator.push(AppRoute.ShelfShowAll(shelf, tracks = tracks))
                                 },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 onShowAllShelf = { shelf -> navigator.push(AppRoute.ShelfShowAll(shelf)) },
                                 chips = homeChips,
                                 selectedChip = selectedHomeChip,
                                 onChipClick = viewModel::selectHomeChip,
-                                onCustomizeLayout = { sections ->
-                                    homeNaturalSections = sections
-                                    showHomeLayoutDialog = true
-                                },
+                                onCustomizeLayout = { showHomeLayoutDialog = true },
                                 onNaturalSectionsChanged = { sections ->
                                     homeNaturalSections = sections
                                 },

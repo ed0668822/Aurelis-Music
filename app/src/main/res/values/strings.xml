@@ -2815,4 +2815,11 @@
     <string name="navigation_full_unavailable">Requires Android 13 or later for refraction.</string>
     <string name="navigation_glass_clarity">Glass clarity</string>
     <string name="navigation_glass_outlines">Illuminated edges</string>
+    <string name="home_daily_mix">Daily Mix</string>
+    <string name="home_shortcuts">Quick access</string>
+    <string name="home_empty_suggestions">Play or save music to get suggestions here.</string>
+    <string name="home_empty_recents">Play a song to see it here.</string>
+    <string name="home_empty_filter">No matches for this activity. Try another filter.</string>
+    <string name="home_all_hidden">All sections are hidden.</string>
+    <string name="home_restore_hint">You can show them again in Edit.</string>
 </resources>

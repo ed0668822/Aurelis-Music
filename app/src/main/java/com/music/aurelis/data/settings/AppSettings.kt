@@ -3,6 +3,7 @@
 
 package com.music.aurelis.data.settings
 
+import com.music.aurelis.data.model.HomeLayout
 import com.music.aurelis.data.webdav.update
 import com.music.aurelis.ui.components.VideoThumbnails
 import android.content.Context
@@ -548,7 +549,7 @@ object AppSettings {
     val hideRecents = MutableStateFlow(false)
 
     /** Music videos come off the Home feed, along with any shelf left with nothing else on it. */
-    val hideHomeVideos = MutableStateFlow(true)
+    val hideHomeVideos = MutableStateFlow(false)
 
     /** Show YouTube's Listen again / recent items as a 3x3 Speed Dial grid at the top of Home. */
     val homeSpeedDial = MutableStateFlow(true)
@@ -560,7 +561,7 @@ object AppSettings {
     val lyricsCardLogo = MutableStateFlow(true)
 
     /** Listener's custom order and visibility for Home's rows (standard + Aurelis IA). */
-    val homeLayout = MutableStateFlow(com.music.aurelis.data.model.HomeLayout.Default)
+    val homeLayout = MutableStateFlow(HomeLayout.Default)
 
     private val homeLayoutJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
@@ -1219,18 +1220,25 @@ object AppSettings {
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         dontRepeatSuggestions.value = prefs.getBoolean(KEY_DONT_REPEAT_SUGGESTIONS, false)
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, true)
-        hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
-        hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, true)
-        homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, true)
+        hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
-        homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
-            ?.let { stored ->
-                runCatching {
-                    homeLayoutJson.decodeFromString<com.music.aurelis.data.model.HomeLayout>(stored)
-                }.getOrNull()
-            }
-            ?: com.music.aurelis.data.model.HomeLayout.Default
+        val layout = prefs.getString(KEY_HOME_LAYOUT, null)?.let { stored ->
+            runCatching { homeLayoutJson.decodeFromString<HomeLayout>(stored).normalized() }.getOrNull()
+        } ?: HomeLayout.Default
+        // Both the old switches and the old editor could hide a row independently.
+        // Import either opt-out without inventing a custom order for a fresh profile.
+        val switches = mapOf(
+            HomeLayout.RECENTS to !prefs.getBoolean(KEY_HIDE_RECENTS, false),
+            HomeLayout.SPEED_DIAL to prefs.getBoolean(KEY_HOME_SPEED_DIAL, true),
+            HomeLayout.MIXES_REPLAY to !prefs.getBoolean(KEY_HIDE_TOP_PICKS, false),
+            HomeLayout.FIND_YOUR_MOOD to !prefs.getBoolean(KEY_HIDE_HOME_MOODS, false),
+        )
+        val restored = layout.copy(sections = layout.sections.map {
+            it.copy(visible = it.visible && switches[it.key] != false)
+        })
+        homeLayout.value = restored
+        switches.forEach { (key, enabled) -> syncHomeSwitch(key, enabled && restored.isVisible(key)) }
         // The on-device preference model trains from listening evidence.
         // The separately bundled audio encoder is an optional capability.
         // Preserve an explicit opt-out; enable automatically when this preference has never been set.
@@ -1243,8 +1251,6 @@ object AppSettings {
         intelligencePerformance.value = com.music.aurelis.intelligence.IntelligencePerformanceMode.entries
             .firstOrNull { it.name == prefs.getString(KEY_INTELLIGENCE_PERFORMANCE, "AUTO") }
             ?: com.music.aurelis.intelligence.IntelligencePerformanceMode.AUTO
-        hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
-        hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
@@ -1843,8 +1849,7 @@ object AppSettings {
     }
 
     fun setHideRecents(value: Boolean) {
-        hideRecents.value = value
-        prefs.edit().putBoolean(KEY_HIDE_RECENTS, value).apply()
+        setHomeVisibility(HomeLayout.RECENTS, !value)
     }
 
     fun setHideHomeVideos(value: Boolean) {
@@ -1853,8 +1858,7 @@ object AppSettings {
     }
 
     fun setHomeSpeedDial(value: Boolean) {
-        homeSpeedDial.value = value
-        prefs.edit().putBoolean(KEY_HOME_SPEED_DIAL, value).apply()
+        setHomeVisibility(HomeLayout.SPEED_DIAL, value)
     }
 
     fun setHideHomeChips(value: Boolean) {
@@ -1867,21 +1871,55 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LYRICS_CARD_LOGO, value).apply()
     }
 
-    fun setHomeLayout(value: com.music.aurelis.data.model.HomeLayout) {
-        homeLayout.value = value
-        if (value.isDefault) {
-            prefs.edit().remove(KEY_HOME_LAYOUT).apply()
-        } else {
-            val encoded = homeLayoutJson.encodeToString(
-                com.music.aurelis.data.model.HomeLayout.serializer(),
-                value,
-            )
-            prefs.edit().putString(KEY_HOME_LAYOUT, encoded).apply()
+    private fun syncHomeSwitch(key: String, visible: Boolean, editor: SharedPreferences.Editor? = null) {
+        when (key) {
+            HomeLayout.RECENTS -> {
+                hideRecents.value = !visible
+                editor?.putBoolean(KEY_HIDE_RECENTS, !visible)
+            }
+            HomeLayout.SPEED_DIAL -> {
+                homeSpeedDial.value = visible
+                editor?.putBoolean(KEY_HOME_SPEED_DIAL, visible)
+            }
+            HomeLayout.MIXES_REPLAY -> {
+                hideTopPicks.value = !visible
+                editor?.putBoolean(KEY_HIDE_TOP_PICKS, !visible)
+            }
+            HomeLayout.FIND_YOUR_MOOD -> {
+                hideHomeMoods.value = !visible
+                editor?.putBoolean(KEY_HIDE_HOME_MOODS, !visible)
+            }
         }
     }
 
+    private fun setHomeVisibility(key: String, visible: Boolean) {
+        val editor = prefs.edit()
+        syncHomeSwitch(key, visible, editor)
+        saveHomeLayout(homeLayout.value.withVisibility(key, visible), editor)
+    }
+
+    fun setHomeLayout(value: HomeLayout) {
+        val editor = prefs.edit()
+        val layout = value.normalized()
+        layout.sections.forEach { syncHomeSwitch(it.key, it.visible, editor) }
+        saveHomeLayout(layout, editor)
+    }
+
+    private fun saveHomeLayout(layout: HomeLayout, editor: SharedPreferences.Editor) {
+        homeLayout.value = layout
+        if (layout.isDefault) editor.remove(KEY_HOME_LAYOUT)
+        else editor.putString(KEY_HOME_LAYOUT, homeLayoutJson.encodeToString(HomeLayout.serializer(), layout))
+        editor.apply()
+    }
+
     fun resetHomeLayout() {
-        setHomeLayout(com.music.aurelis.data.model.HomeLayout.Default)
+        val editor = prefs.edit()
+        listOf(HomeLayout.RECENTS, HomeLayout.SPEED_DIAL, HomeLayout.MIXES_REPLAY, HomeLayout.FIND_YOUR_MOOD)
+            .forEach { syncHomeSwitch(it, true, editor) }
+        hideHomeVideos.value = false
+        hideHomeChips.value = false
+        editor.remove(KEY_HIDE_HOME_VIDEOS).remove(KEY_HIDE_HOME_CHIPS)
+        saveHomeLayout(HomeLayout.Default, editor)
     }
 
     fun setIntelligenceEnabled(value: Boolean) {
@@ -1923,13 +1961,11 @@ object AppSettings {
     }
 
     fun setHideTopPicks(value: Boolean) {
-        hideTopPicks.value = value
-        prefs.edit().putBoolean(KEY_HIDE_TOP_PICKS, value).apply()
+        setHomeVisibility(HomeLayout.MIXES_REPLAY, !value)
     }
 
     fun setHideHomeMoods(value: Boolean) {
-        hideHomeMoods.value = value
-        prefs.edit().putBoolean(KEY_HIDE_HOME_MOODS, value).apply()
+        setHomeVisibility(HomeLayout.FIND_YOUR_MOOD, !value)
     }
 
     fun setSquareVideoThumbnails(value: Boolean) {

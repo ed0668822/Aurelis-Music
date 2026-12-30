@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import com.music.aurelis.TAB_HOME
 import com.music.aurelis.data.model.HomeShelf
+import com.music.aurelis.data.model.ShelfItem
+import com.music.aurelis.data.model.Song
 import com.music.aurelis.ui.screens.LibraryCategoryKind
 import com.music.aurelis.ui.screens.SettingsCategory
 import com.music.aurelis.ui.screens.SettingsChoiceKind
@@ -51,7 +53,13 @@ sealed interface AppRoute {
      * A Home or Explore shelf's chevron: its own cards laid out again as a grid.
      * Unlike [LibraryShowAll] this carries no library sort or pinning.
      */
-    data class ShelfShowAll(val shelf: HomeShelf) : AppRoute
+    data class ShelfShowAll(
+        val shelf: HomeShelf,
+        // Generated mixes have no remote browse ID. Keep the original Song
+        // objects (including local URIs) for this visit only.
+        val mixes: Map<ShelfItem, List<Song>> = emptyMap(),
+        val tracks: List<Song> = emptyList(),
+    ) : AppRoute
 
     /** Find Your Mood's Show all: every mood and activity, as a grid. */
     data object Moods : AppRoute

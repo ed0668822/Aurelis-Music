@@ -2907,4 +2907,11 @@
     <string name="navigation_full_unavailable">La refracción requiere Android 13 o posterior.</string>
     <string name="navigation_glass_clarity">Claridad del cristal</string>
     <string name="navigation_glass_outlines">Contornos luminosos</string>
+    <string name="home_daily_mix">Mix del día</string>
+    <string name="home_shortcuts">Accesos rápidos</string>
+    <string name="home_empty_suggestions">Escucha o guarda música para recibir sugerencias aquí.</string>
+    <string name="home_empty_recents">Reproduce una canción para verla aquí.</string>
+    <string name="home_empty_filter">No hay resultados para esta actividad. Prueba otro filtro.</string>
+    <string name="home_all_hidden">Todas las secciones están ocultas.</string>
+    <string name="home_restore_hint">Puedes volver a mostrarlas en Editar.</string>
 </resources>

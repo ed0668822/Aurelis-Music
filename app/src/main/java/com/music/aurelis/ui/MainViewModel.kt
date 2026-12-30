@@ -2441,6 +2441,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (saved != null) _home.value = UiState.Success(saved)
             }
             if (!online.value) {
+                if (_home.value !is UiState.Success) _home.value = UiState.Error(text(R.string.compact_offline_banner))
                 _homePendingShelves.value = 0
                 _homeRecentlyPlayedLoading.value = false
                 return@launch
@@ -2509,7 +2510,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            if (loadedCore && isCurrentHomeLoad(identity, generation)) saveHome(snapshotKey)
+            if (isCurrentHomeLoad(identity, generation)) {
+                if (loadedCore) saveHome(snapshotKey)
+                if (_home.value is UiState.Loading) _home.value = UiState.Success(emptyList())
+            }
         }
     }
 
@@ -2580,7 +2584,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             clearHomeChip()
             return
         }
+        _homeChipFeed.value = UiState.Loading
         _selectedHomeChip.value = chip
+        homeChipJob?.cancel()
+        val identity = listenerKey()
+        homeChipJob = viewModelScope.launch { fetchHomeChip(chip, identity, keepShown = false) }
+    }
+
+    fun retryHome() {
+        val chip = _selectedHomeChip.value ?: return loadHome()
         homeChipJob?.cancel()
         val identity = listenerKey()
         homeChipJob = viewModelScope.launch { fetchHomeChip(chip, identity, keepShown = false) }
@@ -2738,10 +2750,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _history.value = UiState.Loading
         viewModelScope.launch {
             val next = YtMusicRepository.history().fold(
-                onSuccess = { songs ->
-                    if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
-                    else UiState.Success(songs)
-                },
+                onSuccess = { songs -> UiState.Success(songs) },
                 onFailure = { UiState.Error(it.friendly()) },
             )
             if (identity == listenerKey()) _history.value = next
