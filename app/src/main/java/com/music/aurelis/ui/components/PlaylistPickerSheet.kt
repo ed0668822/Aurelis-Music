@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -118,6 +121,8 @@ fun PlaylistPickerSheet(
     startCreating: Boolean = false,
     offline: Boolean = false,
     songs: List<Song> = emptyList(),
+    // The player and queue keep their existing sheet, including the track header.
+    catalog: Boolean = false,
 ) {
     var creating by remember { mutableStateOf(startCreating) }
     // By id rather than by value: the list is re-fetched under an open sheet,
@@ -184,6 +189,75 @@ fun PlaylistPickerSheet(
                     confirmEnabled = selected.isNotEmpty(),
                     onConfirm = { closeAfter { onAdd(playlists.filter { it.playlistId in selected }) } },
                 )
+                if (catalog) {
+                    val shown = remember(playlists, query) { filterPlaylists(playlists, query) { it.title } }
+                    if (playlists.isNotEmpty()) {
+                        EditorialSearchField(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = stringResource(R.string.find_a_playlist),
+                            onClear = { query = "" },
+                            clearContentDescription = stringResource(R.string.clear_search),
+                            modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
+                        )
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1f).imePadding(),
+                        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+                    ) {
+                        item(key = "picker-title") {
+                            CompactPageHeader(
+                                title = if (selected.isNotEmpty()) {
+                                    pluralStringResource(R.plurals.add_to_playlists_count, selected.size, selected.size)
+                                } else {
+                                    stringResource(R.string.add_to_playlist)
+                                },
+                            )
+                        }
+                        item(key = "picker-target") {
+                            if (songs.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.queue_selected_count, songs.size),
+                                    style = CompactCatalog.itemTitle,
+                                    color = CompactCatalog.secondaryInk,
+                                    modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
+                                )
+                            } else if (song != null) {
+                                CatalogMenuHeader(song.title, song.artist, song.thumbnailUrl)
+                            }
+                        }
+                        item(key = "picker-create") {
+                            ActionRow(
+                                icon = AurelisIcons.Plus,
+                                label = stringResource(R.string.new_playlist),
+                                tint = CompactCatalog.actionInk,
+                                onClick = { creating = true },
+                            )
+                        }
+                        if (loading && playlists.isEmpty()) {
+                            item {
+                                Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(color = CompactCatalog.actionInk)
+                                }
+                            }
+                        } else if (shown.isEmpty()) {
+                            item {
+                                CompactEmptyCard(
+                                    title = if (playlists.isEmpty()) stringResource(R.string.no_playlists_yet)
+                                    else stringResource(R.string.no_playlists_match, query.trim()),
+                                )
+                            }
+                        }
+                        items(shown, key = { "playlist:${it.playlistId}" }) { playlist ->
+                            val id = playlist.playlistId
+                            CatalogPlaylistRow(playlist, id in selected) { checked ->
+                                selected = if (checked) selected + id else selected - id
+                            }
+                        }
+                    }
+                    return@Column
+                }
                 if (songs.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.queue_selected_count, songs.size),
@@ -353,6 +427,48 @@ private fun SheetTopBar(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun CatalogPlaylistRow(playlist: UserPlaylist, selected: Boolean, onSelected: (Boolean) -> Unit) {
+    val ink = CompactCatalog.actionInk
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.GutterMd, vertical = 2.dp)
+            .clip(CompactShapes.Medium)
+            .background(if (selected) ink.copy(alpha = 0.10f) else androidx.compose.ui.graphics.Color.Transparent)
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = onSelected)
+            .heightIn(min = CompactSpacing.TouchTarget)
+            .padding(CompactSpacing.GutterSm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+    ) {
+        CompactArtworkBox(
+            artworkUrl = playlist.thumbnailUrl,
+            contentDescription = null,
+            shape = CompactShapes.TrackArt,
+            artPx = ROW_ART_PX,
+            modifier = Modifier.size(CompactSpacing.TrackArtSize),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = playlist.title,
+                style = CompactCatalog.itemTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (playlist.subtitle.isNotBlank()) {
+                Text(playlist.subtitle, style = CompactCatalog.metadata, color = CompactCatalog.secondaryInk)
+            }
+        }
+        Icon(
+            imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (selected) ink else CompactCatalog.secondaryInk,
+        )
     }
 }
 

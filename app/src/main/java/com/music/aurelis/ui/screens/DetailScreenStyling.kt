@@ -2,8 +2,27 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.music.aurelis.ui.components.CompactCatalog
+import com.music.aurelis.ui.components.TopBarContentHeight
+import com.music.aurelis.ui.components.topBarHeight
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.ArtworkPalette
 import kotlin.math.abs
@@ -129,7 +148,7 @@ internal fun resolveDetailPalette(
     val blackMin = min(contrastRatio(Color.Black, safeBackground), contrastRatio(Color.Black, safeWash))
     val onBackground = if (whiteMin >= blackMin) Color.White else Color.Black
     val onBackgroundVariant = ensureMinContrast(raw.onBackgroundVariant, onBackground, safeBackground, safeWash)
-    val accent = ensureMinContrast(raw.accent, onBackground, safeBackground, safeWash)
+    val accent = ensureMinContrast(AccentRed, onBackground, safeBackground, safeWash)
 
     return ArtworkPalette(
         background = safeBackground,
@@ -158,8 +177,7 @@ private fun clampLuminance(
 
 /**
  * Computes neutral, non-tinted Play/Shuffle/+ pill colors for [DetailScreen].
- * Over tinted artwork pages, an opaque dark neutral fill guarantees AccentRed (#FA2D48)
- * keeps >= 4.5:1 contrast even on red, pink, or white covers.
+ * An opaque neutral fill isolates dark controls from the artwork wash.
  */
 internal fun detailActionPillColors(
     pageBackground: Color,
@@ -194,5 +212,45 @@ internal fun formatDetailTrackMeta(
         listOf(pluralTrackLabel.replaceFirst(trackCount.toString(), "${trackCount}+"))
     } else {
         listOfNotNull(pluralTrackLabel, playtime)
+    }
+}
+
+/** The list keeps its measured height. Only the drawn artwork contracts as it leaves. */
+internal fun LazyListState.artProgress(heightPx: Float): Float =
+    if (firstVisibleItemIndex > 0) 1f
+    else (firstVisibleItemScrollOffset / heightPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+
+/** Hand off to the small title in the space left by the real actions and back button. */
+@Composable
+internal fun DetailBarTitle(title: String, listState: LazyListState, actionsWidthPx: Int) {
+    if (actionsWidthPx <= 0) return
+    val height = topBarHeight()
+    val actionsWidth = with(LocalDensity.current) { actionsWidthPx.toDp() }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .graphicsLayer {
+                val header = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "header" }
+                alpha = when {
+                    listState.firstVisibleItemIndex > 0 -> 1f
+                    header == null -> 0f
+                    else -> ((size.height - header.offset - header.size + 48.dp.toPx()) / 48.dp.toPx())
+                        .coerceIn(0f, 1f)
+                }
+            }
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
+            .padding(start = 72.dp, end = actionsWidth + 24.dp, top = height - TopBarContentHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = title,
+            style = CompactCatalog.itemTitle,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            // The expanded title is already a heading in the list.
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }

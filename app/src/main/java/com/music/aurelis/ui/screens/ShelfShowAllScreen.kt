@@ -2,57 +2,104 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.music.aurelis.R
 import com.music.aurelis.data.model.HomeShelf
 import com.music.aurelis.data.model.ShelfItem
+import com.music.aurelis.ui.components.CompactCatalog
+import com.music.aurelis.ui.components.CompactEmptyCard
+import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
 
 /**
- * Every card of a Home or Explore shelf, as a grid of squares. This is where a
- * section's chevron leads: the shelf shows a handful in a row, this shows all.
+ * Shared by ArtistShelf and ShelfShowAll. Each visit owns its grid position.
  */
 @Composable
 fun ShelfShowAllPage(
     shelf: HomeShelf,
     gridState: LazyGridState,
     onItemClick: (ShelfItem) -> Unit,
-    onItemLongPress: (ShelfItem) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)?,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 140.dp),
+        columns = GridCells.Adaptive(140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)),
         state = gridState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
+            start = CompactSpacing.PageMargin,
+            end = CompactSpacing.PageMargin,
             top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 16.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        items(
-            count = shelf.items.size,
-            key = { index -> "shelf:${shelf.title}:$index" },
-        ) { index ->
-            val item = shelf.items[index]
-            CompactSquareCard(
-                title = item.title,
-                subtitle = item.subtitle,
-                artworkUrl = item.thumbnailUrl,
-                onClick = { onItemClick(item) },
-                onLongPress = { onItemLongPress(item) },
+        item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                text = shelf.title,
+                style = CompactCatalog.pageTitle,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() },
             )
         }
+        if (shelf.items.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                CompactEmptyCard(title = stringResource(R.string.compact_library_empty_category))
+            }
+        }
+        items(count = shelf.items.size, key = { index -> "shelf:$index" }) { index ->
+            val item = shelf.items[index]
+            CatalogShelfCard(
+                item = item,
+                onClick = { onItemClick(item) },
+                onLongPress = onItemLongPress?.let { hold -> { hold(item) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun CatalogShelfCard(
+    item: ShelfItem,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    modifier: Modifier,
+) {
+    if (item.isVideo) {
+        VideoShelfCard(item = item, onClick = onClick, onLongPress = onLongPress, modifier = modifier)
+    } else {
+        val artist = item.browseId?.startsWith("UC") == true
+        CompactSquareCard(
+            title = item.title,
+            subtitle = item.subtitle,
+            artworkUrl = item.thumbnailUrl,
+            isCircular = artist,
+            fallbackIcon = if (artist) Icons.Rounded.Person else Icons.Rounded.MusicNote,
+            onClick = onClick,
+            onLongPress = onLongPress,
+            modifier = modifier,
+        )
     }
 }

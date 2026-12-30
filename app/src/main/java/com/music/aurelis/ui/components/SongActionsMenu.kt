@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -200,7 +204,8 @@ fun SongActionsMenu(
     // Neutral rather than the sleeve's colours: the panel floats over the page
     // or the player, and an accent pitched against the artwork's tint is not
     // guaranteed to read against the panel.
-    val palette = neutralMenuPalette()
+    val neutral = neutralMenuPalette()
+    val palette = if (playerActions) neutral else neutral.copy(accent = CompactCatalog.actionInk)
     val liked = likeStatus == LikeStatus.LIKE
     val disliked = likeStatus == LikeStatus.DISLIKE
     // A local file or a finished download has no YouTube identity behind it to
@@ -216,32 +221,41 @@ fun SongActionsMenu(
         val canRate = isOffline || song.videoId.isNotBlank()
         val shareAction = onShare?.takeIf { !isOffline }
 
-        // Leads with the actions it is opened for most, as tiles: the rating
-        // — kept up after a tap, so the new state shows in place — and Share.
+        // The player keeps its tiles. Catalogue labels can wrap at larger font sizes.
         if (canRate || shareAction != null) {
             if (startsGroup()) IosMenuSeparator()
-            IosMenuQuickActions {
+            if (playerActions) {
+                IosMenuQuickActions {
+                    if (canRate) {
+                        IosMenuQuickAction(
+                            icon = if (liked) SfIcons.StarFill else SfIcons.Star,
+                            label = stringResource(R.string.like),
+                            tint = if (liked) palette.accent else null,
+                            onClick = onToggleLike,
+                        )
+                    }
+                    shareAction?.let {
+                        IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
+                    }
+                }
+            } else {
                 if (canRate) {
-                    IosMenuQuickAction(
+                    CatalogMenuRow(
                         icon = if (liked) SfIcons.StarFill else SfIcons.Star,
                         label = stringResource(R.string.like),
-                        tint = if (liked) palette.accent else null,
+                        checked = liked,
                         onClick = onToggleLike,
                     )
                 }
-                // No dislike for a device file: there is no recommendation
-                // feed on the device for one to steer.
-                if (!playerActions && signedIn && !isOffline) {
-                    IosMenuQuickAction(
+                if (signedIn && !isOffline) {
+                    CatalogMenuRow(
                         icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
                         label = stringResource(R.string.dislike),
-                        tint = if (disliked) palette.accent else null,
+                        checked = disliked,
                         onClick = onToggleDislike,
                     )
                 }
-                shareAction?.let {
-                    IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
-                }
+                shareAction?.let { ActionRow(SfIcons.Share, stringResource(R.string.share), onClick = it) }
             }
         }
 
@@ -440,8 +454,10 @@ fun SongActionsMenu(
         }
     }
 
-    CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
+    val style = if (playerActions) ActionRowStyle.Menu else ActionRowStyle.Catalog
+    CompositionLocalProvider(LocalActionRowStyle provides style) {
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            if (!playerActions) CatalogMenuHeader(song.title, song.artist, song.thumbnailUrl)
             // The player's menu has the sleep timer, and swaps its rows for
             // the picker in place.
             if (pickingSleepTimer) {
@@ -457,9 +473,99 @@ fun SongActionsMenu(
  * Row density and layout, set by whichever surface the rows are drawn on: the
  * playlist picker's sheet, or a menu panel.
  */
-internal enum class ActionRowStyle { Sheet, Menu }
+internal enum class ActionRowStyle { Sheet, Menu, Catalog }
 
 internal val LocalActionRowStyle = staticCompositionLocalOf { ActionRowStyle.Sheet }
+
+/** Scoped to music browsing. Popovers over the player keep their original material and rows. */
+@Composable
+internal fun CatalogMenuHeader(title: String, subtitle: String, artwork: String?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.GutterMd, vertical = CompactSpacing.GutterSm)
+            .clip(CompactShapes.Medium)
+            .background(CompactCatalog.card)
+            .padding(CompactSpacing.GutterMd)
+            .semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+    ) {
+        CompactArtworkBox(
+            artworkUrl = artwork,
+            contentDescription = null,
+            artPx = ROW_ART_PX,
+            shape = CompactShapes.TrackArt,
+            modifier = Modifier.size(CompactSpacing.TouchTarget),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = CompactCatalog.itemTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = CompactCatalog.metadata,
+                    color = CompactCatalog.secondaryInk,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogMenuRow(
+    icon: ImageVector,
+    label: String,
+    description: String? = null,
+    value: String? = null,
+    tint: Color? = null,
+    checked: Boolean? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val ink = CompactCatalog.actionInk
+    val selected = checked == true
+    val foreground = MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.GutterSm)
+            .clip(CompactShapes.Medium)
+            .background(if (selected) ink.copy(alpha = 0.10f) else Color.Transparent)
+            .semantics { if (checked != null) this.selected = checked }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = CompactSpacing.TouchTarget)
+            .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint ?: if (selected) ink else CompactCatalog.secondaryInk,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = if (!enabled) CompactCatalog.secondaryInk else if (selected) ink else foreground,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (!description.isNullOrBlank()) {
+                Text(description, color = CompactCatalog.secondaryInk, style = CompactCatalog.metadata,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (value != null) Text(value, color = ink, style = CompactCatalog.button)
+        }
+    }
+}
 
 /**
  * The popup's colours: the iOS menu panel's own, so the menu reads the same in
@@ -904,6 +1010,10 @@ internal fun ActionRow(
     description: String? = null,
     onClick: () -> Unit,
 ) {
+    if (LocalActionRowStyle.current == ActionRowStyle.Catalog) {
+        CatalogMenuRow(icon, label, description, value, tint, enabled = enabled, onClick = onClick)
+        return
+    }
     if (LocalActionRowStyle.current == ActionRowStyle.Menu) {
         IosMenuRow(
             label = label,

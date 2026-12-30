@@ -12,7 +12,16 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import com.music.aurelis.ui.components.EditorialSearchField
 import com.music.aurelis.ui.components.pressScale
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import com.music.aurelis.ui.components.CompactArtworkBox
+import com.music.aurelis.ui.components.CompactCatalog
+import com.music.aurelis.ui.components.CompactShapes
+import com.music.aurelis.ui.components.CompactSpacing
+import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.rememberCatalogReducedMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -43,9 +52,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -123,6 +129,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import com.music.aurelis.data.DebugLog as Log
 import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.OfflinePlaylists
 import com.music.aurelis.data.matchesSearch
@@ -130,7 +137,6 @@ import com.music.aurelis.data.sortedForLibrary
 import com.music.aurelis.data.useTrackTags
 import com.music.aurelis.ui.components.CoverPlaceholder
 import com.music.aurelis.data.canvas.AppleArtistArt
-import com.music.aurelis.data.DebugLog as Log
 import com.music.aurelis.data.canvas.AppleArtistArtRepository
 import com.music.aurelis.data.canvas.appleCatalogue
 import com.music.aurelis.data.canvas.ArtistSignature
@@ -141,7 +147,6 @@ import com.music.aurelis.data.canvas.CanvasArtwork
 import com.music.aurelis.data.canvas.CanvasRepository
 import com.music.aurelis.data.model.BrowseType
 import com.music.aurelis.data.model.DetailPage
-import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.HomeShelf
@@ -157,7 +162,6 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.ui.components.CategoryActionButton
 import com.music.aurelis.ui.components.DownloadedBadge
 import com.music.aurelis.ui.components.ExplicitSongTitle
-import com.music.aurelis.ui.components.LIBRARY_GRID_SPACING
 import com.music.aurelis.ui.components.MessageState
 import com.music.aurelis.ui.components.PAGE_GUTTER
 import com.music.aurelis.ui.components.NUMBERED_ROW_DIVIDER_INSET
@@ -174,8 +178,6 @@ import com.music.aurelis.ui.components.trackColumnWidth
 import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
 import com.music.aurelis.ui.icons.AurelisIcons
-import com.music.aurelis.ui.graphics.FADE_CURVE_STOPS
-import com.music.aurelis.ui.graphics.smootherStep
 import com.music.aurelis.ui.player.CanvasArtworkPlayer
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.ArtworkPalette
@@ -196,30 +198,8 @@ private const val SLEEVE_FRACTION = 0.76f
 /** ...and of its height, so a landscape window still shows the title under it. */
 private const val SLEEVE_MAX_HEIGHT = 0.5f
 
-private val SLEEVE_SHAPE = RoundedCornerShape(12.dp)
-private val SLEEVE_SHADOW = 18.dp
-
-/**
- * The tallest a full-bleed sleeve may be, as a fraction of the page's height.
- * A square the page's width that would stand taller than this — a landscape
- * window, a wide tablet — keeps the framed sleeve, so the title is never
- * pushed off the bottom of the screen.
- */
-private const val FULL_BLEED_MAX_HEIGHT = 0.62f
-
-/** How much of a full-bleed sleeve's foot dissolves into the page — the player's banner's share. */
-private const val FULL_BLEED_FADE_FRACTION = 0.42f
-
-/** How far the title rides up into that dissolve, where the sleeve has all but gone. */
-private val FULL_BLEED_TITLE_OVERLAP = 44.dp
-
-/** Shuffle and Add to Library either side of the release page's Play pill. */
-private val RELEASE_SIDE_BUTTON = 50.dp
-private val RELEASE_ACTION_GAP = 14.dp
-
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
-private val PILL_SHAPE = RoundedCornerShape(12.dp)
 
 /**
  * Where the search field sits once it is open — directly under the header,
@@ -237,20 +217,6 @@ private val ABOUT_GUTTER = PAGE_GUTTER + 6.dp
 /** The artist bio and everything below it: the page edge every page shares. */
 private val ARTIST_CONTENT_GUTTER = PAGE_GUTTER
 
-/**
- * How far past the foot of the artist photo the name is allowed to hang.
- *
- * Sat flush to the bottom of the picture it lands wherever the picture happens
- * to be busy, and on a photo with anything going on down there the name reads
- * as part of it rather than as a caption to it. Dropped clear, it sits on the
- * blurred colour instead, which has nothing in it to compete.
- */
-private val HEADER_DROP = 44.dp
-
-/** How far the artist name/logo and everything under it sit above the usual [HEADER_DROP]. */
-private val ARTIST_HEADER_LIFT = 64.dp
-
-/** The artist action row: a large Play flanked by two smaller glass circles. */
 private val ARTIST_PLAY_BUTTON = 70.dp
 
 /** A larger share of a smaller circle than the release headers' 0.44. */
@@ -280,18 +246,8 @@ private val CREDIT_SEPARATOR = Regex(""",\s|\s&\s|\s(?:x|and|feat\.?|ft\.?|with)
 private fun String.looksLikeCredit() = CREDIT_SEPARATOR.containsMatchIn(this)
 
 /**
- * Album / artist / playlist page. Rendered inside the main content area
- * rather than as a sheet, so the tab bar and mini player stay visible.
- *
- * The page paints itself in the artwork's own colours — one solid tint behind
- * everything, secondary text in a lighter shade of the same hue, and an accent
- * taken off the sleeve for whatever is playing. See [rememberArtworkPalette]
- * for how those are derived and kept legible.
- *
- * A release is one layer: the list, sleeve and all, on a flat colour. An
- * artist page adds [PageBackground] under it — the photograph, dissolving into
- * the tint — since that picture runs edge to edge up under the bar. Nothing in
- * either is re-blurred while the page scrolls.
+ * One scrolling page for artists, albums and playlists. The artwork wash fades
+ * back to the list background and the player insets come from the host.
  */
 @Composable
 fun DetailScreen(
@@ -323,6 +279,8 @@ fun DetailScreen(
      */
     searching: Boolean = false,
     onSearchingChange: (Boolean) -> Unit = {},
+    onRetry: (() -> Unit)? = null,
+    onDownloadRelease: ((List<Song>) -> Unit)? = null,
     /**
      * Saves this release to the account's library, or takes it out —
      * [DetailPage.library] says which way round. Null hides the control
@@ -429,23 +387,29 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
+    val reducedMotion = rememberCatalogReducedMotion()
     val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
+    val artwork = (appleArt?.heroUrl ?: page.thumbnailUrl)?.takeIf { it.isNotBlank() }
+    val tinted = fullBleedArtwork && artwork != null
     val rawPalette = rememberArtworkPalette(
-        imageUrl = if (fullBleedArtwork) (appleArt?.heroUrl ?: page.thumbnailUrl) else null,
-        keyColors = if (fullBleedArtwork) appleArt?.keyColors() else null,
+        imageUrl = artwork.takeIf { tinted },
+        keyColors = if (tinted) appleArt?.keyColors() else null,
     )
     val scheme = MaterialTheme.colorScheme
     val isDarkTheme = srgbRelativeLuminance(scheme.background) < 0.5f
     val palette = resolveDetailPalette(
         raw = rawPalette,
-        fullBleedTinted = fullBleedArtwork,
+        fullBleedTinted = tinted,
         isDarkTheme = isDarkTheme,
         themeBackground = scheme.background,
         themeSurfaceContainerHigh = scheme.surfaceContainerHigh,
         themeOnBackground = scheme.onBackground,
         themeOnSurfaceVariant = scheme.onSurfaceVariant,
         themeOutlineVariant = scheme.outlineVariant,
-    )
+    ).let { colors ->
+        // Keep catalogue actions crimson even on a neutral or missing cover.
+        if (tinted) colors else colors.copy(accent = CompactCatalog.actionInk)
+    }
 
     // Narrowing the running order in place — the release equivalent of the
     // filter box on the Local Music tab, and the one thing a long track list
@@ -502,7 +466,7 @@ fun DetailScreen(
     // The credit line the header shows is the artist as far as the catalogue
     // services are concerned. A browse card's subtitle sometimes omits it, in
     // which case the tracks themselves know who it is.
-    val credit = page.headerLines(songs.size).first.ifBlank { songs.firstOrNull()?.artist.orEmpty() }
+    val credit = page.headerLines(songs.size).first.ifBlank { rawSongs.firstOrNull()?.artist.orEmpty() }
     var canvas by remember(page.browseId) { mutableStateOf<CanvasArtwork?>(null) }
     LaunchedEffect(page.browseId, page.title, credit, canvasEnabled, prioritizeSpotifyCanvas) {
         // An artist's clip is set below, by the lookup that finds it.
@@ -528,11 +492,16 @@ fun DetailScreen(
     // the tap, so the row it scrolls to is already in the list by the time it
     // runs.
     val searchStop = with(LocalDensity.current) { topBarContentPadding().roundToPx() }
+    var searchWasOpen by rememberSaveable(page.browseId) { mutableStateOf(false) }
     LaunchedEffect(searching) {
-        if (searching) {
+        val opening = searching && !searchWasOpen
+        searchWasOpen = searching
+        if (opening) {
             focusSearch = true
-            listState.animateScrollToItem(SEARCH_ITEM_INDEX, -searchStop)
-        } else {
+            if (reducedMotion) listState.scrollToItem(SEARCH_ITEM_INDEX, -searchStop)
+            else listState.animateScrollToItem(SEARCH_ITEM_INDEX, -searchStop)
+        } else if (!searching) {
+            focusSearch = false
             query = ""
         }
     }
@@ -540,36 +509,13 @@ fun DetailScreen(
     AnimatedContent(
         targetState = activeShelf,
         transitionSpec = {
-            fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
+            fadeIn(compactTweenOrSnap(220, reducedMotion)) togetherWith fadeOut(compactTweenOrSnap(180, reducedMotion))
         },
         label = "artist_shelf_transition",
         modifier = modifier.fillMaxSize(),
     ) { targetShelf ->
         if (targetShelf == null) {
-            // An artist's photograph dissolves into [ArtworkPalette.wash]; a
-            // release page extends its sleeve's colour across the full screen
-            // via a smooth atmospheric gradient when fullBleedArtwork is on,
-            // or stays on the neutral theme background when it is off.
-            val pageColor = if (isArtist && fullBleedArtwork) palette.wash else palette.background
-            BoxWithConstraints(
-                Modifier
-                    .fillMaxSize()
-                    .background(pageColor)
-                    .then(
-                        if (!isArtist && fullBleedArtwork) {
-                            Modifier.background(
-                                Brush.verticalGradient(
-                                    0.00f to palette.wash,
-                                    0.28f to palette.elevated.copy(alpha = 0.55f),
-                                    0.58f to palette.background,
-                                    1.00f to palette.background,
-                                ),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
-            ) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(palette.background)) {
                 // Measured rather than read off the window. The player runs
                 // full-screen at every window size, so this page's own width in
                 // landscape is the *whole* window. Straight off that width, the ratio hands back
@@ -580,7 +526,35 @@ fun DetailScreen(
                 // the narrow one it was written for.
                 val artHeight = (maxWidth / ARTIST_PHOTO_RATIO).coerceAtMost(maxHeight * 0.6f)
                 val sleeveSize = (maxWidth * SLEEVE_FRACTION).coerceAtMost(maxHeight * SLEEVE_MAX_HEIGHT)
-                val fullBleedSleeve = fullBleedArtwork && maxWidth <= maxHeight * FULL_BLEED_MAX_HEIGHT
+                val coverHeight = if (isArtist) artHeight else sleeveSize
+                if (tinted && reorder == null) {
+                    // Full-screen artwork extends to both edges, behind the legible square sleeve.
+                    if (!isArtist) {
+                        AsyncImage(
+                            model = artwork.artworkAt(HEADER_ART_PX),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(coverHeight + topBarContentPadding())
+                                .graphicsLayer { alpha = 0.32f * (1f - listState.artProgress(size.height)) },
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(coverHeight + 280.dp)
+                            .graphicsLayer { alpha = 1f - listState.artProgress(size.height) }
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to palette.wash.copy(alpha = if (isArtist) 1f else 0.75f),
+                                    0.3f to palette.wash.copy(alpha = if (isArtist) 1f else 0.42f),
+                                    0.58f to palette.wash,
+                                    1f to palette.background,
+                                ),
+                            ),
+                    )
+                }
                 // A folder's grid view: the same column count the Library's
                 // "Show all" grids reach at this width.
                 val gridColumns = libraryGrid(maxWidth - PAGE_GUTTER * 2).columns
@@ -593,7 +567,7 @@ fun DetailScreen(
                     PageBackground(
                         page = page,
                         palette = palette,
-                        canvas = canvas,
+                        canvas = canvas.takeUnless { reducedMotion },
                         artHeight = artHeight,
                         listState = listState,
                         heroUrl = appleArt?.heroUrl,
@@ -618,17 +592,16 @@ fun DetailScreen(
                         page = page,
                         palette = palette,
                         sleeveSize = sleeveSize,
-                        fullBleed = fullBleedSleeve,
-                        fullBleedTinted = fullBleedArtwork,
-                        isDarkTheme = isDarkTheme,
-                        canvas = canvas,
+                        listState = listState,
+                        reducedMotion = reducedMotion,
+                        canvas = canvas.takeUnless { reducedMotion },
                         songs = songs,
                         onPlay = { onSongClick(songs, 0) },
                         onShuffle = { onShuffle(songs) },
                         // A folder's credit says where its tracks live, not who made them.
                         onArtistClick = onArtistClick.takeIf { folder == null },
                         onToggleLibrary = onToggleLibrary,
-                        onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
+                        onDownloadAll = (folder?.onDownload ?: onDownloadRelease)?.let { download -> { download(songs) } },
                     )
                 }
             }
@@ -658,7 +631,7 @@ fun DetailScreen(
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
                         onToggleSubscription = onToggleSubscription,
                         bottomSpace = 22.dp,
-                        playColor = appleArt?.keyColor?.let { Color(it) },
+                        playColor = palette.accent,
                     )
                 }
             }
@@ -745,7 +718,11 @@ fun DetailScreen(
                             icon = Icons.Rounded.DownloadForOffline,
                         )
                     } else {
-                        MessageState(state.message)
+                        CompactEmptyCard(
+                            title = state.message,
+                            actionLabel = onRetry?.let { stringResource(R.string.retry) },
+                            onAction = onRetry,
+                        )
                     }
                 }
                 is UiState.Success -> if (folder != null && folderState != null) {
@@ -763,6 +740,10 @@ fun DetailScreen(
                         onSongLongPress = onSongLongPress,
                         onSongSwipe = onSongSwipe,
                     )
+                } else if (state.data.isEmpty()) {
+                    if (!isArtist || page.sections.isEmpty()) {
+                        item(key = "empty") { CompactEmptyCard(title = stringResource(R.string.no_tracks_here)) }
+                    }
                 } else if (isArtist) {
                     // An artist's full song list would bury the album shelves, so
                     // it pages sideways four at a time and stops at twenty.
@@ -783,13 +764,13 @@ fun DetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
-                                items(top.chunked(SONGS_PER_COLUMN)) { column ->
+                                itemsIndexed(top.chunked(SONGS_PER_COLUMN)) { columnIndex, column ->
                                     Column(Modifier.width(columnWidth)) {
                                         column.forEachIndexed { rowIdx, song ->
                                             CompactSongRow(
                                                 song = song,
                                                 palette = palette,
-                                                onClick = { onSongClick(top, top.indexOf(song)) },
+                                                onClick = { onSongClick(top, columnIndex * SONGS_PER_COLUMN + rowIdx) },
                                                 onLongPress = { onSongLongPress(song) },
                                                 downloadedTint = downloadedTint,
                                                 isCurrent = isCurrentRow(song),
@@ -844,7 +825,7 @@ fun DetailScreen(
                             downloadedTint = downloadedTint,
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
-                            activeTint = AccentRed,
+                            activeTint = palette.accent,
                             titleColor = palette.onBackground,
                             searchPlayingStyle = true,
                         )
@@ -893,7 +874,7 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            items(page.sections.filter { it.items.isNotEmpty() }) { shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
@@ -913,9 +894,8 @@ fun DetailScreen(
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                     ) {
                         items(displayItems) { item ->
-                            SectionCard(
+                            CatalogShelfCard(
                                 item = item,
-                                palette = palette,
                                 onClick = { onSectionItemClick(item) },
                                 onLongPress = onSectionItemLongPress?.let { { it(item) } },
                                 modifier = Modifier.width(if (item.isVideo) VIDEO_CARD_WIDTH else SHELF_CARD_WIDTH),
@@ -938,49 +918,35 @@ fun DetailScreen(
                     )
                 }
 
+            }
+        } else {
+            ShelfShowAllPage(
+                shelf = targetShelf,
+                gridState = rememberLazyGridState(),
+                onItemClick = onSectionItemClick,
+                onItemLongPress = onSectionItemLongPress,
+                contentPadding = contentPadding,
+                modifier = Modifier.background(palette.background),
+            )
+        }
     }
-} else {
-    ArtistShelfGridPage(
-        shelf = targetShelf,
-        palette = palette,
-        onItemClick = onSectionItemClick,
-        onItemLongPress = onSectionItemLongPress,
-        contentPadding = contentPadding,
-    )
-}
-}
 }
 
-/**
- * An album or playlist, laid out as Apple Music does: the sleeve framed in the
- * middle of the page, the title, credit and meta under it, then Shuffle, a
- * labelled Play pill and Add to Library across one row.
- *
- * One flat page colour behind all of it — the sleeve is a picture *on* the
- * page, not the page's top edge, so there is nothing to blend into and no
- * layer drawn behind the list. Search, sort and the overflow menu are the top
- * bar's, not this header's.
- */
+/** A centred sleeve on an edge-to-edge wash. Its measured bounds survive image failures. */
 @Composable
 private fun ReleaseHeader(
     page: DetailPage,
     palette: ArtworkPalette,
     sleeveSize: Dp,
-    /**
-     * Runs the sleeve the page's width off the top of the screen, dissolving
-     * into the page colour like the player's banner, in place of the framed
-     * one. Everything under it is unchanged.
-     */
-    fullBleed: Boolean,
-    fullBleedTinted: Boolean,
-    isDarkTheme: Boolean,
+    listState: LazyListState,
+    reducedMotion: Boolean,
     canvas: CanvasArtwork?,
     songs: List<Song>,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onArtistClick: ((String, String) -> Unit)?,
     onToggleLibrary: (() -> Unit)?,
-    /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
+    /** Shares the overflow action's availability and the folder's own download path. */
     onDownloadAll: (() -> Unit)? = null,
 ) {
     val (credit, meta) = page.headerLines(
@@ -991,134 +957,67 @@ private fun ReleaseHeader(
     // Every row on a release carries the same credit — see [pageCredit] — so
     // the first one speaks for the whole page, the same source the rows'
     // own long-press "Open artist" already reads from.
-    val artist = songs.firstOrNull()
-    var artFailed by remember(page.thumbnailUrl) { mutableStateOf(false) }
-    // A placeholder is a sleeve or it is nothing, as on the player: blown out
-    // to the page's width it would only tint the top of the screen.
-    val bleed = fullBleed && page.thumbnailUrl != null && !artFailed
-
+    val artist = (page.songs as? UiState.Success)?.data?.firstOrNull()
+    val displayCredit = credit.ifBlank { if (page.type == BrowseType.ALBUM) artist?.artist.orEmpty() else "" }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // Clear of the floating bar, which only a full-bleed sleeve runs under.
-            .padding(top = if (bleed) 0.dp else topBarContentPadding(), bottom = 18.dp),
+            .padding(top = topBarContentPadding(), bottom = CompactSpacing.Section),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (bleed) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    // Laid out shorter than it draws, so the title rides up into
-                    // the dissolve rather than starting under a band of page
-                    // colour where the sleeve has already gone.
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
-                        layout(placeable.width, height) { placeable.place(0, 0) }
-                    }
-                    .aspectRatio(1f),
-            ) {
-                AsyncImage(
-                    model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onState = { artFailed = it is AsyncImagePainter.State.Error },
-                    modifier = Modifier
-                        .matchParentSize()
-                        // The mask below erases part of what this layer drew,
-                        // which it can only do in a buffer of its own.
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            // The player banner's dissolve, along smootherstep so
-                            // neither end of it shows as a line.
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
-                                        val t = i / FADE_CURVE_STOPS.toFloat()
-                                        t to Color.Black.copy(alpha = 1f - smootherStep(t))
-                                    },
-                                    startY = size.height * (1f - FULL_BLEED_FADE_FRACTION),
-                                    endY = size.height,
-                                ),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        }
-                        .background(palette.elevated),
-                )
-                // Beside the still rather than inside its layer: a clip's
-                // TextureView takes no Compose mask, so it dissolves itself.
-                canvas?.let { clip ->
-                    CanvasArtworkPlayer(
-                        canvas = clip,
-                        isPlaying = true,
-                        bottomFade = FULL_BLEED_FADE_FRACTION,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                }
-            }
-        } else Box(
+        Box(
             Modifier
                 .size(sleeveSize)
-                .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
-                .background(palette.elevated)
-                .thumbnailBorder(SLEEVE_SHAPE),
+                .graphicsLayer {
+                    if (!reducedMotion) {
+                        val progress = listState.artProgress(size.height)
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                        scaleX = 1f - 0.24f * progress
+                        scaleY = scaleX
+                        alpha = 1f - progress * progress
+                    }
+                }
+                .shadow(12.dp, CompactShapes.Large),
         ) {
-            // A cover that isn't there, or wouldn't load — a device folder, a
-            // playlist with nothing on it yet, files with no picture — gets a
-            // placeholder sleeve rather than an empty square. Not shown while a
-            // real one is still on its way, so a loading cover doesn't flash
-            // a glyph first.
-            if (page.thumbnailUrl == null || artFailed) {
-                CoverPlaceholder(
-                    icon = page.placeholderIcon(),
-                    base = palette.elevated,
-                    tint = palette.onBackgroundVariant,
-                    modifier = Modifier.matchParentSize(),
-                )
-            }
-            AsyncImage(
-                model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
+            CompactArtworkBox(
+                artworkUrl = page.thumbnailUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                onState = { artFailed = it is AsyncImagePainter.State.Error },
+                shape = CompactShapes.Large,
+                fallbackIcon = page.placeholderIcon(),
+                artPx = HEADER_ART_PX,
                 modifier = Modifier.matchParentSize(),
             )
-            // Animated cover art, inside the same frame. Always running:
-            // unlike the player's sleeve there is no transport here to follow,
-            // and the page is only up while it's being read.
             canvas?.let { clip ->
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = true,
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.matchParentSize().clip(CompactShapes.Large),
                 )
             }
         }
-
         Spacer(Modifier.height(20.dp))
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = CompactCatalog.pageTitle,
             color = palette.onBackground,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = HEADER_GUTTER),
+            modifier = Modifier.padding(horizontal = HEADER_GUTTER).semantics { heading() },
         )
-        if (credit.isNotBlank()) {
+        if (displayCredit.isNotBlank()) {
             val creditArtistId = artist?.artistId
             val creditTappable = creditArtistId != null && onArtistClick != null
             Spacer(Modifier.height(3.dp))
             Text(
-                text = credit,
+                text = displayCredit,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = if (creditTappable) FontWeight.SemiBold else FontWeight.Normal,
                     fontSize = 18.sp,
                 ),
                 color = if (creditTappable) palette.accent else palette.onBackgroundVariant,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .padding(horizontal = HEADER_GUTTER)
@@ -1128,7 +1027,8 @@ private fun ReleaseHeader(
                         } else {
                             m.pressScale()
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { onArtistClick!!(creditArtistId!!, artist.artist) }
+                                .clickable(role = Role.Button) { onArtistClick!!(creditArtistId!!, artist.artist) }
+                                .padding(vertical = 12.dp)
                         }
                     },
             )
@@ -1137,12 +1037,12 @@ private fun ReleaseHeader(
             Spacer(Modifier.height(5.dp))
             Text(
                 text = meta,
-                style = MaterialTheme.typography.labelMedium.copy(
+                style = CompactCatalog.metadata.copy(
                     fontFeatureSettings = "tnum",
                 ),
                 color = palette.onBackgroundVariant,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = HEADER_GUTTER),
             )
@@ -1152,16 +1052,17 @@ private fun ReleaseHeader(
             // Only where YouTube said the release can be saved and the caller
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
-            val pillColors = detailActionPillColors(
+            val isLocalPage = page.browseId.startsWith("local:")
+            val scheme = MaterialTheme.colorScheme
+            val pills = detailActionPillColors(
                 pageBackground = palette.background,
                 pageWash = palette.wash,
-                isDarkTheme = isDarkTheme,
-                fullBleedTinted = fullBleedTinted,
-                themeContainer = MaterialTheme.colorScheme.surfaceContainerHigh,
-                themeBorder = MaterialTheme.colorScheme.outlineVariant,
+                isDarkTheme = srgbRelativeLuminance(scheme.background) < 0.5f,
+                fullBleedTinted = palette.wash != scheme.background && srgbRelativeLuminance(scheme.background) < 0.5f,
+                themeContainer = scheme.surfaceContainerHigh,
+                themeBorder = CompactCatalog.divider,
             )
-            val isLocalPage = page.browseId.startsWith("local:")
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             Row(
                 modifier = Modifier
                     .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)
@@ -1170,38 +1071,45 @@ private fun ReleaseHeader(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CategoryActionButton(
-                    label = stringResource(R.string.play),
-                    icon = AurelisIcons.Play,
-                    onClick = onPlay,
-                    containerColor = pillColors.container,
-                    borderColor = pillColors.border,
-                    modifier = Modifier.weight(1f),
-                )
-                CategoryActionButton(
-                    label = stringResource(R.string.shuffle),
-                    icon = AurelisIcons.Shuffle,
-                    onClick = onShuffle,
-                    containerColor = pillColors.container,
-                    borderColor = pillColors.border,
-                    modifier = Modifier.weight(1f),
-                )
-                if (isLocalPage) {
-                    // The song cache's copies, saved to Downloads in one go —
-                    // from disk, so it works offline. See [LocalFolder.onDownload].
-                    onDownloadAll?.let {
-                        CircleIconButton(
-                            icon = Icons.Rounded.Download,
-                            contentDescription = stringResource(R.string.download_all),
-                            onClick = it,
-                            palette = palette,
-                            containerColor = pillColors.container,
-                            borderColor = pillColors.border,
-                            iconTint = AccentRed,
-                            size = 48.dp,
+                BoxWithConstraints(Modifier.weight(1f)) {
+                    val stack = maxWidth < 270.dp * LocalDensity.current.fontScale
+                    val buttons: @Composable (Modifier) -> Unit = { button ->
+                        CategoryActionButton(
+                            label = stringResource(R.string.play),
+                            icon = AurelisIcons.Play,
+                            onClick = onPlay,
+                            modifier = button,
+                            containerColor = pills.container,
+                            borderColor = pills.border,
+                        )
+                        CategoryActionButton(
+                            label = stringResource(R.string.shuffle),
+                            icon = AurelisIcons.Shuffle,
+                            onClick = onShuffle,
+                            modifier = button,
+                            containerColor = pills.container,
+                            borderColor = pills.border,
                         )
                     }
-                } else if (library != null) {
+                    if (stack) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { buttons(Modifier.weight(1f)) }
+                    }
+                }
+                onDownloadAll?.let { download ->
+                    CircleIconButton(
+                        icon = Icons.Rounded.Download,
+                        contentDescription = stringResource(R.string.download_all),
+                        onClick = download,
+                        palette = palette,
+                        containerColor = pills.container,
+                        borderColor = pills.border,
+                        iconTint = CompactCatalog.actionInk,
+                        size = CompactSpacing.TouchTarget,
+                    )
+                }
+                if (!isLocalPage && library != null) {
                     CircleIconButton(
                         // A tick, not a filled-in plus: the pair reads as
                         // "not yet / done", which is what the state is.
@@ -1213,24 +1121,11 @@ private fun ReleaseHeader(
                         },
                         onClick = { onToggleLibrary?.invoke() },
                         palette = palette,
-                        containerColor = pillColors.container,
-                        borderColor = pillColors.border,
-                        iconTint = if (library.saved) AccentRed else if (fullBleedTinted) Color.White else palette.onBackground,
+                        containerColor = pills.container,
+                        borderColor = pills.border,
+                        iconTint = if (library.saved) CompactCatalog.actionInk else palette.onBackground,
                         haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
                         size = 48.dp,
-                    )
-                } else {
-                    // Shown but greyed out for a guest, keeping the save affordance visible.
-                    CircleIconButton(
-                        icon = AurelisIcons.Plus,
-                        contentDescription = stringResource(R.string.add_to_library),
-                        onClick = {},
-                        palette = palette,
-                        containerColor = pillColors.container,
-                        borderColor = pillColors.border,
-                        iconTint = if (fullBleedTinted) Color.White else palette.onBackground,
-                        size = 48.dp,
-                        enabled = false,
                     )
                 }
             }
@@ -1352,7 +1247,7 @@ private fun ArtistHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.fillMaxWidth().height(artHeight + HEADER_DROP - ARTIST_HEADER_LIFT))
+            Spacer(Modifier.fillMaxWidth().height(artHeight))
             val logoUrl = appleArt?.logoUrl
             // Secondary provider: drawn only when Apple has no title logo.
             val signatureUrl = signature?.imageUrl.takeIf { logoUrl == null }
@@ -1362,7 +1257,7 @@ private fun ArtistHeader(
             // inverted plate. Scanned photos (jpeg/png) keep their own pixels:
             // tinting an opaque light scan would flatten it into a white blob.
             val tint = if (logoUrl == null && signature?.format == "svg") {
-                ColorFilter.tint(Color.White)
+                ColorFilter.tint(palette.onBackground)
             } else {
                 null
             }
@@ -1419,7 +1314,7 @@ private fun ArtistHeader(
                 ) {
                     AsyncImage(
                         model = request,
-                        contentDescription = page.title,
+                        contentDescription = null,
                         contentScale = ContentScale.Fit,
                         colorFilter = tint,
                         onState = { state ->
@@ -1460,23 +1355,19 @@ private fun ArtistHeader(
                     }
                 }
             }
-            if (!logoShown) Text(
-                text = page.title,
-                style = MaterialTheme.typography.displayLarge,
-                color = palette.onBackground,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(
-                        start = HEADER_GUTTER,
-                        end = HEADER_GUTTER,
-                        top = 14.dp,
-                        bottom = if (headerStatLine != null) 4.dp else 7.dp,
-                    ),
-            )
         }
+        Text(
+            text = page.title,
+            style = CompactCatalog.pageTitle,
+            color = palette.onBackground,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .semantics { heading() }
+                .padding(horizontal = HEADER_GUTTER)
+                .padding(bottom = if (headerStatLine == null) 16.dp else 4.dp),
+        )
         if (headerStatLine != null) {
             Text(
                 text = headerStatLine,
@@ -1530,21 +1421,39 @@ private fun PageBackground(
     val softenFoot = canvas == null && !reduceDynamicBlur &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val art = heroUrl ?: page.thumbnailUrl.artworkAt(HEADER_ART_PX)
+    val reducedMotion = rememberCatalogReducedMotion()
+    var missing by remember(art) { mutableStateOf(art.isNullOrBlank()) }
 
     Box(modifier.clipToBounds()) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(artHeight)
-                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) },
+                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) }
+                .graphicsLayer {
+                    if (!reducedMotion) {
+                        val progress = listState.artProgress(size.height)
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                        scaleY = 1f - 0.16f * progress
+                        scaleX = scaleY
+                        alpha = 1f - progress * progress
+                    }
+                },
         ) {
+            if (missing) {
+                CoverPlaceholder(
+                    icon = Icons.Rounded.Person,
+                    base = palette.elevated,
+                    tint = palette.onBackgroundVariant,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             AsyncImage(
                 model = art,
+                onState = { missing = art.isNullOrBlank() || it is AsyncImagePainter.State.Error },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(palette.elevated),
+                modifier = Modifier.matchParentSize(),
             )
 
             // Above the still art but below the scrim, so the scrim that
@@ -1563,7 +1472,7 @@ private fun PageBackground(
             // picture loses its detail before it loses its colour — a merge
             // rather than a fade to a flat tint. The same request as the sharp
             // copy, so it is a memory-cache hit and lands on the same frame.
-            if (softenFoot) {
+            if (softenFoot && !missing) {
                 AsyncImage(
                     model = art,
                     contentDescription = null,
@@ -1592,6 +1501,8 @@ private fun PageBackground(
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
+                            0f to palette.background.copy(alpha = 0.76f),
+                            0.32f to Color.Transparent,
                             0.45f to Color.Transparent,
                             0.65f to palette.wash.copy(alpha = 0.30f),
                             0.82f to palette.wash.copy(alpha = 0.72f),
@@ -1931,7 +1842,7 @@ private fun AboutSignature(
             model = request,
             contentDescription = name,
             contentScale = ContentScale.Fit,
-            colorFilter = if (isSvg) ColorFilter.tint(Color.White) else null,
+            colorFilter = if (isSvg) ColorFilter.tint(palette.onBackground) else null,
             onState = { if (it is AsyncImagePainter.State.Success) loaded = true },
             modifier = Modifier
                 .padding(top = 20.dp, bottom = 6.dp)
@@ -1977,7 +1888,7 @@ private fun AboutSection(
             onTextLayout = { result -> if (!expanded) clipped = result.hasVisualOverflow },
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize()
+                .then(if (rememberCatalogReducedMotion()) Modifier else Modifier.animateContentSize())
                 .padding(horizontal = horizontalPadding)
                 .let { m -> if (clipped || expanded) m.clickable { expanded = !expanded } else m },
         )
@@ -1988,7 +1899,8 @@ private fun AboutSection(
                 color = palette.accent,
                 modifier = Modifier
                     .padding(horizontal = horizontalPadding, vertical = 4.dp)
-                    .clickable { expanded = !expanded },
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .padding(vertical = 14.dp),
             )
         }
         if (stats != null) {
@@ -2020,23 +1932,24 @@ private fun SectionHeading(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = CompactCatalog.sectionTitle,
             color = palette.onBackground,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
         )
         if (onShowAll != null) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .pressScale()
-                    .clickable(onClick = onShowAll)
+                    .clickable(role = Role.Button, onClick = onShowAll)
+                    .heightIn(min = CompactSpacing.TouchTarget)
                     .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = stringResource(R.string.show_all),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = CompactCatalog.button,
                     color = palette.accent,
                 )
                 Icon(
@@ -2071,21 +1984,18 @@ private fun CompactSongRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(48.dp, song.isVideo)) {
-            AsyncImage(
-                model = song.artworkAt(ROW_ART_PX),
+            CompactArtworkBox(
+                artworkUrl = song.thumbnailUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
-                    .background(palette.elevated),
+                shape = CompactShapes.TrackArt,
+                artPx = ROW_ART_PX,
+                modifier = Modifier.matchParentSize(),
             )
             if (isCurrent) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(7.dp))
+                        .clip(CompactShapes.TrackArt)
                         .background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -2107,7 +2017,7 @@ private fun CompactSongRow(
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) AccentRed else palette.onBackground,
+                color = if (isCurrent) palette.accent else palette.onBackground,
             )
             Text(
                 text = song.artist,
@@ -2154,21 +2064,18 @@ private fun SuggestedSongRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
-            AsyncImage(
-                model = song.artworkAt(ROW_ART_PX),
+            CompactArtworkBox(
+                artworkUrl = song.thumbnailUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .thumbnailBorder(RoundedCornerShape(8.dp))
-                    .background(palette.elevated),
+                shape = CompactShapes.TrackArt,
+                artPx = ROW_ART_PX,
+                modifier = Modifier.matchParentSize(),
             )
             if (isCurrent) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(CompactShapes.TrackArt)
                         .background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -2190,7 +2097,7 @@ private fun SuggestedSongRow(
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) AccentRed else palette.onBackground,
+                color = if (isCurrent) palette.accent else palette.onBackground,
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -2207,9 +2114,9 @@ private fun SuggestedSongRow(
         Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(CompactSpacing.TouchTarget)
                 .clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.16f))
+                .background(palette.accent.copy(alpha = 0.12f))
                 .clickable(onClick = onAdd),
             contentAlignment = Alignment.Center,
         ) {
@@ -2303,15 +2210,12 @@ private fun TopReleaseCard(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
+        CompactArtworkBox(
+            artworkUrl = item.thumbnailUrl,
             contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(96.dp)
-                .clip(coverShape)
-                .thumbnailBorder(coverShape)
-                .background(palette.elevated),
+            shape = coverShape,
+            fallbackIcon = Icons.Rounded.Album,
+            modifier = Modifier.size(96.dp),
         )
         Spacer(Modifier.width(14.dp))
         Column(
@@ -2385,107 +2289,6 @@ private val TOP_RELEASE_TITLE_LINE_HEIGHT = 22.sp
 /** A side button this user can't use — a guest's Add or Subscribe. */
 private const val DISABLED_ACTION_ALPHA = 0.38f
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SectionCard(
-    item: ShelfItem,
-    palette: ArtworkPalette,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
-    onLongPress: (() -> Unit)? = null,
-) {
-    // An artist's Videos shelf: widescreen, as on the web player.
-    if (item.isVideo) {
-        VideoShelfCard(
-            item = item,
-            onClick = onClick,
-            onLongPress = onLongPress,
-            modifier = modifier,
-            titleColor = palette.onBackground,
-            subtitleColor = palette.onBackgroundVariant,
-            placeholderColor = palette.elevated,
-        )
-        return
-    }
-    Column(
-        modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
-    ) {
-        AsyncImage(
-            model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .thumbnailBorder(RoundedCornerShape(10.dp))
-                .background(palette.elevated),
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = item.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = palette.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = item.subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.onBackgroundVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ArtistShelfGridPage(
-    shelf: HomeShelf,
-    palette: ArtworkPalette,
-    onItemClick: (ShelfItem) -> Unit,
-    onItemLongPress: ((ShelfItem) -> Unit)?,
-    contentPadding: PaddingValues,
-    modifier: Modifier = Modifier,
-) {
-    val gridState = rememberLazyGridState()
-    BoxWithConstraints(modifier.fillMaxSize().background(palette.background)) {
-        val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(grid.columns),
-            state = gridState,
-            contentPadding = PaddingValues(
-                top = topBarContentPadding(),
-                bottom = contentPadding.calculateBottomPadding() + 16.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = PAGE_GUTTER),
-        ) {
-            items(shelf.items, key = { it.browseId ?: it.videoId ?: it.title }) { item ->
-                SectionCard(
-                    item = item,
-                    palette = palette,
-                    onClick = { onItemClick(item) },
-                    onLongPress = onItemLongPress?.let { { it(item) } },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-/**
- * Splits the one subtitle a browse row hands over — "Album • Travis Scott •
- * 2023", or sometimes just "Travis Scott" — into the credit line and the
- * metadata line the header shows separately.
- *
- * Everything is optional, because every caller supplies a different amount of
- * it: the player knows an album's artist but not its year, search knows both,
- * and a home card frequently knows neither.
- */
 @Composable
 private fun DetailPage.headerLines(
     trackCount: Int,

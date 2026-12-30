@@ -215,8 +215,8 @@ sealed interface AppDestination {
         override val key: String get() = "route:${entry.id}"
     }
 
-    /** Keyed by browse id alone, as the page's hoisted list state is. */
-    data class Release(val browseId: String) : AppDestination {
-        override val key: String get() = browseId
+    /** Returning to an artist through an album creates a distinct visit on the stack. */
+    data class Release(val browseId: String, val depth: Int) : AppDestination {
+        override val key: String get() = "detail:$depth:$browseId"
     }
 }

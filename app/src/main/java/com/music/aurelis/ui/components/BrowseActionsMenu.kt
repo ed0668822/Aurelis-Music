@@ -21,6 +21,7 @@ import com.music.aurelis.R
 import com.music.aurelis.data.model.BrowseType
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.UserPlaylist
+import com.music.aurelis.download.DownloadTarget
 import com.music.aurelis.download.DownloadState
 import com.music.aurelis.download.Downloads
 
@@ -82,6 +83,20 @@ data class BrowseTarget(
      */
     val downloadId: String? = null,
 )
+
+internal fun canDownloadRelease(browseId: String?): Boolean =
+    browseId != null && (!browseId.startsWith("local:") || browseId.startsWith("local:playlist:sp_local_"))
+
+internal fun BrowseTarget.downloadTarget(): DownloadTarget? =
+    browseId?.takeUnless { type == BrowseType.ARTIST }?.let { id ->
+        DownloadTarget(
+            id = id,
+            title = title,
+            subtitle = subtitle,
+            thumbnailUrl = thumbnailUrl,
+            playlist = type == BrowseType.PLAYLIST,
+        )
+    }
 
 /**
  * Long-press menu for an album or playlist — the collection-level counterpart
@@ -168,12 +183,13 @@ fun BrowseActionsMenu(
         return
     }
 
-    CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
+    CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Catalog) {
         Column(
             modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
         ) {
+            CatalogMenuHeader(target.title, target.subtitle, target.thumbnailUrl)
             onPlay?.let { ActionRow(SfIcons.Play, stringResource(R.string.play), onClick = it) }
             onShuffle?.let { ActionRow(SfIcons.Shuffle, stringResource(R.string.shuffle), onClick = it) }
             ActionRow(
@@ -186,6 +202,9 @@ fun BrowseActionsMenu(
                 stringResource(R.string.add_to_queue),
                 onClick = onAddToQueue,
             )
+            if (onDownloadAll != null || onOpen != null || onShare != null || onTogglePin != null) {
+                IosMenuSeparator()
+            }
             onDownloadAll?.let { download ->
                 // Saying which of the three it is, rather than offering the same row
                 // whatever the state — this is where a release is asked for now that
@@ -241,8 +260,12 @@ fun BrowseActionsMenu(
                 ActionRow(
                     SfIcons.Pin,
                     stringResource(if (isPinned) R.string.unpin else R.string.pin),
+                    tint = if (isPinned) CompactCatalog.actionInk else null,
                     onClick = it,
                 )
+            }
+            if (onRename != null || onReorder != null || onDelete != null || onDeleteDownload != null) {
+                IosMenuSeparator()
             }
             if (onRename != null) {
                 ActionRow(SfIcons.Pencil, stringResource(R.string.rename)) {
@@ -265,7 +288,7 @@ fun BrowseActionsMenu(
                         onClick = onDelete,
                     )
                 } else {
-                    ActionRow(SfIcons.Trash, stringResource(R.string.delete_playlist)) { confirmingDelete = true }
+                    ActionRow(SfIcons.Trash, stringResource(R.string.delete_playlist), tint = MaterialTheme.colorScheme.error) { confirmingDelete = true }
                 }
             }
             if (onDeleteDownload != null) {
@@ -277,7 +300,7 @@ fun BrowseActionsMenu(
                         onClick = onDeleteDownload,
                     )
                 } else {
-                    ActionRow(SfIcons.Trash, stringResource(R.string.delete_download)) {
+                    ActionRow(SfIcons.Trash, stringResource(R.string.delete_download), tint = MaterialTheme.colorScheme.error) {
                         confirmingDeleteDownload = true
                     }
                 }

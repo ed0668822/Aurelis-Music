@@ -298,6 +298,8 @@ import com.music.aurelis.download.DownloadTarget
 import com.music.aurelis.download.Downloads
 import com.music.aurelis.ui.components.BrowseActionsMenu
 import com.music.aurelis.ui.components.BrowseTarget
+import com.music.aurelis.ui.components.canDownloadRelease
+import com.music.aurelis.ui.components.downloadTarget
 import com.music.aurelis.ui.components.ConfirmationAlert
 import com.music.aurelis.ui.components.InfoAlert
 import com.music.aurelis.ui.components.DownloadManagerPage
@@ -400,6 +402,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.music.aurelis.ui.player.LocalPlayerDock
 import com.music.aurelis.ui.player.PlayerDock
 import com.music.aurelis.ui.screens.DetailScreen
+import com.music.aurelis.ui.screens.DetailBarTitle
 import com.music.aurelis.ui.screens.sortedForDetail
 import com.music.aurelis.ui.screens.ExploreScreen
 import com.music.aurelis.ui.screens.LocalFolder
@@ -846,6 +849,7 @@ private fun AurelisApp(
     // Separate from [songActions] so the menu can close behind it — the picker
     // is the next step, not a second sheet stacked on the first.
     var playlistTarget by overlays.playlistTarget
+    var pickerFromPlayer by remember { mutableStateOf(false) }
     // The picker opened from the Library tab, where there is no track and
     // creating the playlist is the whole errand.
     var creatingPlaylist by overlays.creatingPlaylist
@@ -1136,7 +1140,15 @@ private fun AurelisApp(
     // Whether the open release page's filter box is up. Held out here with the
     // sort control because the button that opens it sits in the top bar beside
     // it, and reset with the page so a filter never follows you to the next one.
-    var detailSearching by rememberSaveable(topDetail?.browseId) { mutableStateOf(false) }
+    val detailVisits = remember(detailStack) {
+        detailStack.mapIndexed { index, page -> AppDestination.Release(page.browseId, index + 1) }
+    }
+    val detailKey = detailVisits.lastOrNull()?.key
+    var searches by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val detailSearching = detailKey != null && detailKey in searches
+    fun setDetailSearch(key: String, open: Boolean) {
+        searches = ArrayList(searches.filterNot { it == key }).apply { if (open) add(key) }
+    }
     val likeStatuses by viewModel.likeStatuses.collectAsStateWithLifecycle()
     val localPlaylists by com.music.aurelis.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
     val guestLikedPlaylist = localPlaylists.firstOrNull { it.id == com.music.aurelis.data.spotify.LocalPlaylistStore.GUEST_LIKED_ID }
@@ -1431,7 +1443,6 @@ private fun AurelisApp(
     val historyListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()
     val moodsGridState = rememberLazyGridState()
-    val shelfShowAllGridState = rememberLazyGridState()
     val searchListState = rememberLazyListState()
     val currentListState = when (selectedTab) {
         TAB_HOME -> homeListState
@@ -1585,16 +1596,17 @@ private fun AurelisApp(
     // layout and unable to consume scroll gestures. Keep one state per page
     // while it is on the navigation stack instead.
     val detailListStates = remember { mutableMapOf<String, LazyListState>() }
-    val detailListState = topDetail?.browseId?.let { browseId ->
-        detailListStates.getOrPut(browseId) { LazyListState() }
+    val detailListState = detailKey?.let { key ->
+        detailListStates.getOrPut(key) { LazyListState() }
     } ?: remember { LazyListState() }
     // A device folder's tab and selection, kept the same way and for the same
     // reason: an album opened from the folder replaces its page until Back.
     val localFolderStates = remember { mutableMapOf<String, LocalFolderState>() }
-    LaunchedEffect(detailStack.map { it.browseId }) {
-        val open = detailStack.mapTo(HashSet()) { it.browseId }
+    LaunchedEffect(detailVisits) {
+        val open = detailVisits.mapTo(HashSet()) { it.key }
         detailListStates.keys.retainAll(open)
-        localFolderStates.keys.retainAll(open)
+        searches = ArrayList(searches.filter { it in open })
+        localFolderStates.keys.retainAll(detailVisits.map { it.browseId }.toSet())
     }
     // Each pushed page's saved state (see the page switcher below), held while
     // the page is on the stack and dropped as it leaves it, so the next visit
@@ -1602,18 +1614,14 @@ private fun AurelisApp(
     val pageStates = rememberSaveableStateHolder()
     val pageKeysSeen = remember { mutableSetOf<String>() }
     val livePageKeys = navigator.entries.map { AppDestination.Route(it).key } +
-        detailStack.map { AppDestination.Release(it.browseId).key }
+        detailVisits.map { it.key }
     LaunchedEffect(livePageKeys) {
         val gone = pageKeysSeen.filter { it !in livePageKeys }
         gone.forEach(pageStates::removeState)
         pageKeysSeen.removeAll(gone.toSet())
     }
-    val detailTitleDrop = with(LocalDensity.current) { DETAIL_TITLE_DROP.toPx() }
-    val detailScrolled by remember(detailListState, detailTitleDrop) {
-        derivedStateOf {
-            detailListState.firstVisibleItemIndex > 0 ||
-                detailListState.firstVisibleItemScrollOffset > detailTitleDrop
-        }
+    val detailScrolled by remember(detailListState) {
+        derivedStateOf { detailListState.firstVisibleItemIndex > 0 }
     }
 
     // Held, not rebuilt. `listOf` hands back a new instance on every pass, and a
@@ -3366,7 +3374,7 @@ private fun AurelisApp(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
                         visibleEntry != null -> AppDestination.Route(visibleEntry)
-                        detail != null -> AppDestination.Release(detail.browseId)
+                        detail != null -> detailVisits.last()
                         else -> AppDestination.Tab(selectedTab)
                     },
                     // A route's entry is copied when the release pages under it
@@ -3437,7 +3445,7 @@ private fun AurelisApp(
                     val key = destination.key
                     val pageRoute = (destination as? AppDestination.Route)?.entry?.route
                     val live = (destination as? AppDestination.Release)?.let { release ->
-                        detailStack.lastOrNull()?.takeIf { it.browseId == release.browseId }
+                        detailStack.getOrNull(release.depth - 1)?.takeIf { it.browseId == release.browseId }
                     }
                     // Held for the same reason, one step further on: a popped
                     // page is off the stack before it has finished animating
@@ -3523,7 +3531,7 @@ private fun AurelisApp(
                             val shelfTitle = pageRoute.shelf.title
                             ShelfShowAllPage(
                                 shelf = pageRoute.shelf,
-                                gridState = shelfShowAllGridState,
+                                gridState = rememberLazyGridState(),
                                 onItemClick = { item ->
                                     val song = shelfSong(item)
                                     val browseId = item.browseId
@@ -3896,9 +3904,14 @@ private fun AurelisApp(
                                     ?.takeIf { it.isNotEmpty() }
                                 val queue = latestSongs ?: songs.map(withAlbum)
                                 if (queue.isEmpty()) return
-                                val queueIndex = selected?.let { tapped ->
-                                    queue.indexOfFirst { it.contextEntryKey() == tapped.contextEntryKey() }
-                                }?.takeIf { it >= 0 } ?: index
+                                // Keep the tapped occurrence if a playlist repeats a recording.
+                                // A fresher page can move it, in which case use its entry key.
+                                val queueIndex = if (queue.getOrNull(index)?.contextEntryKey() == selected?.contextEntryKey()) {
+                                    index
+                                } else {
+                                    queue.indexOfFirst { it.contextEntryKey() == selected?.contextEntryKey() }
+                                        .takeIf { it >= 0 } ?: index
+                                }
                                 playFrom(
                                     queue,
                                     queueIndex.coerceIn(queue.indices),
@@ -3914,7 +3927,9 @@ private fun AurelisApp(
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 listState = pageDetailListState,
-                                activeShelf = detailActiveShelf,
+                                activeShelf = (navigator.entries.lastOrNull {
+                                    it.detailDepth == (destination as? AppDestination.Release)?.depth
+                                }?.route as? AppRoute.ArtistShelf)?.shelf,
                                 onActiveShelfChange = { shelf ->
                                     if (shelf != null) navigator.push(AppRoute.ArtistShelf(page.browseId, shelf))
                                     else navigator.pop()
@@ -3951,12 +3966,31 @@ private fun AurelisApp(
                                     }
                                 },
                                 onSectionItemLongPress = onShelfLongPress,
-                                // Only the page on its way in answers to the bar's
-                                // search button; one fading out keeps its list whole.
-                                searching = detailSearching && page.browseId == detail?.browseId,
-                                onSearchingChange = { detailSearching = it },
+                                searching = key in searches,
+                                onSearchingChange = { setDetailSearch(key, it) },
+                                onDownloadRelease = if (canDownloadRelease(page.browseId) &&
+                                    (page.type == BrowseType.ALBUM || page.type == BrowseType.PLAYLIST)
+                                ) {
+                                    { songs ->
+                                        val target = BrowseTarget(
+                                            browseId = page.browseId,
+                                            title = page.title,
+                                            subtitle = page.subtitle,
+                                            thumbnailUrl = page.thumbnailUrl,
+                                            type = page.type,
+                                            songs = songs,
+                                            fromCard = false,
+                                        )
+                                        withBrowseSongs(target) { startDownload(it, target.downloadTarget()) }
+                                    }
+                                } else null,
+                                onRetry = {
+                                    if (key == detailKey && viewModel.closeDetail()) {
+                                        viewModel.openDetail(page.browseId, page.title, page.subtitle, page.thumbnailUrl, page.type)
+                                    }
+                                },
                                 onArtistClick = { id, name ->
-                                    viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
+                                    viewModel.openDetail(id, name, uiResources.getString(R.string.artist), null, BrowseType.ARTIST)
                                 },
                                 onAddSuggested = { song ->
                                     viewModel.addSuggestedSong(page.browseId, song) { showQueueNotice(it) }
@@ -3984,7 +4018,7 @@ private fun AurelisApp(
                                 } else {
                                     null
                                 },
-                                songSort = songSort,
+                                songSort = detailSongSorts[page.browseId] ?: SongSort.DEFAULT,
                                 folder = folder,
                                 contentPadding = listPadding,
                                 reorder = if (reordering != null) {
@@ -4309,6 +4343,7 @@ private fun AurelisApp(
                                             entityType = EntityType.TRACK,
                                         ))
                                         viewModel.loadPlaylists()
+                                        pickerFromPlayer = false
                                         playlistTarget = song
                                     },
                                     onBrowseClick = { item ->
@@ -4527,7 +4562,7 @@ private fun AurelisApp(
                 // partway through, since the wordmark is the top of its heading.
                 val artistListState = detail
                     ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
-                    ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
+                    ?.let { detailListState }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }
                 val fadeStart = if (artistListState != null) TOP_FADE_START else 0f
@@ -4562,6 +4597,15 @@ private fun AurelisApp(
                     )
                 }
 
+                if (!hideOuterChrome && isDetailVisible && detail != null && detailActiveShelf == null &&
+                    reorderTarget == null && !detailSearching
+                ) {
+                    DetailBarTitle(
+                        title = detail.title,
+                        listState = detailListState,
+                        actionsWidthPx = topBarActionsWidthPx,
+                    )
+                }
                 if (!hideOuterChrome) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
@@ -4747,7 +4791,7 @@ private fun AurelisApp(
                             if ((isReleaseDetail || isLocalDetail) && detail != null) {
                                 val releaseSongs = (detail.songs as? UiState.Success)?.data.orEmpty()
                                 if (releaseSongs.isNotEmpty()) {
-                                    IconButton(onClick = { detailSearching = !detailSearching }) {
+                                    IconButton(onClick = { detailKey?.let { setDetailSearch(it, !detailSearching) } }) {
                                         Icon(
                                             if (detailSearching) Icons.Rounded.Close else AurelisIcons.Search,
                                             contentDescription = stringResource(
@@ -5279,6 +5323,7 @@ private fun AurelisApp(
                     }
                 },
                 onAddToPlaylist = {
+                    pickerFromPlayer = fromPlayer
                     songActions = null
                     if (!song.localUri.isNullOrBlank()) {
                         offlinePlaylistTarget = song
@@ -5681,6 +5726,7 @@ private fun AurelisApp(
                 PlaylistPickerSheet(
                     playlists = playlists,
                     loading = playlistsLoading,
+                    catalog = target == null || !pickerFromPlayer,
                     song = target,
                     startCreating = target == null,
                     onDismiss = dismiss,
@@ -5817,6 +5863,7 @@ private fun AurelisApp(
                 PlaylistPickerSheet(
                     playlists = choices,
                     loading = false,
+                    catalog = target == null || !pickerFromPlayer,
                     song = target,
                     songs = offlinePlaylistBatch,
                     startCreating = target == null && offlinePlaylistBatch.isEmpty(),
@@ -5918,8 +5965,7 @@ private fun AurelisApp(
             // playlist — but they have no YouTube Music page, so Share stays
             // on [remote] alone. The device-folder ids ("local:downloads",
             // "local:all", …) are neither.
-            val downloadable = remote ||
-                target.browseId?.startsWith("local:playlist:sp_local_") == true
+            val downloadable = canDownloadRelease(target.browseId)
             val pinnedPlaylists by AppSettings.pinnedPlaylists.collectAsStateWithLifecycle()
             // Device playlists and directories have nowhere on the Library
             // page to be pinned to that would still mean anything off-device.
@@ -5974,20 +6020,7 @@ private fun AurelisApp(
                 // release's own name and cover, which is exactly what the
                 // record wants.
                 onDownloadAll = act { songs ->
-                    startDownload(
-                        songs,
-                        target.browseId
-                            ?.takeIf { target.type != BrowseType.ARTIST }
-                            ?.let { id ->
-                                DownloadTarget(
-                                    id = id,
-                                    title = target.title,
-                                    subtitle = target.subtitle,
-                                    thumbnailUrl = target.thumbnailUrl,
-                                    playlist = target.type == BrowseType.PLAYLIST,
-                                )
-                            },
-                    )
+                    startDownload(songs, target.downloadTarget())
                 }.takeIf { downloadable },
                 // The same link a share off YouTube Music's own overflow
                 // gives — built from the browse id rather than fetched,
@@ -6055,7 +6088,7 @@ private fun AurelisApp(
                                 type = BrowseType.PLAYLIST,
                             )
                         }
-                        detailSearching = false
+                        if (detail?.browseId == p.browseId) detailKey?.let { setDetailSearch(it, false) }
                         reorderTarget = p
                         reorderEntries = UiState.Loading
                         reorderSaving = false
@@ -6954,16 +6987,6 @@ private fun formatDurationText(ms: Long): String {
  * from the end plays the outro instead.
  */
 private const val SEEK_END_GUARD_MS = 1_000L
-
-/**
- * How far a detail page scrolls before its title moves up into the bar.
- *
- * Roughly the height of the sleeve and the credit stacked above the Play pair,
- * so the two titles hand over as the header one leaves rather than sitting on
- * screen together. The bar cross-fades over 220ms, which absorbs the difference
- * between that estimate and a particular page's real header.
- */
-private val DETAIL_TITLE_DROP = 320.dp
 
 /**
  * How fast, a second, a mini-player pull has to be moving when the finger
