@@ -2862,4 +2862,5 @@
     <string name="library_replay_story">Ваша музыка, ваша история</string>
     <string name="replay_listening_highlights">Главное из вашей музыки</string>
     <string name="replay_share_poster">Поделиться постером</string>
+    <string name="replay_export_audio_unavailable">Не удалось добавить музыку. Повторите попытку или отключите звук.</string>
 </resources>

@@ -2,6 +2,11 @@
 
 package com.music.aurelis.ui.replay.v2.export
 
+import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.nativeCanvas
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import com.music.aurelis.ui.replay.v2.replayZoom
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.Animatable
@@ -143,33 +148,50 @@ fun ReplayShareScreen(
     var savedToGallery by rememberSaveable { mutableStateOf(false) }
     var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var previewImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    var previewCover by remember { mutableStateOf<Bitmap?>(null) }
+    val renderer = remember(context) { AndroidReplayFrameRenderer(context.applicationContext) }
 
     val copy = remember(snapshot, insight, context) {
         buildRenderCopy(context, snapshot, insight)
     }
 
-    val sceneAudioClips = remember(scenes, plannedClips, bestPartStarts) {
+    fun clipForExport(song: Song, revealAtMs: Long): ReplaySceneAudioClip {
+        val duration = song.durationText.durationMillis()
+        val best = bestPartStarts[song.videoId] ?: ReplayBestParts.known(song.videoId)
+            ?: ReplayBestPartStart(ReplayBestPart.fallbackMs(duration), ReplayBestPartStart.Source.FALLBACK)
+        return ReplaySceneAudioClip(
+            videoId = song.videoId,
+            localUri = song.localUri,
+            startMs = ReplayBestPart.clipSeekMs(best, revealAtMs),
+            trackDurationMs = duration,
+            playbackSpeed = ReplayExportAudioTimeline.NORMAL_PLAYBACK_SPEED,
+        )
+    }
+
+    fun songForArtist(title: String): Song? {
+        val preferred = plannedClips[ReplaySceneKind.ARTIST]
+        return (listOfNotNull(preferred) + snapshot.playableTracks.mapNotNull { it.song }).firstOrNull { song ->
+            song.artist.trim().equals(title.trim(), ignoreCase = true) ||
+                ListeningStats.primaryArtist(song.artist)?.trim().equals(title.trim(), ignoreCase = true)
+        }
+    }
+
+    val sceneAudioClips = remember(scenes, plannedClips, bestPartStarts, snapshot) {
         buildMap {
             scenes.forEach { spec ->
-                val song = plannedClips[spec.kind] ?: return@forEach
-                val trackDurationMs = song.durationText.durationMillis()
-                val best = bestPartStarts[song.videoId]
-                    ?: ReplayBestParts.known(song.videoId)
-                    ?: ReplayBestPartStart(
-                        ReplayBestPart.fallbackMs(trackDurationMs),
-                        ReplayBestPartStart.Source.FALLBACK,
-                    )
-                val seekMs = ReplayBestPart.clipSeekMs(best, spec.kind.revealAtMs)
-                put(
-                    spec.kind,
-                    ReplaySceneAudioClip(
-                        videoId = song.videoId,
-                        localUri = song.localUri,
-                        startMs = seekMs,
-                        trackDurationMs = trackDurationMs,
-                        playbackSpeed = ReplayExportAudioTimeline.NORMAL_PLAYBACK_SPEED,
-                    ),
-                )
+                // A live fallback can be unrelated to the item named in the exported frame.
+                val planned = plannedClips[spec.kind]
+                val song = when (spec.kind) {
+                    ReplaySceneKind.TRACK -> snapshot.tracks.firstOrNull()?.song
+                    ReplaySceneKind.ARTIST -> snapshot.artists.firstOrNull()?.let { songForArtist(it.title) }
+                    ReplaySceneKind.ALBUM -> snapshot.albums.firstOrNull()?.let { album ->
+                        (listOfNotNull(planned) + snapshot.playableTracks.mapNotNull { it.song })
+                            .firstOrNull { it.albumName?.trim().equals(album.title.trim(), ignoreCase = true) }
+                    }
+                    ReplaySceneKind.COMEBACK -> planned?.takeIf { it.videoId == snapshot.comeback.value?.trackId }
+                    else -> planned
+                } ?: return@forEach
+                put(spec.kind, clipForExport(song, spec.kind.revealAtMs))
             }
         }
     }
@@ -206,31 +228,17 @@ fun ReplayShareScreen(
         )
     }
 
-    val plan = remember(basePlan, snapshot, bestPartStarts, includeSceneAudio) {
-        if (basePlan.format == ReplayExportFormat.PNG || !includeSceneAudio ||
-            basePlan.hideTopTracks || basePlan.reduceMotion) basePlan
+    val plan = remember(basePlan, snapshot, bestPartStarts, plannedClips) {
+        if (basePlan.format == ReplayExportFormat.PNG) basePlan
         else basePlan.copy(scenes = basePlan.scenes.map { scene ->
-            if (scene.countdownTitles.size < 2) return@map scene
-            val songs = when (scene.kindName) {
-                ReplaySceneKind.TRACK.name -> snapshot.tracks.take(5).map { it.song }
-                ReplaySceneKind.ARTIST.name -> snapshot.artists.take(5).map { artist ->
-                    snapshot.playableTracks.firstNotNullOfOrNull { row ->
-                        row.song?.takeIf { it.artist.equals(artist.title, ignoreCase = true) && !it.localUri.isNullOrBlank() }
-                    }
-                }
-                else -> emptyList()
+            if (!scene.hasCountdown) return@map scene
+            val songs = if (scene.kindName == ReplaySceneKind.TRACK.name) {
+                snapshot.tracks.take(5).map { it.song }
+            } else {
+                snapshot.artists.take(5).map { songForArtist(it.title) }
             }
-            scene.copy(rankAudio = songs.reversed().map { song ->
-                val uri = song?.localUri
-                if (song == null || uri == null ||
-                    !(uri.startsWith("file://") || uri.startsWith("content://"))) null
-                else {
-                    val duration = song.durationText.durationMillis()
-                    val best = bestPartStarts[song.videoId] ?: ReplayBestParts.known(song.videoId)
-                        ?: ReplayBestPartStart(ReplayBestPart.fallbackMs(duration), ReplayBestPartStart.Source.FALLBACK)
-                    ReplaySceneAudioClip(song.videoId, uri, ReplayBestPart.clipSeekMs(best, 240L), duration)
-                }
-            })
+            // Reverse without dropping missing rows. The mixer resolves permitted sources.
+            scene.copy(rankAudio = songs.asReversed().map { song -> song?.let { clipForExport(it, 240L) } })
         })
     }
 
@@ -259,13 +267,15 @@ fun ReplayShareScreen(
 
     // Render live preview using the exact same renderer and artwork URLs used by the worker.
     LaunchedEffect(plan, selectedSceneId) {
+        previewImage = null
+        previewCover = null
         val scene = plan.scenes.firstOrNull { it.sceneId == selectedSceneId }
             ?: plan.scenes.firstOrNull()
             ?: return@LaunchedEffect
         val previewW = if (aspect == ReplayExportAspect.PORTRAIT_9_16) 432 else 480
         val previewH = if (aspect == ReplayExportAspect.PORTRAIT_9_16) 768 else 480
         val appContext = context.applicationContext
-        val rendered = withContext(Dispatchers.Default) {
+        val (rendered, cover) = withContext(Dispatchers.Default) {
             val urls = buildList {
                 scene.artworkUrl?.takeIf(String::isNotBlank)?.let(::add)
                 scene.extraArtworkUrls.forEach { if (it.isNotBlank()) add(it) }
@@ -289,10 +299,11 @@ fun ReplayShareScreen(
                     }
                 }
             }
-            AndroidReplayFrameRenderer(appContext)
-                .renderSceneToBitmap(plan, scene, previewW, previewH, inMemoryArtworks = loadedArt)
+            renderer.renderSceneToBitmap(plan, scene, previewW, previewH, inMemoryArtworks = loadedArt) to
+                scene.artworkUrl?.let { loadedArt[it] }
         }
         val old = previewBitmap
+        previewCover = cover
         previewBitmap = rendered
         previewImage = rendered.asImageBitmap()
         if (old != null && !old.isRecycled && old !== rendered) old.recycle()
@@ -300,7 +311,7 @@ fun ReplayShareScreen(
 
     val verifiedAmbient = ambientSource as? AmbientAudioSource.VerifiedAsset
     val aspectRatio = if (aspect == ReplayExportAspect.PORTRAIT_9_16) 9f / 16f else 1f
-    val hasSceneClips = plan.scenes.any { it.audioClip != null }
+    val hasSceneClips = plan.scenes.any { it.audioClip != null || it.rankAudio.any { rank -> rank != null } }
     val useSceneAudio = format == ReplayExportFormat.MP4 && includeSceneAudio && hasSceneClips
 
     Box(
@@ -324,6 +335,7 @@ fun ReplayShareScreen(
             ) {
                 Text(
                     text = stringResource(R.string.replay_v2_export_title),
+                    modifier = Modifier.weight(1f),
                     color = palette.primaryInk,
                     fontFamily = ReplayTypographyTokens.DisplayFamily,
                     fontWeight = FontWeight.Bold,
@@ -347,6 +359,12 @@ fun ReplayShareScreen(
                 }
             }
 
+            Text(
+                text = plan.periodLabel + " · " + format.name,
+                color = ReplayBrand.Rose,
+                fontFamily = ReplayTypographyTokens.BodyFamily,
+                fontWeight = FontWeight.Bold,
+            )
             Spacer(Modifier.height(12.dp))
 
             // Preview card.
@@ -366,7 +384,8 @@ fun ReplayShareScreen(
                     val zoomTime = remember(img) { Animatable(0f) }
                     LaunchedEffect(img, format, reduceMotion, isRunning, previewScene) {
                         zoomTime.snapTo(0f)
-                        if (format == ReplayExportFormat.MP4 && !reduceMotion && !isRunning && previewScene != null) {
+                        if (format == ReplayExportFormat.MP4 && !isRunning && previewScene != null &&
+                            (!reduceMotion || previewScene.hasCountdown)) {
                             zoomTime.animateTo(previewScene.durationMs.toFloat(),
                                 tween(previewScene.durationMs.toInt(), easing = LinearEasing))
                         }
@@ -382,6 +401,13 @@ fun ReplayShareScreen(
                                 scaleX = zoom
                                 scaleY = zoom
                             }
+                        }.drawWithContent {
+                            val elapsed = zoomTime.value
+                            if (format == ReplayExportFormat.MP4 && previewScene != null &&
+                                previewScene.hasCountdown && elapsed >= ReplayTimeline.LIST_MS) {
+                                renderer.drawCountdown(plan, previewScene, drawContext.canvas.nativeCanvas,
+                                    elapsed, previewCover, size.width, size.height)
+                            } else drawContent()
                         },
                     )
                 } else {
@@ -508,15 +534,13 @@ fun ReplayShareScreen(
             Spacer(Modifier.height(10.dp))
 
             // Audio toggle for MP4 scene tracks, or disclosure pill otherwise.
-            if (format == ReplayExportFormat.MP4 && hasSceneClips) {
+            if (format == ReplayExportFormat.MP4 && (hasSceneClips || verifiedAmbient != null)) {
                 PrivacyToggleRow(
-                    label = stringResource(
-                        if (includeSceneAudio) {
-                            R.string.replay_v2_export_audio_tracks
-                        } else {
-                            R.string.replay_v2_export_audio_silent
-                        },
-                    ),
+                    label = when {
+                        !includeSceneAudio -> stringResource(R.string.replay_v2_export_audio_silent)
+                        hasSceneClips -> stringResource(R.string.replay_v2_export_audio_tracks) + " · 1.0×"
+                        else -> stringResource(R.string.replay_v2_export_audio_ambient)
+                    },
                     checked = includeSceneAudio,
                     enabled = !isRunning,
                     palette = palette,
@@ -528,13 +552,7 @@ fun ReplayShareScreen(
                 )
             } else {
                 Text(
-                    text = stringResource(
-                        if (format == ReplayExportFormat.MP4 && verifiedAmbient != null) {
-                            R.string.replay_v2_export_audio_ambient
-                        } else {
-                            R.string.replay_v2_export_audio_silent
-                        },
-                    ),
+                    text = stringResource(R.string.replay_v2_export_audio_silent),
                     color = palette.secondaryInk,
                     fontFamily = ReplayTypographyTokens.BodyFamily,
                     fontSize = 13.sp,
@@ -587,17 +605,19 @@ fun ReplayShareScreen(
                             exportEngine.enqueue(
                                 ReplayExportRequest(
                                     requestId = reqId,
-                                    plan = plan,
+                                    plan = if (useSceneAudio) plan else plan.copy(
+                                        scenes = plan.scenes.map { it.copy(audioClip = null, rankAudio = emptyList()) },
+                                    ),
                                     attachVerifiedAmbientAudio = format == ReplayExportFormat.MP4 &&
-                                        !useSceneAudio && verifiedAmbient != null,
+                                        includeSceneAudio && !useSceneAudio && verifiedAmbient != null,
                                     ambientAssetPath = verifiedAmbient?.assetPath,
                                     includeSceneAudio = useSceneAudio,
                                 ),
                             )
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = palette.accent,
-                            contentColor = palette.accentInk,
+                            containerColor = ReplayBrand.Crimson,
+                            contentColor = Color.White,
                         ),
                         shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
                         modifier = Modifier
@@ -671,6 +691,7 @@ fun ReplayShareScreen(
                         ReplayExportErrorReason.INSUFFICIENT_STORAGE -> R.string.replay_v2_export_failed_storage
                         ReplayExportErrorReason.JOB_QUOTA_EXCEEDED -> R.string.replay_v2_export_failed_quota
                         ReplayExportErrorReason.CODEC_UNSUPPORTED -> R.string.replay_v2_export_failed_codec
+                        ReplayExportErrorReason.AUDIO_UNAVAILABLE -> R.string.replay_export_audio_unavailable
                         else -> R.string.replay_v2_export_failed_generic
                     }
                     Column(
@@ -875,7 +896,9 @@ private fun buildRenderCopy(
     val comeback = snapshot.comeback.value
     val comebackDays = comeback?.gapDays ?: 0
     val source = snapshot.source.value
-    val totalSrc = source?.totalMs?.coerceAtLeast(1L)?.toFloat() ?: 1f
+    val localPercent = source?.let {
+        (100.0 * it.localMs / it.totalMs.coerceAtLeast(1L) + 0.5).toInt().coerceIn(0, 100)
+    } ?: 0
     val peakEvolution = snapshot.evolution.value?.maxByOrNull { it.ms }
     val kickers = mapOf(
         ReplaySceneKind.INTRO to context.getString(R.string.replay_v2_editorial_brand),
@@ -936,7 +959,7 @@ private fun buildRenderCopy(
             null
         },
         archetypeText = insight?.let { ReplayFormatters.formatArchetype(context, it.archetypeKey) },
-        introSubtitle = context.getString(R.string.replay_v2_scene_intro_subtitle),
+        introSubtitle = context.getString(R.string.replay_listening_highlights),
         timeHeroText = if (totalMs >= 60_000L) {
             context.getString(R.string.replay_v2_duration_minutes, totalMinutes.toInt())
         } else {
@@ -983,11 +1006,11 @@ private fun buildRenderCopy(
         },
         sourceLocalLabel = source?.let { context.getString(R.string.replay_v2_receipt_source_local) },
         sourceLocalValue = source?.let {
-            "${ReplayFormatters.formatDuration(context, it.localMs)} · ${((it.localMs / totalSrc) * 100f).toInt()}%"
+            "${ReplayFormatters.formatDuration(context, it.localMs)} · $localPercent%"
         },
         sourceStreamingLabel = source?.let { context.getString(R.string.replay_v2_receipt_source_streaming) },
         sourceStreamingValue = source?.let {
-            "${ReplayFormatters.formatDuration(context, it.streamingMs)} · ${((it.streamingMs / totalSrc) * 100f).toInt()}%"
+            "${ReplayFormatters.formatDuration(context, it.streamingMs)} · ${100 - localPercent}%"
         },
         sourceHybridNote = source?.takeIf { it.hasHybridClassification }?.let {
             context.getString(R.string.replay_v2_source_hybrid_note)

@@ -2882,4 +2882,5 @@
     <string name="library_replay_story">Twoja muzyka, Twoja historia</string>
     <string name="replay_listening_highlights">Najważniejsze chwile z muzyką</string>
     <string name="replay_share_poster">Udostępnij plakat</string>
+    <string name="replay_export_audio_unavailable">Nie udało się dodać muzyki. Spróbuj ponownie lub wyłącz dźwięk.</string>
 </resources>

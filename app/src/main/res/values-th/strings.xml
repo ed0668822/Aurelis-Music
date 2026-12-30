@@ -2792,4 +2792,5 @@
     <string name="library_replay_story">เพลงของคุณ เรื่องราวของคุณ</string>
     <string name="replay_listening_highlights">ไฮไลต์การฟังของคุณ</string>
     <string name="replay_share_poster">แชร์โปสเตอร์</string>
+    <string name="replay_export_audio_unavailable">เพิ่มเพลงไม่ได้ โปรดลองอีกครั้งหรือปิดเสียง</string>
 </resources>

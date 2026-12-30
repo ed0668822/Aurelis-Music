@@ -2786,4 +2786,5 @@
     <string name="library_replay_story">你的音乐，你的故事</string>
     <string name="replay_listening_highlights">你的收听亮点</string>
     <string name="replay_share_poster">分享海报</string>
+    <string name="replay_export_audio_unavailable">无法添加音乐。请重试或关闭音频。</string>
 </resources>

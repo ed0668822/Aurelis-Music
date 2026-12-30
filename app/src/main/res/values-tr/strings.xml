@@ -2773,4 +2773,5 @@
     <string name="library_replay_story">Müziğin, hikâyen</string>
     <string name="replay_listening_highlights">Öne çıkan dinlemelerin</string>
     <string name="replay_share_poster">Posteri paylaş</string>
+    <string name="replay_export_audio_unavailable">Müzik eklenemedi. Tekrar deneyin veya sesi kapatın.</string>
 </resources>

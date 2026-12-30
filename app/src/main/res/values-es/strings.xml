@@ -2936,4 +2936,5 @@
     <string name="library_replay_story">Tu música, tu historia</string>
     <string name="replay_listening_highlights">Lo más destacado de tus escuchas</string>
     <string name="replay_share_poster">Compartir cartel</string>
+    <string name="replay_export_audio_unavailable">No se pudo incluir la música. Vuelve a intentarlo o desactiva el audio.</string>
 </resources>

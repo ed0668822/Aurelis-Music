@@ -276,13 +276,13 @@ class ReplayExportWorker(
                 }
             }
 
-            val wantsSceneAudio = manifest.includeSceneAudio && plan.scenes.any { it.audioClip != null || it.rankAudio.any { clip -> clip != null } }
+            val wantsSceneAudio = manifest.includeSceneAudio
             val soundtrackWav = if (wantsSceneAudio) {
                 setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PREPARING, 10))
                 updateForegroundSafe(progress = 10, indeterminate = false)
                 ReplayExportAudioMixer.buildSoundtrackWav(
                     context = applicationContext,
-                    plan = plan,
+                    plan = plan.copy(scenes = plan.scenes.flatMap { it.soundtrackSpans() }),
                     workDir = workDir,
                     onProgress = { pct ->
                         val scaled = 10 + ((pct.coerceIn(0, 100) * 14) / 100)
@@ -292,6 +292,10 @@ class ReplayExportWorker(
                 )
             } else {
                 null
+            }
+            if (wantsSceneAudio && soundtrackWav == null) {
+                return failWithManifest(manifest, ReplayExportErrorReason.AUDIO_UNAVAILABLE,
+                    "No requested scene clip could be decoded")
             }
 
             val baseProgress = if (wantsSceneAudio) 24 else 12
@@ -326,7 +330,6 @@ class ReplayExportWorker(
             val primaryWidth = plan.aspect.width
             val primaryHeight = plan.aspect.height
             var usedFallback = false
-            var usedAudio = hasRequestedAudio
             var finalWidth = primaryWidth
             var finalHeight = primaryHeight
 
@@ -363,24 +366,6 @@ class ReplayExportWorker(
                 )
             }
 
-            if (!succeeded && hasRequestedAudio) {
-                // Last-resort silent 720p fallback if AAC muxing/audio encoder failed on device.
-                if (tmpOut.exists()) tmpOut.delete()
-                usedAudio = false
-                succeeded = runTransformer(
-                    scenes = scenePngFiles,
-                    width = finalWidth,
-                    height = finalHeight,
-                    soundtrackWav = null,
-                    ambientAssetPath = null,
-                    totalDurationMs = plan.totalDurationMs,
-                    plan = plan,
-                    renderer = renderer,
-                    outputFile = tmpOut,
-                    onProgress = ::reportTransformerProgress,
-                )
-            }
-
             if (!succeeded || !tmpOut.isFile || tmpOut.length() <= 0L) {
                 if (tmpOut.exists()) tmpOut.delete()
                 return failWithManifest(
@@ -390,12 +375,18 @@ class ReplayExportWorker(
                 )
             }
 
+            if (hasRequestedAudio && !hasAudioSamples(tmpOut)) {
+                tmpOut.delete()
+                return failWithManifest(manifest, ReplayExportErrorReason.AUDIO_UNAVAILABLE,
+                    "The encoded video has no audio samples")
+            }
+
             if (finalOut.exists()) finalOut.delete()
             check(tmpOut.renameTo(finalOut)) { "Could not finalize MP4 output" }
 
             val ready = manifest.copy(
                 plan = plan,
-                exportedWithAudio = usedAudio,
+                exportedWithAudio = hasRequestedAudio,
                 outputFilePath = finalOut.absolutePath,
                 status = ReplayExportManifest.STATUS_READY,
                 progress = 100,
@@ -420,6 +411,23 @@ class ReplayExportWorker(
         }
     }
 
+    private fun hasAudioSamples(file: File): Boolean {
+        val extractor = android.media.MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            val track = (0 until extractor.trackCount).firstOrNull { index ->
+                extractor.getTrackFormat(index).getString(android.media.MediaFormat.KEY_MIME)
+                    ?.startsWith("audio/") == true
+            } ?: return false
+            extractor.selectTrack(track)
+            extractor.sampleTime >= 0L
+        } catch (_: Exception) {
+            false
+        } finally {
+            extractor.release()
+        }
+    }
+
     private suspend fun runTransformer(
         scenes: List<Pair<ReplayRenderScene, File>>,
         width: Int,
@@ -437,12 +445,11 @@ class ReplayExportWorker(
             val kind = ReplaySceneKind.fromStableId(scene.kindName) ?: ReplaySceneKind.INTRO
             val effectsList: List<Effect> = buildList {
                 add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
-                if (!plan.reduceMotion) {
-                    val counter = if (kind == ReplaySceneKind.TIME && !plan.hideTotals) {
+                val ranked = scene.hasCountdown
+                if (!plan.reduceMotion || ranked) {
+                    val counter = if (!plan.reduceMotion && kind == ReplaySceneKind.TIME && !plan.hideTotals) {
                         ReplayTimeCounter.parse(scene.headline)
                     } else null
-                    val ranked = scene.countdownTitles.size in 2..5 &&
-                        (kind == ReplaySceneKind.ARTIST || (kind == ReplaySceneKind.TRACK && !plan.hideTopTracks))
                     val overlay = object : CanvasOverlay(true) {
                         private val curtain = ReplayCurtain()
                         private val cover by lazy {
@@ -470,11 +477,15 @@ class ReplayExportWorker(
                             } else if (ranked && ms >= ReplayTimeline.LIST_MS) {
                                 renderer.drawCountdown(plan, scene, canvas, ms, cover)
                             }
-                            curtain.draw(canvas, canvas.width.toFloat(), canvas.height.toFloat(), kind, ms,
-                                durationMs, plan.palette.backgroundArgb, plan.palette.accentArgb)
+                            if (!plan.reduceMotion) {
+                                curtain.draw(canvas, canvas.width.toFloat(), canvas.height.toFloat(), kind, ms,
+                                    durationMs, plan.palette.backgroundArgb, plan.palette.accentArgb)
+                            }
                         }
                     }
                     add(OverlayEffect(listOf(overlay)))
+                }
+                if (!plan.reduceMotion) {
                     add(
                         MatrixTransformation { presentationTimeUs ->
                             val scale = replayZoom(kind, presentationTimeUs / 1_000f, durationMs)

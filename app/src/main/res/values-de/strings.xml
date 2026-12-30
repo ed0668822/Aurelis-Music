@@ -2816,4 +2816,5 @@
     <string name="library_replay_story">Deine Musik, deine Geschichte</string>
     <string name="replay_listening_highlights">Deine Hörhighlights</string>
     <string name="replay_share_poster">Poster teilen</string>
+    <string name="replay_export_audio_unavailable">Musik konnte nicht hinzugefügt werden. Versuche es erneut oder deaktiviere den Ton.</string>
 </resources>

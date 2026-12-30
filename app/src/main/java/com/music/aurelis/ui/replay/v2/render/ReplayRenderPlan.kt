@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.render
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import androidx.compose.ui.graphics.toArgb
 import com.music.aurelis.ui.replay.v2.data.ReplaySnapshot
 import com.music.aurelis.ui.replay.v2.design.ReplayPalette
@@ -154,7 +155,36 @@ data class ReplayRenderScene(
     val countdownTitles: List<String> = emptyList(),
     val audioClip: ReplaySceneAudioClip? = null,
     val rankAudio: List<ReplaySceneAudioClip?> = emptyList(),
-)
+) {
+    val hasCountdown: Boolean get() = countdownTitles.size in 2..5 &&
+        (kindName == ReplaySceneKind.TRACK.name || kindName == ReplaySceneKind.ARTIST.name)
+
+    // A missing rank still ends the previous song. Pass explicit silent spans to
+    // the existing mixer, keeping the picture and the original scene intact.
+    internal fun soundtrackSpans(): List<ReplayRenderScene> {
+        if (!hasCountdown || rankAudio.isEmpty()) return listOf(this)
+        return buildList {
+            var from = 0L
+            var clip = audioClip
+            fun appendUntil(end: Long) {
+                if (end > from) add(this@ReplayRenderScene.copy(
+                    startOffsetMs = startOffsetMs + from,
+                    durationMs = end - from,
+                    audioClip = clip,
+                    rankAudio = emptyList(),
+                ))
+                from = end
+            }
+            for (index in countdownTitles.indices) {
+                val cue = ReplayTimeline.cue(index)
+                if (cue >= durationMs) break
+                appendUntil(cue)
+                clip = rankAudio.getOrNull(index)
+            }
+            appendUntil(durationMs)
+        }
+    }
+}
 
 /** Complete frozen render specification guaranteed never to read live mutable app state. */
 @Serializable
@@ -271,7 +301,7 @@ object ReplayRenderPlanBuilder {
                 startOffsetMs = cursorMs,
                 hideTotals = hideTotals,
                 hideTopTracks = hideTopTracks,
-                audioClip = sceneAudioClips[spec.kind],
+                audioClip = if (format == ReplayExportFormat.MP4) sceneAudioClips[spec.kind]?.copy(playbackSpeed = 1f) else null,
             )
             cursorMs += dur
             built
@@ -371,7 +401,7 @@ object ReplayRenderPlanBuilder {
                     kindName = spec.kind.name,
                     kicker = kicker,
                     headline = if (hideTopTracks || top == null) copy.hiddenLabel else top.title,
-                countdownTitles = if (hideTopTracks) emptyList() else snapshot.tracks.take(5).map { it.title },
+                    countdownTitles = if (hideTopTracks) emptyList() else snapshot.tracks.take(5).map { it.title },
                     subtitle = if (hideTopTracks) "" else top?.subtitle.orEmpty(),
                     detail = if (hideTopTracks || hideTotals) null else copy.topTrackDetail,
                     artworkUrl = if (hideTopTracks) null else top?.artworkUrl,
@@ -387,7 +417,7 @@ object ReplayRenderPlanBuilder {
                     kindName = spec.kind.name,
                     kicker = kicker,
                     headline = top?.title ?: copy.periodLabel,
-                countdownTitles = snapshot.artists.take(5).map { it.title },
+                    countdownTitles = snapshot.artists.take(5).map { it.title },
                     subtitle = if (hideTotals) "" else (copy.topArtistDetail ?: copy.playsText),
                     artworkUrl = top?.artworkUrl,
                     circularArtwork = true,
@@ -494,10 +524,10 @@ object ReplayRenderPlanBuilder {
                 kindName = spec.kind.name,
                 kicker = kicker,
                 headline = copy.comebackText ?: copy.periodLabel,
-                secondaryHeadline = snapshot.comeback.value?.title,
-                subtitle = snapshot.comeback.value?.artist.orEmpty(),
+                secondaryHeadline = if (hideTopTracks) null else snapshot.comeback.value?.title,
+                subtitle = if (hideTopTracks) "" else snapshot.comeback.value?.artist.orEmpty(),
                 detail = copy.comebackDateRange,
-                artworkUrl = snapshot.comeback.value?.artworkUrl,
+                artworkUrl = if (hideTopTracks) null else snapshot.comeback.value?.artworkUrl,
                 durationMs = durationMs,
                 startOffsetMs = startOffsetMs,
                 audioClip = audioClip,
@@ -554,8 +584,8 @@ object ReplayRenderPlanBuilder {
                         sceneId = spec.id,
                         kindName = spec.kind.name,
                         kicker = kicker,
-                        headline = copy.sourceLocalText.orEmpty(),
-                        subtitle = copy.sourceStreamingText.orEmpty(),
+                        headline = if (hideTotals) copy.hiddenLabel else copy.sourceLocalText.orEmpty(),
+                        subtitle = if (hideTotals) "" else copy.sourceStreamingText.orEmpty(),
                         durationMs = durationMs,
                         startOffsetMs = startOffsetMs,
                         audioClip = audioClip,
@@ -584,11 +614,11 @@ object ReplayRenderPlanBuilder {
                 val topArtists = snapshot.artists.take(5).map { it.title }
                 val topTracks = if (hideTopTracks) emptyList() else snapshot.tracks.take(5).map { it.title }
                 val columns = buildList {
-                    if (topArtists.isNotEmpty()) {
-                        add(RenderSummaryColumn(title = copy.finalTopArtistsHeading.orEmpty(), items = topArtists))
-                    }
                     if (topTracks.isNotEmpty()) {
                         add(RenderSummaryColumn(title = copy.finalTopTracksHeading.orEmpty(), items = topTracks))
+                    }
+                    if (topArtists.isNotEmpty()) {
+                        add(RenderSummaryColumn(title = copy.finalTopArtistsHeading.orEmpty(), items = topArtists))
                     }
                 }
                 ReplayRenderScene(
@@ -596,7 +626,7 @@ object ReplayRenderPlanBuilder {
                     kindName = spec.kind.name,
                     kicker = copy.periodLabel,
                     headline = copy.finalHeadline,
-                    subtitle = if (hideTotals) copy.hiddenLabel else copy.totalDurationText,
+                    subtitle = if (hideTotals) copy.hiddenLabel else copy.timeHeroText ?: copy.totalDurationText,
                     detail = if (hideTotals) null else copy.playsText,
                     artworkUrl = leadArt,
                     circularArtwork = leadArtist != null,

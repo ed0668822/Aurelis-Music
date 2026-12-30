@@ -3,6 +3,7 @@
 // Copied from TeamBitChord/BitChord 7709344 (v1.12); package and product name changed.
 package com.music.aurelis.ui.replay
 
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
@@ -80,7 +81,7 @@ suspend fun renderReplayPoster(
     val artists = summary.artistRows(POSTER_ROWS)
     val albums = summary.albumRows(POSTER_ALBUMS)
     val covers = (songs + artists + albums)
-        .mapNotNull { it.artworkUrl }
+        .mapNotNull { it.artworkUrl?.takeIf(String::isNotBlank) }
         .distinct()
         .associateWith { url -> async(Dispatchers.IO) { loadBitmap(context, url) } }
         .mapValues { it.value.await() }
@@ -250,7 +251,7 @@ private fun drawRecap(canvas: Canvas, context: Context, type: Fonts, summary: Re
         canvas.drawText(ellipsised(value, v, CONTENT_W - 320f), MARGIN + 320f, y, v)
         y += 96f
     }
-    line(context.getString(R.string.minutes), formatMinutes(summary.totalMs))
+    line(context.getString(R.string.minutes), formatMinutes(summary.listeningMs))
     summary.songs.firstOrNull()?.let { line(context.getString(R.string.top_song), it.song.title) }
     summary.artists.firstOrNull()?.let { line(context.getString(R.string.top_artist), it.title) }
     summary.albums.firstOrNull()?.let { line(context.getString(R.string.top_album), it.title) }
@@ -332,6 +333,14 @@ internal fun drawBackdrop(
         canvas.drawCircle(cx, cy, radius, paint)
     }
     paint.shader = null
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = POSTER_W * 0.045f
+    repeat(4) { band ->
+        paint.color = ColorUtils.setAlphaComponent(ACCENT, 110 - band * 20)
+        canvas.drawCircle(0f, -POSTER_W * 0.08f, POSTER_W * (0.32f + band * 0.13f), paint)
+    }
+    paint.style = Paint.Style.FILL
+    paint.alpha = 255
 
     // Ink, weighted to the foot where the smaller type is.
     paint.shader = android.graphics.LinearGradient(
@@ -339,7 +348,7 @@ internal fun drawBackdrop(
         0f,
         0f,
         height,
-        intArrayOf(0x8C000000.toInt(), 0x59000000, 0xCC000000.toInt()),
+        intArrayOf(0xA0120D14.toInt(), 0x82120D14.toInt(), 0xE6120D14.toInt()),
         floatArrayOf(0f, 0.42f, 1f),
         Shader.TileMode.CLAMP,
     )
@@ -354,7 +363,7 @@ internal fun drawBackdrop(
  * this runs nowhere near a composition.
  */
 internal fun paletteOf(bitmap: Bitmap?): List<Int> {
-    val fallback = listOf(0xFF3A1C71.toInt(), 0xFFD76D77.toInt(), 0xFF2B5876.toInt(), 0xFFFFAF7B.toInt())
+    val fallback = listOf(ReplayBrand.InkArgb.toInt(), ReplayBrand.CrimsonArgb.toInt(), 0xFF341728.toInt(), ACCENT)
     val source = bitmap ?: return fallback
     val swatches = runCatching {
         Palette.from(source).maximumColorCount(24).generate().swatches
@@ -400,12 +409,7 @@ private fun drawHeader(
     memberSince: String?,
 ): Float {
     val label = summary.localizedLabel(context)
-    val title = if (label.length == 4 && label.all { it.isDigit() }) {
-        "Replay ${label.takeLast(2)}"
-    } else {
-        "Replay · $label"
-    }
-    canvas.drawText(title, MARGIN, 132f, type.heading(46f, 0xFFFFFFFF.toInt()))
+    val title = context.getString(R.string.replay) + " · " + label
     val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
         textAlign = Paint.Align.RIGHT
     }
@@ -415,13 +419,18 @@ private fun drawHeader(
     // somebody else's chat was the only place the logo didn't appear.
     val wordWidth = brand.measureText("Aurelis")
     drawLogo(canvas, context, POSTER_W - MARGIN - wordWidth - LOGO_GAP, 132f)
+    val titlePaint = type.heading(46f, Color.WHITE)
+    val titleWidth = CONTENT_W - wordWidth - LOGO_W - 2f * LOGO_GAP
+    canvas.drawText(ellipsised(title, titlePaint, titleWidth), MARGIN, 132f, titlePaint)
 
     val credit = listOfNotNull(
         holder.ifBlank { context.getString(R.string.default_replay_holder) },
         memberSince?.let { context.getString(R.string.member_since_value, it) },
     ).joinToString(" · ")
-    canvas.drawText(credit.uppercase(Locale.ROOT), MARGIN, 182f, type.label(24f, 0x8CFFFFFF.toInt()))
-    return 300f
+    val creditPaint = type.label(25f, 0xC2FFFFFF.toInt())
+    canvas.drawText(ellipsised(credit.uppercase(Locale.ROOT), creditPaint, CONTENT_W), MARGIN, 182f, creditPaint)
+    canvas.drawRoundRect(RectF(MARGIN, 221f, MARGIN + 112f, 233f), 6f, 6f, Paint().apply { color = ACCENT })
+    return 272f
 }
 
 private fun drawTotals(
@@ -431,26 +440,23 @@ private fun drawTotals(
     summary: ReplaySummary,
     top: Float,
 ): Float {
-    canvas.drawText(
-        formatMinutes(summary.totalMs),
-        MARGIN,
-        top + 120f,
-        type.heading(148f, Color.WHITE),
-    )
-    canvas.drawText(
-        context.getString(R.string.minutes_listened).uppercase(context.resources.configuration.locales[0]),
-        MARGIN,
-        top + 176f,
-        type.label(30f, 0xB3FFFFFF.toInt(), tracking = 0.14f),
-    )
-    canvas.drawText(
-        "${context.replayCount(summary.totalPlays, R.plurals.replay_play_count)} · " +
-            "${context.replayCount(summary.distinctSongs, R.plurals.replay_song_count)} · " +
-            context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count),
-        MARGIN,
-        top + 232f,
-        type.body(30f, 0x99FFFFFF.toInt()),
-    )
+    val ms = summary.listeningMs
+    val total = if (ms < 60_000L) formatListening(context, ms) else formatMinutes(ms)
+    val figure = type.heading(148f, Color.WHITE)
+    val measured = figure.measureText(total)
+    if (measured > CONTENT_W) figure.textSize *= CONTENT_W / measured
+    canvas.drawText(total, MARGIN, top + 120f, figure)
+    val unit = context.getString(if (ms < 60_000L) R.string.replay_v2_scene_time_kicker else R.string.minutes_listened)
+    val unitPaint = type.label(30f, 0xE6FFFFFF.toInt(), tracking = 0.10f)
+    canvas.drawText(ellipsised(unit.uppercase(context.resources.configuration.locales[0]), unitPaint, CONTENT_W),
+        MARGIN, top + 176f, unitPaint)
+    val stats = listOf(
+        context.replayCount(summary.totalPlays, R.plurals.replay_play_count),
+        context.replayCount(summary.distinctSongs, R.plurals.replay_song_count),
+        context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count),
+    ).joinToString(" · ")
+    val statsPaint = type.body(30f, 0xD9FFFFFF.toInt())
+    canvas.drawText(ellipsised(stats, statsPaint, CONTENT_W), MARGIN, top + 232f, statsPaint)
     return top + 320f
 }
 
@@ -474,17 +480,12 @@ private fun drawColumns(
     val right = MARGIN + columnWidth + COLUMN_GAP
 
     val locale = context.resources.configuration.locales[0]
-    canvas.drawText(
-        context.getString(R.string.top_songs).uppercase(locale),
-        MARGIN,
-        top,
-        type.label(28f, 0xB3FFFFFF.toInt(), tracking = 0.16f),
+    val heading = type.label(28f, 0xE6FFFFFF.toInt(), tracking = 0.08f)
+    if (songs.isNotEmpty()) canvas.drawText(
+        ellipsised(context.getString(R.string.top_songs).uppercase(locale), heading, columnWidth), MARGIN, top, heading,
     )
-    canvas.drawText(
-        context.getString(R.string.top_artists).uppercase(locale),
-        right,
-        top,
-        type.label(28f, 0xB3FFFFFF.toInt(), tracking = 0.16f),
+    if (artists.isNotEmpty()) canvas.drawText(
+        ellipsised(context.getString(R.string.top_artists).uppercase(locale), heading, columnWidth), right, top, heading,
     )
 
     val rows = maxOf(songs.size, artists.size)
@@ -588,12 +589,9 @@ private fun drawGenres(canvas: Canvas, context: Context, type: Fonts, summary: R
 }
 
 private fun drawFooter(canvas: Canvas, context: Context, type: Fonts) {
-    canvas.drawText(
-        context.getString(R.string.counted_on_device_with_aurelis),
-        MARGIN,
-        POSTER_H - 64f,
-        type.label(24f, 0x73FFFFFF, tracking = 0.08f),
-    )
+    val footer = type.label(24f, 0xBDFFFFFF.toInt(), tracking = 0.06f)
+    canvas.drawText(ellipsised(context.getString(R.string.counted_on_device_with_aurelis), footer, CONTENT_W),
+        MARGIN, POSTER_H - 64f, footer)
 }
 
 // ── Pieces ──────────────────────────────────────────────────────────────────
@@ -715,10 +713,8 @@ internal fun drawLogo(canvas: Canvas, context: Context, right: Float, baseline: 
 
 /** Trims [text] to [width], with an ellipsis, the way a single-line row would. */
 internal fun ellipsised(text: String, paint: Paint, width: Float): String {
-    if (paint.measureText(text) <= width) return text
-    var end = text.length
-    while (end > 1 && paint.measureText(text.take(end) + "…") > width) end--
-    return text.take(end).trimEnd() + "…"
+    return android.text.TextUtils.ellipsize(text, android.text.TextPaint(paint), width.coerceAtLeast(0f),
+        android.text.TextUtils.TruncateAt.END).toString()
 }
 
 /**
@@ -738,11 +734,11 @@ internal class Fonts(context: Context) {
     ) ?: Typeface.DEFAULT_BOLD
     private val semibold = font(
         context,
-        if (isPersian) R.font.vazirmatn_semibold else R.font.sf_pro_display_semibold,
+        if (isPersian) R.font.vazirmatn_semibold else R.font.plus_jakarta_sans,
     ) ?: Typeface.DEFAULT_BOLD
     private val regular = font(
         context,
-        if (isPersian) R.font.vazirmatn_regular else R.font.sf_pro_display_regular,
+        if (isPersian) R.font.vazirmatn_regular else R.font.inter,
     ) ?: Typeface.DEFAULT
 
     fun heading(size: Float, color: Int) = paint(heavy, size, color)
@@ -797,7 +793,7 @@ private const val CARD_ROWS = 5
 private const val COLUMN_GAP = 36f
 private const val ROW_HEIGHT = 116f
 private const val ART = 84f
-private const val ACCENT = 0xFFFA2D48.toInt()
+private const val ACCENT = ReplayBrand.RoseArgb.toInt()
 
 private const val POSTER_ROWS = 5
 private const val POSTER_ALBUMS = 3

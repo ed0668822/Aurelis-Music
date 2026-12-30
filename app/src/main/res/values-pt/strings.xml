@@ -2821,4 +2821,5 @@
     <string name="library_replay_story">Sua música, sua história</string>
     <string name="replay_listening_highlights">Destaques das suas músicas</string>
     <string name="replay_share_poster">Compartilhar pôster</string>
+    <string name="replay_export_audio_unavailable">Não foi possível incluir a música. Tente novamente ou desative o áudio.</string>
 </resources>

@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.render
 
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import android.content.Context
 import android.graphics.Bitmap
@@ -92,17 +93,17 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
 
     internal fun drawCountdown(
         plan: ReplayRenderPlan, scene: ReplayRenderScene, canvas: Canvas, elapsed: Float, cover: Bitmap?,
+        w: Float = canvas.width.toFloat(),
+        h: Float = canvas.height.toFloat(),
     ) {
         val p = plan.palette
-        val w = canvas.width.toFloat()
-        val h = canvas.height.toFloat()
         val unit = minOf(w, h)
-        val t = ReplayTimeline.handoff(elapsed)
+        val t = if (plan.reduceMotion) 1f else ReplayTimeline.handoff(elapsed)
         val x = w * 0.09f
         val y = h * 0.23f
         val pitch = h * 0.127f
         val thumb = minOf(unit * 0.16f, pitch * 0.82f)
-        canvas.drawColor(p.backgroundArgb or Color.BLACK)
+        canvas.drawRect(0f, 0f, w, h, Paint().apply { color = p.backgroundArgb or Color.BLACK })
         val ink = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = heavyDisplayTypeface
             textSize = unit * 0.048f
@@ -117,10 +118,15 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
         canvas.drawText(android.text.TextUtils.ellipsize(scene.kicker, ink, w - x * 2f,
             android.text.TextUtils.TruncateAt.END).toString(), x, h * 0.16f, ink)
         titles.forEachIndexed { index, title ->
-            val enter = ReplayTimeline.ease(elapsed, ReplayTimeline.cue(titles.lastIndex - index), 380L)
+            val cue = ReplayTimeline.cue(titles.lastIndex - index)
+            val enter = when {
+                elapsed < cue -> 0f
+                plan.reduceMotion -> 1f
+                else -> ReplayTimeline.ease(elapsed, cue, 380L)
+            }
             if (enter > 0f) {
                 val baseline = y + pitch * index + thumb * 0.65f
-                ink.color = p.accentArgb
+                ink.color = ReplayBrand.RoseArgb.toInt()
                 ink.alpha = (255f * enter).toInt()
                 canvas.drawText((index + 1).toString(), x, baseline, ink)
                 val left = endX + (if (index == 0) thumb + unit * 0.04f else 0f) + unit * 0.08f * (1f - enter)
@@ -182,13 +188,16 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
             paint.shader = null
         }
 
-        // Subtle orbital rings.
+        // Same edge rings as the summary poster and the story backdrop.
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = maxOf(1.5f, minOf(w, h) * 0.002f)
-        paint.color = ColorUtils.setAlphaComponent(p.primaryInkArgb, 20)
-        canvas.drawCircle(w * 0.5f, h * 0.44f, minOf(w, h) * 0.41f, paint)
-        paint.color = ColorUtils.setAlphaComponent(p.accentArgb, 28)
-        canvas.drawCircle(w * 0.5f, h * 0.44f, minOf(w, h) * 0.54f, paint)
+        paint.strokeWidth = minOf(w, h) * 0.045f
+        val lower = scene.kindName == ReplaySceneKind.TIME.name || scene.kindName == ReplaySceneKind.FINAL.name
+        repeat(4) { band ->
+            paint.color = ColorUtils.setAlphaComponent(ReplayBrand.RoseArgb.toInt(), 108 - 20 * band)
+            canvas.drawCircle(if (lower) w else 0f, if (lower) h * 1.03f else -w * 0.08f,
+                w * (0.32f + band * 0.13f), paint)
+        }
+        paint.alpha = 255
         paint.style = Paint.Style.FILL
 
         // Soft adaptive scrim for legibility without crushing scenes to black.
@@ -231,13 +240,14 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
         // Discrete brand watermark inside bottom safe margin.
         val footerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = bodyTypeface
-            textSize = 22f * scale
-            color = ColorUtils.setAlphaComponent(p.secondaryInkArgb, 210)
-            letterSpacing = 0.20f
+            textSize = 25f * scale
+            color = p.secondaryInkArgb
+            letterSpacing = 0.12f
             textAlign = Paint.Align.CENTER
         }
         val footerText = "${plan.brandMark} · ${plan.periodLabel.uppercase()}"
-        canvas.drawText(footerText, w * 0.5f, h - safeY * 0.62f, footerPaint)
+        val footer = TextUtils.ellipsize(footerText, footerPaint, contentWidth, TextUtils.TruncateAt.END)
+        canvas.drawText(footer.toString(), w * 0.5f, h - safeY * 0.62f, footerPaint)
     }
 
     private fun renderIntro(
@@ -809,11 +819,12 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
                     color = p.accentArgb
                     letterSpacing = 0.14f
                 }
-                canvas.drawText(scene.kicker.uppercase(), tx, ty + 20f * scale, kp)
+                val period = TextUtils.ellipsize(scene.kicker.uppercase(), kp, colW, TextUtils.TruncateAt.END)
+                canvas.drawText(period.toString(), tx, ty + 20f * scale, kp)
                 ty += 38f * scale
                 ty += drawLeftText(canvas, scene.headline, tx, colW, ty, (if (isSquare) 46f else 54f) * scale, p.primaryInkArgb, displayTypeface, maxLines = 2) + 8f * scale
                 if (scene.subtitle.isNotBlank()) {
-                    drawLeftText(canvas, scene.subtitle, tx, colW, ty, 38f * scale, p.accentArgb, Typeface.create(displayTypeface, Typeface.BOLD), maxLines = 1)
+                    drawLeftText(canvas, scene.subtitle, tx, colW, ty, 42f * scale, ReplayBrand.RoseArgb.toInt(), heavyDisplayTypeface, maxLines = 1)
                 }
                 y += maxOf(artSize, ty - y + 48f * scale) + 42f * scale
             } else {
@@ -830,7 +841,7 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
         if (scene.summaryColumns.isNotEmpty() && y + 160f * scale < maxBottom) {
             val cols = scene.summaryColumns.take(2)
             val cardPad = 28f * scale
-            val rowH = (if (isSquare) 44f else 54f) * scale
+            val rowH = (if (isSquare) 48f else 78f) * scale
             val maxItems = cols.maxOf { it.items.take(5).size }
             val cardH = minOf(cardPad * 2f + 46f * scale + maxItems * rowH, maxBottom - y)
             val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -855,11 +866,11 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
             val numPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = heavyDisplayTypeface
                 textSize = 26f * scale
-                color = p.accentArgb
+                color = ReplayBrand.RoseArgb.toInt()
             }
             val itemPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = Typeface.create(bodyTypeface, Typeface.BOLD)
-                textSize = (if (isSquare) 24f else 28f) * scale
+                textSize = (if (isSquare) 26f else 32f) * scale
                 color = p.primaryInkArgb
             }
             cols.forEachIndexed { cIdx, column ->
@@ -867,7 +878,7 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
                 var cy = y + cardPad + 20f * scale
                 val headingText = TextUtils.ellipsize(column.title, headPaint, colW, TextUtils.TruncateAt.END).toString()
                 canvas.drawText(headingText, cx, cy, headPaint)
-                cy += 36f * scale
+                cy += (if (isSquare) 40f else 58f) * scale
                 column.items.take(5).forEachIndexed { rIdx, name ->
                     if (cy + 16f * scale > y + cardH) return@forEachIndexed
                     canvas.drawText("${rIdx + 1}", cx, cy, numPaint)
@@ -950,7 +961,8 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
             letterSpacing = 0.14f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText(text.uppercase(), w * 0.5f, y + 24f * scale, paint)
+        val label = TextUtils.ellipsize(text.uppercase(), paint, w * 0.9f, TextUtils.TruncateAt.END)
+        canvas.drawText(label.toString(), w * 0.5f, y + 24f * scale, paint)
         return y + 58f * scale
     }
 

@@ -3,6 +3,12 @@
 // Copied from TeamBitChord/BitChord 7709344 (v1.12); package and product name changed.
 package com.music.aurelis.ui.replay
 
+import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
+import com.music.aurelis.ui.replay.v2.design.ReplayLayoutTokens
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
 import com.music.aurelis.R
 
 import android.content.ContentValues
@@ -91,29 +97,41 @@ fun ReplayShareSheet(
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.share_your_replay)
     val scope = rememberCoroutineScope()
-    var poster by remember { mutableStateOf<Bitmap?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    var saved by remember { mutableStateOf(false) }
+    var poster by remember(summary, page, holder, memberSince) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
+    var saved by remember(summary, page, holder, memberSince) { mutableStateOf(false) }
 
-    LaunchedEffect(summary, page) {
-        poster = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
-            .onFailure { failed = true }
-            .getOrNull()
+    LaunchedEffect(summary, page, holder, memberSince) {
+        try {
+            poster = renderReplayPoster(context, summary, holder, memberSince, page)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            failed = true
+        }
     }
 
     Column(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .padding(bottom = 20.dp),
     ) {
         Text(
-            text = stringResource(R.string.share_my_replay),
+            text = stringResource(if (page == null) R.string.replay_share_poster else R.string.share_my_replay),
+            fontFamily = ReplayTypographyTokens.DisplayFamily,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.W800,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = 4.dp),
+        )
+        Text(
+            text = summary.localizedLabel(context) + " · PNG",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 6.dp),
         )
         Text(
             text = if (page == null) {
@@ -131,10 +149,10 @@ fun ReplayShareSheet(
         // nobody scrolls past, and the targets are the point of the sheet.
         Box(
             Modifier
-                .fillMaxWidth(0.42f)
+                .widthIn(max = 300.dp).fillMaxWidth(0.60f)
                 .align(Alignment.CenterHorizontally)
                 .aspectRatio(9f / 16f)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(ReplayLayoutTokens.CardRadius))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -233,18 +251,18 @@ internal fun ShareAction(
     onClick: () -> Unit,
 ) {
     val background = when {
-        accent -> MaterialTheme.colorScheme.primary
+        accent -> ReplayBrand.Crimson
         plainFill != null -> plainFill
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val foreground = when {
-        accent -> MaterialTheme.colorScheme.onPrimary
+        accent -> Color.White
         plainFill != null -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(ReplayLayoutTokens.PillRadius))
             .background(
                 if (plainFill != null && !accent) {
                     background.copy(alpha = background.alpha * if (enabled) 1f else 0.4f)

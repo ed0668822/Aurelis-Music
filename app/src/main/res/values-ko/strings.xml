@@ -2663,4 +2663,5 @@
     <string name="library_replay_story">나의 음악, 나의 이야기</string>
     <string name="replay_listening_highlights">나의 음악 하이라이트</string>
     <string name="replay_share_poster">포스터 공유</string>
+    <string name="replay_export_audio_unavailable">음악을 추가할 수 없습니다. 다시 시도하거나 오디오를 끄세요.</string>
 </resources>

@@ -2850,4 +2850,5 @@
     <string name="library_replay_story">המוזיקה שלך, הסיפור שלך</string>
     <string name="replay_listening_highlights">רגעי ההאזנה הבולטים שלך</string>
     <string name="replay_share_poster">שיתוף הכרזה</string>
+    <string name="replay_export_audio_unavailable">לא ניתן להוסיף מוזיקה. אפשר לנסות שוב או לכבות את השמע.</string>
 </resources>

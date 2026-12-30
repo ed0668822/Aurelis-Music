@@ -2817,4 +2817,5 @@
     <string name="library_replay_story">Ta musique, ton histoire</string>
     <string name="replay_listening_highlights">Tes moments forts en musique</string>
     <string name="replay_share_poster">Partager l’affiche</string>
+    <string name="replay_export_audio_unavailable">Impossible d’ajouter la musique. Réessaie ou désactive le son.</string>
 </resources>

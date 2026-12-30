@@ -2787,4 +2787,5 @@
     <string name="library_replay_story">あなたの音楽、あなたの物語</string>
     <string name="replay_listening_highlights">よく聴いた音楽のハイライト</string>
     <string name="replay_share_poster">ポスターを共有</string>
+    <string name="replay_export_audio_unavailable">音楽を追加できませんでした。再試行するか、音声をオフにしてください。</string>
 </resources>
