@@ -36,6 +36,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -182,6 +184,16 @@ internal fun CompactHomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
+    val replayTitle = stringResource(R.string.compact_replay_your_summary)
+    val replayBadge = stringResource(R.string.compact_replay_badge, currentYear)
+    val replaySubtitle = when {
+        replaySummary != null && !replaySummary.isEmpty ->
+            stringResource(R.string.compact_replay_top_songs_count, replaySummary.distinctSongs.coerceAtLeast(replaySummary.songs.size))
+        replaySummary != null && replaySummary.hasRecordedListening ->
+            stringResource(R.string.replay_v2_duration_minutes, (replaySummary.recordedMs / 60_000L).toInt().coerceAtLeast(1))
+        else ->
+            stringResource(R.string.compact_replay_start_listening)
+    }
     val shelves = (state as? UiState.Success)?.data.orEmpty()
 
     val intelligence by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
@@ -354,6 +366,7 @@ internal fun CompactHomeScreen(
         ) {
             com.music.aurelis.ui.components.CrimsonList(
                 artwork = recentItems.firstOrNull()?.thumbnailUrl,
+                homeWash = true,
                 state = listState,
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(CompactSpacing.Section),
@@ -363,6 +376,8 @@ internal fun CompactHomeScreen(
                 header = {
                     CompactHomeBrandHeader(
                         currentYear = currentYear,
+                        hasReplayData = replaySummary?.hasRecordedListening == true,
+                        replayContentDescription = replayTitle,
                         onOpenReplay = onOpenReplay,
                         festiveLogo = festiveLogo,
                         onFestiveLogoClick = onFestiveLogoClick,
@@ -454,43 +469,53 @@ internal fun CompactHomeScreen(
                             HomeLayout.MIXES_REPLAY -> {
                                 val cards = heroCards.map { it.item }
                                 Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                    if (cards.isEmpty()) {
-                                        CompactSectionHeader(title)
-                                        HomeHint(loading)
-                                    } else {
-                                        CompactSectionHeader(title, showChevron = true, onActionClick = {
-                                            onShowMixes(
-                                                HomeShelf(title, cards),
-                                                heroCards.filter { it.songs.isNotEmpty() }.associate { it.item to it.songs },
+                                    CompactSectionHeader(title, showChevron = cards.isNotEmpty(), onActionClick = {
+                                        onShowMixes(
+                                            HomeShelf(title, cards),
+                                            heroCards.filter { it.songs.isNotEmpty() }.associate { it.item to it.songs },
+                                        )
+                                    })
+                                    val row = rememberLazyListState()
+                                    LazyRow(
+                                        state = row,
+                                        flingBehavior = rememberSnapFlingBehavior(lazyListState = row),
+                                        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.testTag("home_mixes_carousel"),
+                                    ) {
+                                        items(heroCards, key = { it.id }) { card ->
+                                            CompactHeroPortraitCard(
+                                                title = card.item.title,
+                                                subtitle = card.item.subtitle.ifBlank { card.source },
+                                                artworkUrl = card.item.thumbnailUrl,
+                                                badgeText = card.badge,
+                                                width = 176.dp,
+                                                showPlayBadge = card.songs.isNotEmpty() || card.item.videoId != null,
+                                                onClick = {
+                                                    if (card.songs.isEmpty()) onItemClick(card.item, card.source)
+                                                    else onSongClick(card.songs, 0, card.item.title)
+                                                },
+                                                onLongPress = {
+                                                    if (card.songs.isEmpty()) onItemLongPress(card.item)
+                                                    else onSongLongPress(card.songs.first())
+                                                },
+                                                modifier = Modifier.testTag("home_hero_${card.id}"),
                                             )
-                                        })
-                                        val row = rememberLazyListState()
-                                        LazyRow(
-                                            state = row,
-                                            flingBehavior = rememberSnapFlingBehavior(lazyListState = row),
-                                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            modifier = Modifier.testTag("home_mixes_carousel"),
-                                        ) {
-                                            items(heroCards, key = { it.id }) { card ->
-                                                CompactHeroPortraitCard(
-                                                    title = card.item.title,
-                                                    subtitle = card.item.subtitle.ifBlank { card.source },
-                                                    artworkUrl = card.item.thumbnailUrl,
-                                                    badgeText = card.badge,
-                                                    width = 176.dp,
-                                                    showPlayBadge = card.songs.isNotEmpty() || card.item.videoId != null,
-                                                    onClick = {
-                                                        if (card.songs.isEmpty()) onItemClick(card.item, card.source)
-                                                        else onSongClick(card.songs, 0, card.item.title)
-                                                    },
-                                                    onLongPress = {
-                                                        if (card.songs.isEmpty()) onItemLongPress(card.item)
-                                                        else onSongLongPress(card.songs.first())
-                                                    },
-                                                    modifier = Modifier.testTag("home_hero_${card.id}"),
-                                                )
-                                            }
+                                        }
+                                        item(key = "hero:replay") {
+                                            CompactHeroPortraitCard(
+                                                title = replayTitle,
+                                                subtitle = replaySubtitle,
+                                                artworkUrl = replaySummary?.songs?.firstOrNull()?.song?.thumbnailUrl
+                                                    ?: visibleFavorites.firstOrNull()?.thumbnailUrl
+                                                    ?: shelves.firstOrNull()?.items?.firstOrNull()?.thumbnailUrl,
+                                                badgeText = replayBadge,
+                                                fallbackColors = listOf(Color(0xFF232634), Color(0xFF121319)),
+                                                width = 176.dp,
+                                                showPlayBadge = false,
+                                                onClick = onOpenReplay,
+                                                modifier = Modifier.testTag("home_hero_replay"),
+                                            )
                                         }
                                     }
                                 }
@@ -617,6 +642,8 @@ internal fun CompactHomeScreen(
 @Composable
 private fun CompactHomeBrandHeader(
     currentYear: Int,
+    hasReplayData: Boolean,
+    replayContentDescription: String,
     onOpenReplay: () -> Unit,
     festiveLogo: Boolean,
     onFestiveLogoClick: () -> Unit,
@@ -629,7 +656,7 @@ private fun CompactHomeBrandHeader(
     val endClearance = if (actionsWidth > 0.dp) actionsWidth + 8.dp else 0.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val availableRowWidth = maxWidth - endClearance
-        val stackControls = LocalDensity.current.fontScale >= 1.25f || festiveLogo || availableRowWidth < 370.dp
+        val stackControls = LocalDensity.current.fontScale >= 1.25f || festiveLogo || availableRowWidth < 300.dp
         val brandTitle: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             Icon(
                 painter = painterResource(R.drawable.ic_logo),
@@ -651,26 +678,49 @@ private fun CompactHomeBrandHeader(
             )
         }
         val replayPill: @Composable () -> Unit = {
-            androidx.compose.material3.TextButton(onClick = onOpenReplay) {
-                Text(
-                    text = "Replay ’" + (currentYear % 100).toString().padStart(2, '0'),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+            if (hasReplayData) {
+                val shortYear = (currentYear % 100).toString().padStart(2, '0')
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                        .pressScale()
+                        .clickable(onClick = onOpenReplay)
+                        .heightIn(min = 30.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = "REPLAY '$shortYear",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = replayContentDescription,
+                        tint = AccentRed,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
         val actionButtons: @Composable () -> Unit = {
             if (festiveLogo) {
                 EditorialTonalIconButton(
                     icon = Icons.Rounded.AutoAwesome,
-                    contentDescription = stringResource(R.string.diwali_title),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                     onClick = onFestiveLogoClick,
                 )
             }
-            androidx.compose.material3.TextButton(onClick = onCustomizeClick) {
-                Text(stringResource(R.string.compact_library_edit))
-            }
+            EditorialTonalIconButton(
+                icon = Icons.Rounded.Tune,
+                contentDescription = stringResource(R.string.customize_home),
+                tint = AccentRed,
+                onClick = onCustomizeClick,
+            )
         }
         if (stackControls) {
             Column(modifier = Modifier.fillMaxWidth()) {

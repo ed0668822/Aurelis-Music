@@ -176,19 +176,15 @@ fun ReplayScreen(
                 summary == null || !summary.hasRecordedListening -> item("empty") { EmptyReplay(state.period, dark) }
                 else -> {
                     item("cards") {
-                        val cards = summary.cards(context)
-                        ReplayHighlights(summary, cards.first(), dark) { onOpenStory(ReplayStoryPage.MINUTES) }
-                        if (cards.size > 1) {
-                            ReplayCardRow(
-                                cards = cards.drop(1),
-                                holder = holder,
-                                memberSince = state.memberSince,
-                                onCardClick = onOpenStory,
-                            )
-                        }
+                        ReplayCardRow(
+                            cards = summary.cards(context),
+                            holder = holder,
+                            memberSince = state.memberSince,
+                            onCardClick = onOpenStory,
+                        )
                     }
                     item("open") {
-                        ReplayActionRow(AurelisIcons.Play, stringResource(R.string.play_your_replay), dark, primary = true) {
+                        ReplayActionRow(AurelisIcons.Play, stringResource(R.string.play_your_replay), dark) {
                             onOpenStory(ReplayStoryPage.INTRO)
                         }
                     }
@@ -318,35 +314,6 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
     }
 }
 
-@Composable
-private fun ReplayHighlights(summary: ReplaySummary, time: ReplayHeroCard, dark: Boolean, onClick: () -> Unit) {
-    val covers = summary.songs.asSequence().mapNotNull { it.song.thumbnailUrl?.takeIf(String::isNotBlank) }
-        .distinct().take(3).toList()
-    Column(
-        Modifier.padding(horizontal = PAGE_GUTTER + 4.dp).padding(bottom = 14.dp)
-            .fillMaxWidth().clip(RoundedCornerShape(ReplayLayoutTokens.CardRadius))
-            .background(Brush.linearGradient(listOf(ReplayBrand.Ink, if (dark) Color(0xFF67122B) else ReplayBrand.Crimson)))
-            .clickable(onClick = onClick).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (covers.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                covers.forEach { url ->
-                    AsyncImage(model = url.artworkAt(ROW_ART_PX), contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(14.dp)))
-                }
-            }
-        }
-        Text(time.label, style = MaterialTheme.typography.titleMedium, color = Color.White)
-        Text(time.value, color = Color.White, fontFamily = ReplayTypographyTokens.DisplayFamily,
-            fontSize = if (time.value.length > 7) 36.sp else 52.sp, fontWeight = FontWeight.Black)
-        Text(if (summary.isEmpty) stringResource(R.string.replay_v2_recorded_only_note) else time.detail.orEmpty(),
-            color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ReplayCardRow(
     cards: List<ReplayHeroCard>,

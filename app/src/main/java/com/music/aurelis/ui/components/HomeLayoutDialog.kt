@@ -72,10 +72,10 @@ internal fun homeSections(shelves: List<HomeSectionPref>): List<HomeSectionPref>
     // The old artist shelf used its localized title as a key.
     val artistKey = HomeLayout.shelfKey(stringResource(R.string.compact_home_trending_top_artists))
     return listOf(
-        HomeSectionPref(HomeLayout.RECENTS, stringResource(R.string.compact_recently_played), !hideRecent),
-        HomeSectionPref(HomeLayout.MIXES_REPLAY, stringResource(R.string.shelf_for_you), !hideMixes),
         HomeSectionPref(HomeLayout.SPEED_DIAL, stringResource(R.string.home_shortcuts), shortcuts),
         HomeSectionPref(HomeLayout.QUICK_PICKS, stringResource(R.string.compact_home_recommendations)),
+        HomeSectionPref(HomeLayout.RECENTS, stringResource(R.string.compact_recently_played), !hideRecent),
+        HomeSectionPref(HomeLayout.MIXES_REPLAY, stringResource(R.string.shelf_for_you), !hideMixes),
         HomeSectionPref(artistKey, stringResource(R.string.artists)),
         HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, stringResource(R.string.find_your_mood), !hideMoods),
     ) + shelves

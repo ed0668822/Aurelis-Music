@@ -726,7 +726,7 @@ fun CompactLibraryScreen(
 
             sections.filterNot { it.id in hidden }.forEach { section ->
                 when (section.id) {
-                    "section:pins" -> {
+                    "section:pins" -> if (pinnedShelfItems.isNotEmpty()) {
                         item(key = "library:pinned") {
                             Spacer(Modifier.height(CompactSpacing.GutterMd))
                             CompactSectionHeader(
@@ -734,7 +734,6 @@ fun CompactLibraryScreen(
                                 leadingIcon = SfIcons.Pin,
                             )
                             Spacer(Modifier.height(CompactSpacing.GutterSm))
-                            if (pinnedShelfItems.isEmpty()) LibraryEmptyHint()
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -787,10 +786,9 @@ fun CompactLibraryScreen(
                         }
                     }
                     "section:replay" -> item(key = "library:replay") {
-                        Spacer(Modifier.height(CompactSpacing.Section))
+                        Spacer(Modifier.height(CompactSpacing.GutterMd))
                         CompactSectionHeader(
                             title = section.title,
-                            subtitle = stringResource(R.string.library_replay_story),
                             showChevron = true,
                             onActionClick = { onOpenReplay(ReplaySection.SUMMARY) },
                         )
@@ -1565,20 +1563,20 @@ private fun LibraryEditorialCategoryList(
     } else {
         Color.White
     }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .testTag("library_editorial_category_list"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         rows.chunked(2).forEach { pair ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 pair.forEach { entry ->
                     LibraryCategoryTile(
@@ -1611,15 +1609,15 @@ private fun LibraryCategoryTile(
             .background(tileBg)
             .pressScale(pressedScale = 0.97f)
             .clickable(onClick = entry.onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
             imageVector = entry.icon,
             contentDescription = null,
             tint = accent,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(

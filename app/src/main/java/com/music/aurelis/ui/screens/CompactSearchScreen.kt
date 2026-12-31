@@ -275,7 +275,10 @@ fun CompactSearchScreen(
         exploreSections.flatMap { it.items }.distinctBy { it.browseId to it.params }.take(12)
     }
 
-    val sourceOptions = SearchSource.entries
+    val sourceOptions = remember { listOf(SearchSource.YOUTUBE, SearchSource.LIBRARY) }
+    LaunchedEffect(searchSource) {
+        if (searchSource == SearchSource.ADDONS) onSearchSourceChange(SearchSource.YOUTUBE)
+    }
     val searchPlaceholder = when (searchSource) {
         SearchSource.YOUTUBE -> stringResource(R.string.compact_search_catalogue_hint)
         SearchSource.LIBRARY -> stringResource(R.string.compact_search_library_hint)

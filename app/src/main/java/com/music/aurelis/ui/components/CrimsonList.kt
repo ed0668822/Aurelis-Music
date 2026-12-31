@@ -72,14 +72,15 @@ internal fun CrimsonList(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    homeWash: Boolean = false,
     header: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val reduced = rememberCatalogReducedMotion()
-    val red = CrimsonAction
+    val red = if (homeWash) Color(0xFF88425A) else CrimsonAction
     val tint = if (artwork.isNullOrBlank()) red else {
         val palette = rememberArtworkPalette(imageUrl = artwork, artPx = CARD_ART_PX)
-        lerp(red, palette.wash, 0.65f)
+        lerp(red, palette.wash, if (homeWash) 0.82f else 0.65f)
     }
     val direction = LocalLayoutDirection.current
     val density = LocalDensity.current
@@ -113,7 +114,11 @@ internal fun CrimsonList(
                 .drawWithCache {
                     val limit = 48.dp.toPx()
                     val wash = Brush.radialGradient(
-                        listOf(tint.copy(alpha = 0.10f), tint.copy(alpha = 0.04f), tint.copy(alpha = 0f)),
+                        listOf(
+                            tint.copy(alpha = if (homeWash) 0.26f else 0.10f),
+                            tint.copy(alpha = if (homeWash) 0.08f else 0.04f),
+                            tint.copy(alpha = 0f),
+                        ),
                         center = Offset(size.width * 0.72f, statusTopDp.toPx() + 24.dp.toPx()),
                         radius = 430.dp.toPx(),
                     )
