@@ -419,16 +419,39 @@ class SettingsNavigationInstrumentedTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 lateinit var libraryLabel: String
                 lateinit var localMusicLabel: String
+                lateinit var playlistsLabel: String
                 scenario.onActivity { activity ->
                     libraryLabel = activity.getString(R.string.library)
                     localMusicLabel = activity.getString(R.string.compact_library_local_music)
+                    playlistsLabel = activity.getString(R.string.compact_library_playlists)
                     laterLabel = activity.getString(R.string.later)
                 }
-                // The compact Library exposes the Local music section directly inside Library
-                // alongside the Replay hero card, without adding a second search field.
-                navigate(libraryLabel) { hasText(it, libraryLabel) && hasText(it, localMusicLabel) }
+                // The seventh shortcut can be outside the horizontal viewport.
+                val editLabel = instrumentation.targetContext.getString(R.string.compact_library_edit)
+                navigate(libraryLabel) {
+                    hasText(it, libraryLabel) && hasText(it, editLabel) && findClickable(it, playlistsLabel) != null
+                }
+                SystemClock.sleep(400L)
+                val automation = instrumentation.uiAutomation
+                val window = Rect()
+                val anchor = Rect()
+                val initial = requireNotNull(automation.rootInActiveWindow)
+                initial.getBoundsInScreen(window)
+                requireNotNull(findClickable(initial, playlistsLabel)).getBoundsInScreen(anchor)
+                val rtl = instrumentation.targetContext.resources.configuration.layoutDirection ==
+                    android.view.View.LAYOUT_DIRECTION_RTL
+                val start = window.left + window.width() * (if (rtl) 20 else 80) / 100
+                val end = window.left + window.width() * (if (rtl) 80 else 20) / 100
+                val y = anchor.centerY()
+                for (step in 0 until 6) {
+                    if (findClickable(automation.rootInActiveWindow, localMusicLabel) != null) break
+                    val swipe = automation.executeShellCommand("input touchscreen swipe $start $y $end $y 650")
+                    ParcelFileDescriptor.AutoCloseInputStream(swipe).use { it.readBytes() }
+                    SystemClock.sleep(350L)
+                }
                 awaitText(localMusicLabel)
                 val root = instrumentation.uiAutomation.rootInActiveWindow
+                check(findClickable(root, localMusicLabel) != null) { "Local music shortcut must be actionable" }
                 assertFalse("Library must not contain a second search field", findEditable(root) != null)
             }
         } finally {
