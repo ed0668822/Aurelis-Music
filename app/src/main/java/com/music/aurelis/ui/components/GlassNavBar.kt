@@ -348,7 +348,6 @@ private fun GlassNowPlaying(
             .liquidPress(isPressed, reduceEffects)
             .then(modifier)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.24f), RoundedCornerShape(percent = 50))
-            .then(if (isInline) Modifier else Modifier.miniPlaybackProgress(progress, AurelisPalette.Accent))
             .clickable(
                 interactionSource = pressSource,
                 indication = null,

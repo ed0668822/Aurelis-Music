@@ -50,8 +50,9 @@ fun ShelfShowAllPage(
     onRankClick: (Int) -> Unit = {},
 ) {
     val current = playingRowMatcher(rankedTracks, currentSong)
+    val podcasts = shelf.title == stringResource(R.string.library_podcasts)
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)),
+        columns = if (podcasts && LocalDensity.current.fontScale <= 1.3f) GridCells.Fixed(2) else GridCells.Adaptive(140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)),
         state = gridState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -61,12 +62,14 @@ fun ShelfShowAllPage(
             bottom = contentPadding.calculateBottomPadding() + 16.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (rankedTracks.isEmpty()) 20.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (podcasts) 12.dp else if (rankedTracks.isEmpty()) 20.dp else 4.dp),
     ) {
         item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 text = shelf.title,
-                style = CompactCatalog.pageTitle,
+                style = if (podcasts) MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                ) else CompactCatalog.pageTitle,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.semantics { heading() },
             )

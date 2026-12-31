@@ -2,9 +2,6 @@
 
 package com.music.aurelis.ui.screens
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +20,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -88,8 +86,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
-import com.music.aurelis.ui.components.lightweightLiquidGlass
-import com.music.aurelis.ui.components.liquidGlassRim
 import com.music.aurelis.data.LocalGroup
 import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.OfflinePlaylists
@@ -335,16 +331,7 @@ internal fun LazyListScope.localFolderItems(
             state.tab = selected
             folder.onTabSelected?.invoke(selected)
         }
-        // BitChord's original folder selector; the inline library uses the same control.
-        SegmentedControl(
-            options = tabs.map { it.label() },
-            selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
-            onSelect = { index -> onSelect(tabs[index]) },
-            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp)
-                .then(if (tabs == LocalFolderTab.DEVICE || tabs == LocalFolderTab.DEVICE_HOME) {
-                    Modifier.liquidGlassRim(RoundedCornerShape(18.dp))
-                } else Modifier),
-        )
+        LocalMusicCategories(tabs, state.tab.takeIf { it in tabs } ?: tabs.firstOrNull() ?: return@item, onSelect)
     }
 
     if (state.tab == LocalFolderTab.HOME && query.isBlank()) return
@@ -643,17 +630,16 @@ private fun LocalMusicHeader(
         contentColor = colors.surface,
     )
     Column(
-        Modifier.fillMaxWidth().background(sectionTint).padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().background(sectionTint).padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Keep the source visible on every tab, without a large hero or cover.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Rounded.Folder, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(17.dp))
             Text(
                 stringResource(R.string.local_music),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onSurfaceVariant,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.onSurface,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (canRead && !loading) Text(
@@ -713,49 +699,21 @@ private fun LocalMusicCategories(
     onSelect: (LocalFolderTab) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = PAGE_GUTTER),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         tabs.forEach { tab ->
             val active = tab == selected
-            val fill by animateColorAsState(
-                if (active) colors.onSurface.copy(alpha = 0.14f) else colors.onSurface.copy(alpha = 0.04f),
-                animationSpec = if (reduceMotion) snap() else tween(160),
-                label = "local category fill",
-            )
-            val tint by animateColorAsState(
-                if (active) colors.onSurface else colors.onSurfaceVariant,
-                animationSpec = if (reduceMotion) snap() else tween(160),
-                label = "local category tint",
-            )
-            val shape = RoundedCornerShape(50)
-            Row(
-                Modifier.lightweightLiquidGlass(shape, fill).then(
-                    if (active) Modifier.background(fill, shape) else Modifier,
-                )
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                Modifier.heightIn(min = 48.dp)
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    when (tab) {
-                        LocalFolderTab.HOME -> Icons.Rounded.Home
-                        LocalFolderTab.SONGS -> Icons.Rounded.MusicNote
-                        LocalFolderTab.ARTISTS -> Icons.Rounded.Person
-                        LocalFolderTab.ALBUMS -> Icons.Rounded.Album
-                        LocalFolderTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
-                        LocalFolderTab.FOLDERS -> Icons.Rounded.Folder
-                    },
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(19.dp),
-                )
-                Text(tab.label(), color = tint, style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                Text(tab.label(), color = if (active) AccentRed else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
             }
         }
     }

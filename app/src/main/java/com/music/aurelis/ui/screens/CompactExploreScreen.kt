@@ -135,6 +135,12 @@ internal fun CompactExploreScreen(
     val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
+    val publishedPicks by Aui2SurfaceCoordinator.searchRecommendations.collectAsStateWithLifecycle()
+    val picks = remember(aiEnabled, publishedPicks) {
+        if (!aiEnabled) emptyList() else publishedPicks.asSequence()
+            .filter { it.title.isNotBlank() }.distinctBy { it.localUri ?: it.videoId }.take(12).toList()
+    }
+    val picksTitle = stringResource(R.string.compact_search_ai_recommended)
     val publishedGenres by Aui2SurfaceCoordinator.preferredGenres.collectAsStateWithLifecycle()
     val genresAllowed by AppSettings.replayGenres.collectAsStateWithLifecycle()
     val revision by ArtistFacts.revision.collectAsStateWithLifecycle()
@@ -257,6 +263,21 @@ internal fun CompactExploreScreen(
                         )
                     }
                 }
+            if (activeFilter == null && picks.isNotEmpty()) {
+                item(key = "explore:aurelis_picks") {
+                    val current = remember(picks, currentSong) { playingRowMatcher(picks, currentSong) }
+                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+                        CompactSectionHeader(title = picksTitle)
+                        AppleMusicTopSongsList(
+                            songs = picks,
+                            isCurrentRow = current,
+                            isPlaying = isPlaying,
+                            onSongClick = { index -> onSongClick(picks, index, picksTitle) },
+                            onSongMoreClick = onSongLongPress,
+                        )
+                    }
+                }
+            }
                 if (collections.fromArtists.isNotEmpty()) {
                     item(key = "explore:artists") {
                         ExploreShelf(

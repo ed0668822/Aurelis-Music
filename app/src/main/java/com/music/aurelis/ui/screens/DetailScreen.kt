@@ -525,7 +525,14 @@ fun DetailScreen(
                 // math honest once the width it's fed is no longer guaranteed to be
                 // the narrow one it was written for.
                 val artHeight = (maxWidth / ARTIST_PHOTO_RATIO).coerceAtMost(maxHeight * 0.6f)
+                val libraryRoot = when (page.browseId) {
+                    "local:downloads", CACHE_FOLDER_BROWSE_ID,
+                    com.music.aurelis.data.webdav.WebDavConfig.BROWSE_ID,
+                    com.music.aurelis.data.smb.SmbConfig.BROWSE_ID -> true
+                    else -> false
+                }
                 val sleeveSize = (maxWidth * SLEEVE_FRACTION).coerceAtMost(maxHeight * SLEEVE_MAX_HEIGHT)
+                    .let { if (libraryRoot) it.coerceAtMost(84.dp) else it }
                 val coverHeight = if (isArtist) artHeight else sleeveSize
                 if (tinted && reorder == null) {
                     // Full-screen artwork extends to both edges, behind the legible square sleeve.
@@ -589,6 +596,7 @@ fun DetailScreen(
                     ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
                 } else {
                     ReleaseHeader(
+                        libraryRoot = libraryRoot,
                         page = page,
                         palette = palette,
                         sleeveSize = sleeveSize,
@@ -935,6 +943,7 @@ fun DetailScreen(
 /** A centred sleeve on an edge-to-edge wash. Its measured bounds survive image failures. */
 @Composable
 private fun ReleaseHeader(
+    libraryRoot: Boolean,
     page: DetailPage,
     palette: ArtworkPalette,
     sleeveSize: Dp,
@@ -962,7 +971,7 @@ private fun ReleaseHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = topBarContentPadding(), bottom = CompactSpacing.Section),
+            .padding(top = topBarContentPadding(), bottom = if (libraryRoot) 12.dp else CompactSpacing.Section),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -995,10 +1004,11 @@ private fun ReleaseHeader(
                 )
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(if (libraryRoot) 8.dp else 20.dp))
         Text(
             text = page.title,
-            style = CompactCatalog.pageTitle,
+            style = if (libraryRoot) MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                else CompactCatalog.pageTitle,
             color = palette.onBackground,
             textAlign = TextAlign.Center,
             maxLines = 3,

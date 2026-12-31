@@ -49,7 +49,7 @@ import com.music.aurelis.data.model.playingRowMatcher
 import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.components.MessageState
 import com.music.aurelis.ui.components.ROW_DIVIDER_INSET
-import com.music.aurelis.ui.components.SearchField
+import com.music.aurelis.ui.components.EditorialSearchField
 import com.music.aurelis.ui.components.SongRow
 import com.music.aurelis.ui.components.songListSkeleton
 
@@ -128,12 +128,12 @@ fun HistoryScreen(
                             modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SearchField(
+                            EditorialSearchField(
                                 query = query,
                                 onQueryChange = { query = it },
                                 onSubmit = {},
                                 placeholder = stringResource(R.string.search_hint),
-                                modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp),
+                                modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                             )
                             Box(
                                 modifier = Modifier
@@ -152,7 +152,7 @@ fun HistoryScreen(
                                     contentDescription = stringResource(
                                         if (asGrid) R.string.history_show_list else R.string.history_show_grid,
                                     ),
-                                    tint = if (asGrid) AccentRed else MaterialTheme.colorScheme.onSurface,
+                                    tint = AccentRed,
                                     modifier = Modifier.size(18.dp),
                                 )
                             }

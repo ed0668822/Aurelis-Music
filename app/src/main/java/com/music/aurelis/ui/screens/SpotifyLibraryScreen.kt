@@ -96,12 +96,12 @@ fun SpotifyLibraryScreen(
                     painter = painterResource(Res.drawable.spotify_logo),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(28.dp),
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.spotify),
-                    style = MaterialTheme.typography.displayLarge,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             }
@@ -137,7 +137,7 @@ fun SpotifyLibraryScreen(
                     Text(
                         text = message,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -159,7 +159,7 @@ fun SpotifyLibraryScreen(
             } else {
                 items(playlists.chunked(2), key = { "grid:${it.first().id}" }) { pair ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         pair.forEach { playlist ->
@@ -190,7 +190,7 @@ private fun LibraryRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -198,7 +198,7 @@ private fun LibraryRow(
             model = imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)),
         )
         Column(Modifier.weight(1f)) {
             Text(
@@ -211,7 +211,7 @@ private fun LibraryRow(
             if (subtitle.isNotBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

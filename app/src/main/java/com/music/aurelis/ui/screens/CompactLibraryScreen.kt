@@ -24,11 +24,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +40,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -714,7 +711,6 @@ fun CompactLibraryScreen(
 
             if (categoryRows.isNotEmpty()) {
                 item(key = "library:summary_controls") {
-                    Spacer(Modifier.height(CompactSpacing.GutterMd))
                     LibraryEditorialCategoryList(rows = categoryRows)
                 }
             }
@@ -1175,7 +1171,7 @@ fun CompactLibraryCategoryScreen(
         val gridColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
         LazyColumn(
             contentPadding = contentPadding,
-            verticalArrangement = if (isTrackCategory) Arrangement.Top else Arrangement.spacedBy(CompactSpacing.GutterMd),
+            verticalArrangement = if (isTrackCategory) Arrangement.Top else Arrangement.spacedBy(CompactSpacing.GutterSm),
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("compact_library_category_${kind.name.lowercase()}"),
@@ -1544,98 +1540,34 @@ private fun androidx.compose.foundation.lazy.LazyListScope.categoryGridContent(
     }
 }
 
-/**
- * Compact 2-column category grid for Library:
- * crimson accent icons, readable wrapping titles, tabular counts, and clean odd-row alignment.
- */
+/** Shortcuts open their existing routes. The last visited destination stays highlighted. */
 @Composable
 private fun LibraryEditorialCategoryList(
     rows: List<LibraryCategoryRowEntry>,
     modifier: Modifier = Modifier,
 ) {
-    val bgLuminance = MaterialTheme.colorScheme.background.luminance()
-    val dark = bgLuminance < 0.5f
-    val accent = if (dark) Color(0xFFFA2D48) else Color(0xFFE01E3A)
-    val tileBg = if (dark) {
-        Color(0xFF141416)
-    } else if (bgLuminance > 0.9f) {
-        Color(0xFFF2F2F5)
-    } else {
-        Color.White
-    }
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = CompactSpacing.PageMargin)
-            .testTag("library_editorial_category_list"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    var lastVisited by rememberSaveable { mutableStateOf<String?>(null) }
+    LazyRow(
+        modifier = modifier.fillMaxWidth().testTag("library_editorial_category_list"),
+        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        rows.chunked(2).forEach { pair ->
-            Row(
+        items(rows, key = { it.id }) { entry ->
+            val active = entry.id == lastVisited
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .heightIn(min = 48.dp)
+                    .clickable {
+                        lastVisited = entry.id
+                        entry.onClick()
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                pair.forEach { entry ->
-                    LibraryCategoryTile(
-                        entry = entry,
-                        accent = accent,
-                        tileBg = tileBg,
-                        shape = shape,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LibraryCategoryTile(
-    entry: LibraryCategoryRowEntry,
-    accent: Color,
-    tileBg: Color,
-    shape: RoundedCornerShape,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .background(tileBg)
-            .pressScale(pressedScale = 0.97f)
-            .clickable(onClick = entry.onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = entry.icon,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(18.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                softWrap = true,
-            )
-            val countText = entry.countLabel ?: entry.count?.toString()
-            if (countText != null) {
                 Text(
-                    text = countText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = entry.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = if (active) AccentRed else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
             }

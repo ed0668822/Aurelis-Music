@@ -23,7 +23,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.LibraryViewType
-import com.music.aurelis.ui.components.EditorialSegmentedControl
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.text.font.FontWeight
+import com.music.aurelis.ui.theme.AccentRed
 
 internal data class LibraryOption(val id: String, val title: String)
 
@@ -89,15 +92,27 @@ internal fun LibraryLayoutEditor(
 
 @Composable
 internal fun LibraryViewSelector(id: String, selected: LibraryViewType) {
-    EditorialSegmentedControl(
-        options = listOf(
-            LibraryViewType.LIST to stringResource(R.string.list_view),
-            LibraryViewType.GRID to stringResource(R.string.grid_view),
-        ),
-        selected = selected,
-        onSelect = { AppSettings.setLibraryView(id, it) },
-        modifier = Modifier.padding(vertical = 8.dp).testTag("library_view_$id"),
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().selectableGroup()
+            .padding(horizontal = 16.dp).testTag("library_view_$id"),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        listOf(LibraryViewType.LIST, LibraryViewType.GRID).forEach { mode ->
+            val active = selected == mode
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp)
+                    .selectable(active, role = Role.Tab) { AppSettings.setLibraryView(id, mode) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(if (mode == LibraryViewType.LIST) R.string.list_view else R.string.grid_view),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (active) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                )
+            }
+        }
+    }
 }
 
 @Composable
