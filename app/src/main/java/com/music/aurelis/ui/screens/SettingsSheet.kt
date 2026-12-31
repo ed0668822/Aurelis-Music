@@ -259,6 +259,8 @@ fun SettingsScreen(
     section: SettingsCategory? = null,
     /** Opens one category as a page of its own. */
     onOpenSection: (SettingsCategory) -> Unit = {},
+    searchTarget: String? = null,
+    onSearchTarget: (SettingsCategory, String) -> Unit = { category, _ -> onOpenSection(category) },
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     onClose: () -> Unit = {},
@@ -581,7 +583,7 @@ fun SettingsScreen(
     // A category page shows all of its rows, so it searches for nothing. The
     // main page searches every category at once: typed into, it lays out the
     // rows that answer from all of them, as the single page Settings once was.
-    val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
+    val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null, target = searchTarget)
     val searching = section == null && searchQuery.isNotBlank()
     val lockCategoryTitle = stringResource(SettingsCategory.LOCK_SCREEN.title)
     val sourcesTitle = stringResource(R.string.source)
@@ -595,9 +597,11 @@ fun SettingsScreen(
             searchQuery.trim().equals(lockCategoryTitle, ignoreCase = true) ||
             searchQuery.trim().equals(fontsCategoryTitle, ignoreCase = true)
         )
-    fun shows(category: SettingsCategory) =
-        (category != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS) &&
+    fun shows(category: SettingsCategory): Boolean {
+        search.category = category
+        return (category != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS) &&
             (section == category || (searching && !exactDestinationSearch))
+    }
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -765,6 +769,9 @@ fun SettingsScreen(
             )
             return@SettingsPageLayout
         }
+        search.category = null
+        search.hits.clear()
+        search.anyMatch = false
         if (section == null) {
             val settingsFocus = LocalFocusManager.current
             SettingsSearchBox(searchQuery) { searchQuery = it }
@@ -782,17 +789,17 @@ fun SettingsScreen(
             val partySize = party.members.size.takeIf { party.inParty && it > 1 }
             val partyTint = settingsIconColor(0xFFBA68C8, 0xFF6A1B9A)
             if (!searching) {
-                SettingsGroup(topSpacing = 8.dp) {
+                SettingsGroup(topSpacing = 12.dp) {
                     SettingsProfileCard(
                         title = profileTitle.ifBlank {
                             if (signedIn) accountTitle else stringResource(R.string.local_profile_title)
                         },
-                        subtitle = profileSubtitle.takeIf { signedIn || profileTitle.isNotBlank() },
+                        subtitle = settingsDistinctions() ?: profileSubtitle.takeIf { signedIn || profileTitle.isNotBlank() },
                         avatarUrl = avatarUrl,
                         onClick = onAccountScrobbling,
                     )
                 }
-                // Primary quick-access destinations unified into one Mornye-style grouped card.
+                SettingsCategoryList(onOpen = onOpenSection)
                 SettingsGroup(topSpacing = 24.dp) {
                     SettingsDestination(
                         icon = R.drawable.settings_music_sources,
@@ -806,21 +813,12 @@ fun SettingsScreen(
                             icon = R.drawable.settings_listen_together,
                             tint = partyTint,
                             title = partyTitle,
-                            // Only a live party is worth a second line here.
                             status = partyStatus,
                             badge = partySize?.toString(),
                             onClick = onListenTogether,
                         )
                     }
-                    RowDivider(leadingIcon = true)
-                    SettingsDestination(
-                        icon = SettingsCategory.LOCK_SCREEN.glyph,
-                        tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
-                        title = stringResource(SettingsCategory.LOCK_SCREEN.title),
-                        onClick = { onOpenSection(SettingsCategory.LOCK_SCREEN) },
-                    )
                 }
-                SettingsCategoryList(onOpen = onOpenSection)
             } else {
                 SearchableSettingsGroup(search, topSpacing = 12.dp) {
                     val sourcesSubtitle = stringResource(R.string.sources_subtitle)
@@ -2391,6 +2389,7 @@ fun SettingsScreen(
         // On the main page it is listed with the categories; here it answers
         // a search.
         if (searching && watchAvailable) {
+            search.category = null
             SearchableSettingsGroup(search) {
                 row(stringResource(R.string.wear_os_section), "watch", "wear os", "galaxy watch", "pixel watch", "install") {
                     WearOsSettingsRow(onClick = onWearOs)
@@ -2711,6 +2710,39 @@ fun SettingsScreen(
 
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
+        if (searching && !exactDestinationSearch) {
+            val focus = LocalFocusManager.current
+            for (category in SettingsCategory.entries) {
+                if (category == SettingsCategory.DOWNLOADS && !AurelisFeatures.DOWNLOADS_SETTINGS) continue
+                if (category == SettingsCategory.LOCK_SCREEN || category == SettingsCategory.FONTS ||
+                    category == SettingsCategory.INTELLIGENCE) continue
+                val name = stringResource(category.title)
+                val rank = settingsScore(search.needle, listOf(name))
+                if (rank < Int.MAX_VALUE) search.hits.add(SettingsSearch.Hit(category, name, rank))
+            }
+            val results = search.hits.sortedBy { it.score }.distinctBy { it.category to it.label }
+            if (results.isNotEmpty()) {
+                search.anyMatch = true
+                SettingsGroup(topSpacing = 12.dp) {
+                    results.forEachIndexed { index, hit ->
+                        if (index > 0) RowDivider(leadingIcon = true)
+                        val category = hit.category
+                        val name = stringResource(category.title)
+                        SettingsDestination(
+                            icon = category.glyph,
+                            tint = settingsIconColor(category.darkIcon, category.lightIcon),
+                            title = hit.label,
+                            status = name.takeUnless { it == hit.label },
+                            onClick = {
+                                focus.clearFocus()
+                                if (name == hit.label) onOpenSection(category)
+                                else onSearchTarget(category, hit.label)
+                            },
+                        )
+                    }
+                }
+            }
+        }
         if (searching && !search.anyMatch) {
             MessageState(stringResource(R.string.settings_search_empty, searchQuery))
         }
@@ -3478,20 +3510,27 @@ private class SettingsSearch(
     query: String,
     /** Drawing one category's page rather than the main one: its top bar names it. */
     val inPage: Boolean = false,
+    val target: String? = null,
 ) {
-    // Trimmed, because a trailing space is a typo rather than a search for
-    // something ending in one — and on a phone keyboard it is one keystroke
-    // away from every word typed.
-    private val needle = query.trim()
-
+    private val queryBlank = query.isBlank()
+    val needle = settingsKey(query)
+    var category: SettingsCategory? = null
     var anyMatch = false
-        private set
-
-    fun matches(vararg keywords: String?): Boolean {
-        val hit = needle.isEmpty() ||
-            keywords.any { it?.contains(needle, ignoreCase = true) == true }
-        if (hit) anyMatch = true
-        return hit
+    data class Hit(val category: SettingsCategory, val label: String, val score: Int)
+    val hits = mutableListOf<Hit>()
+    fun matches(header: String?, vararg keywords: String?): Boolean {
+        if (inPage || queryBlank) return true
+        val values = keywords.filterNotNull() + listOfNotNull(header)
+        val score = settingsScore(needle, values)
+        if (score == Int.MAX_VALUE) return false
+        anyMatch = true
+        val destination = category
+        if (destination != null && destination != SettingsCategory.INTELLIGENCE) {
+            val label = values.firstOrNull() ?: return false
+            hits.add(Hit(destination, label, score))
+            return false
+        }
+        return true
     }
 }
 
@@ -3500,7 +3539,7 @@ private class SettingsGroupScope(
     private val search: SettingsSearch,
     private val header: String?,
 ) {
-    class Entry(val divided: Boolean, val content: @Composable () -> Unit)
+    class Entry(val label: String?, val divided: Boolean, val content: @Composable () -> Unit)
 
     val entries = mutableListOf<Entry>()
 
@@ -3521,7 +3560,7 @@ private class SettingsGroupScope(
     ) {
         // The header counts for every row beneath it: searching "playback"
         // should turn up the playback group entire, not nothing at all.
-        if (search.matches(header, *keywords)) entries += Entry(divided, content)
+        if (search.matches(header, *keywords)) entries += Entry(keywords.firstOrNull(), divided, content)
     }
 }
 
@@ -3567,7 +3606,9 @@ private inline fun SearchableSettingsGroup(
                 // has nothing to sit under, so it is given that room back.
                 index == 0 && !entry.divided -> Spacer(Modifier.height(10.dp))
             }
-            entry.content()
+            if (search.inPage && search.target != null && search.target == entry.label) {
+                SettingsSpotlight(search.target, entry.content)
+            } else entry.content()
         }
     }
 }
@@ -3917,14 +3958,16 @@ internal fun SliderRow(
             valueRange = valueRange,
             steps = steps,
             colors = colors,
-            // Bare track: the step ticks and the end-stop dot are noise when the
-            // value is already spelled out on the line above.
+            thumb = {
+                Box(Modifier.size(width = 36.dp, height = 24.dp)
+                    .background(if (sheetStyle) Color.White else MaterialTheme.colorScheme.primary, CircleShape))
+            },
             track = { state ->
                 SliderDefaults.Track(
                     sliderState = state,
                     colors = colors,
                     drawStopIndicator = null,
-                    drawTick = { _, _ -> },
+                    modifier = Modifier.height(6.dp),
                 )
             },
             modifier = Modifier.padding(start = if (sheetStyle) 0.dp else ICON_SIZE + ICON_GAP),
@@ -3967,7 +4010,8 @@ internal fun SegmentedControl(
     enabled: Boolean = true,
     disabled: Set<Int> = emptySet(),
 ) {
-    PillSegmentedControl(options, selectedIndex, onSelect, modifier, enabled, disabled)
+    val surface = if (LocalSettingsSheetStyle.current) modifier.settingsGlass(CircleShape) else modifier
+    PillSegmentedControl(options, selectedIndex, onSelect, surface, enabled, disabled)
 }
 
 // ---- Pages ------------------------------------------------------------------
@@ -4009,10 +4053,10 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 }
 
 private val settingsCategoryGroups = listOf(
-    listOf(SettingsCategory.APPEARANCE, SettingsCategory.FONTS, SettingsCategory.LANGUAGE),
-    listOf(SettingsCategory.PLAYBACK, SettingsCategory.AUDIO_QUALITY, SettingsCategory.LYRICS),
-    listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.DOWNLOADS, SettingsCategory.STORAGE),
-    listOf(SettingsCategory.INTELLIGENCE, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE),
+    listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYBACK, SettingsCategory.LYRICS, SettingsCategory.LOCK_SCREEN),
+    listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.STORAGE, SettingsCategory.DOWNLOADS),
+    listOf(SettingsCategory.AUDIO_QUALITY, SettingsCategory.INTELLIGENCE, SettingsCategory.PERFORMANCE),
+    listOf(SettingsCategory.FONTS, SettingsCategory.LANGUAGE, SettingsCategory.CONTENT_PREFERENCES),
     listOf(SettingsCategory.YOUR_DATA, SettingsCategory.MISCELLANEOUS),
 )
 

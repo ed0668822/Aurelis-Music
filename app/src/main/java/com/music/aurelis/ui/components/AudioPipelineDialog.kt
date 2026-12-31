@@ -73,6 +73,7 @@ import com.music.aurelis.playback.audio.LosslessOutput
 import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
 import com.music.aurelis.playback.dsd.DsdFilter
 import com.music.aurelis.playback.dsd.DsdFormat
+import com.music.aurelis.playback.equalizer.MornyeEqualizerStore
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.isActive
 import java.util.Locale
@@ -185,8 +186,8 @@ fun AudioPipelineDialog(
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
     val bitPerfect by BitPerfectOutput.status.collectAsStateWithLifecycle()
 
-    val eqEnabled by AppSettings.equalizerEnabled.collectAsStateWithLifecycle()
-    val eqPreset by AppSettings.equalizerPreset.collectAsStateWithLifecycle()
+    val eqState by MornyeEqualizerStore.state.collectAsStateWithLifecycle()
+    val eqEnabled = eqState.settings.enabled
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val loudnessNormalization by AppSettings.loudnessNormalization.collectAsStateWithLifecycle()
 
@@ -439,10 +440,12 @@ fun AudioPipelineDialog(
             val pcmFormat = outputStatus.dspFormat
             val dspRate = outputStatus.actualSampleRateHz ?: pcmRateHz
             val dspRateText = dspRate?.let(::rateText) ?: "—"
-            val eqPresetText = if (eqEnabled) {
-                eqPreset.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
-            } else {
-                "Flat"
+            val eqPresetText = when {
+                bitPerfect.active || !outputStatus.dspAvailable -> "Bypassed"
+                !eqEnabled -> "Off"
+                eqState.matchedPreset != null -> eqState.matchedPreset!!.name
+                eqState.settings.parametric -> "Parametric (${eqState.settings.filters.size})"
+                else -> "Custom (${eqState.settings.gains.size}-band)"
             }
             val stereoExpandText = if (spatialAudio) "250%" else "100%"
             val buffersText = outputStatus.bufferSize?.let { size ->

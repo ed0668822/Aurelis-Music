@@ -6,12 +6,7 @@ package com.music.aurelis.ui.screens
 
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.draw.alpha
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -88,7 +83,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
-import com.music.aurelis.ui.theme.AurelisPalette
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import com.music.aurelis.ui.theme.LocalAmoledTheme
 import kotlin.math.PI
 import kotlin.math.sin
@@ -149,11 +145,7 @@ internal fun SettingsPageLayout(
                 .imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val collapseAt = with(LocalDensity.current) { 48.dp.toPx() }
-            val collapsed by remember(scrollState, collapseAt) {
-                derivedStateOf { scrollState.value > collapseAt }
-            }
-            SettingsPanelHeader(title, root, onNavigateBack, collapsed = collapsed)
+            SettingsPanelHeader(title, root, onNavigateBack)
             if (studioLayout) {
                 val backdrop = rememberLayerBackdrop()
                 val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
@@ -168,7 +160,7 @@ internal fun SettingsPageLayout(
                             .verticalScroll(scrollState)
                             .padding(bottom = 24.dp),
                     ) {
-                        if (drawLargeTitle) SettingsLargeTitle(title)
+                        if (drawLargeTitle) Spacer(Modifier.size(4.dp))
                         key(destinationKey) { content() }
                     }
                     CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
@@ -192,7 +184,7 @@ internal fun SettingsPageLayout(
                         .verticalScroll(scrollState)
                         .padding(bottom = 24.dp),
                 ) {
-                    if (drawLargeTitle) SettingsLargeTitle(title)
+                    if (drawLargeTitle) Spacer(Modifier.size(4.dp))
                     key(destinationKey) { content() }
                 }
                 Box(Modifier.widthIn(max = SettingsReadingWidth).fillMaxWidth()) {
@@ -235,36 +227,40 @@ private fun SettingsPanelHeader(
     title: String,
     root: Boolean,
     onNavigateBack: () -> Unit,
-    collapsed: Boolean,
 ) {
-    // Every page has the same large-to-small header, not only the root.
-    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val titleAlpha by animateFloatAsState(
-        if (collapsed) 1f else 0f,
-        tween(if (reduceAnimation || !android.animation.ValueAnimator.areAnimatorsEnabled()) 0 else 180),
-        label = "settings title",
-    )
+    val dismiss = androidx.compose.runtime.rememberUpdatedState(onNavigateBack)
+    val drag = if (!root) Modifier else Modifier.pointerInput(Unit) {
+        var distance = 0f
+        detectVerticalDragGestures(
+            onDragStart = { distance = 0f },
+            onDragCancel = { distance = 0f },
+            onDragEnd = { if (distance >= 72.dp.toPx()) dismiss.value() },
+        ) { change, delta ->
+            distance = (distance + delta).coerceAtLeast(0f)
+            change.consume()
+        }
+    }
     Row(
-        Modifier.widthIn(max = SettingsReadingWidth).fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .heightIn(min = 44.dp),
+        Modifier.widthIn(max = SettingsReadingWidth).fillMaxWidth().then(drag)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!root) SettingsHeaderButton(root = false, onClick = onNavigateBack)
-        else Spacer(Modifier.size(44.dp))
         Text(
             title,
-            Modifier.weight(1f).alpha(titleAlpha)
-                .then(if (!collapsed) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }),
+            Modifier.weight(1f).semantics { heading() }
+                .padding(start = if (root) 4.dp else 0.dp),
             color = MaterialTheme.colorScheme.onSurface,
-            style = SettingsBody.copy(fontWeight = FontWeight.SemiBold),
-            textAlign = TextAlign.Center,
+            style = if (root) SettingsBody.copy(fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+                else SettingsBody.copy(fontWeight = FontWeight.SemiBold),
+            textAlign = if (root) TextAlign.Start else TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (root) SettingsHeaderButton(root = true, onClick = onNavigateBack)
-        else Spacer(Modifier.size(44.dp))
+        else Spacer(Modifier.size(48.dp))
     }
 }
 
@@ -282,7 +278,7 @@ internal fun SettingsLargeTitle(title: String) {
 private fun SettingsHeaderButton(root: Boolean, onClick: () -> Unit) {
     val description = stringResource(if (root) R.string.close else R.string.back)
     Box(
-        Modifier.size(44.dp).settingsGlass(CircleShape, button = true)
+        Modifier.size(48.dp).settingsGlass(CircleShape, button = true)
             .semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -316,7 +312,7 @@ internal fun SettingsSearchBox(query: String, onQueryChange: (String) -> Unit) {
         decorationBox = { field ->
             Row(
                 Modifier.fillMaxWidth().settingsGlass(RoundedCornerShape(28.dp))
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = 12.dp, end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -330,7 +326,7 @@ internal fun SettingsSearchBox(query: String, onQueryChange: (String) -> Unit) {
                 }
                 if (query.isNotEmpty()) {
                     Box(
-                        Modifier.size(44.dp).clip(CircleShape)
+                        Modifier.size(48.dp).clip(CircleShape)
                             .clickable(role = Role.Button) { onQueryChange("") },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -355,12 +351,12 @@ internal fun SettingsProfileCard(
     val palette = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 104.dp).padding(horizontal = 20.dp, vertical = 16.dp),
+            .heightIn(min = 104.dp).padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(palette.surfaceContainerHighest),
+            Modifier.size(56.dp).clip(CircleShape).background(palette.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
             SettingsGlyph(R.drawable.settings_profile, palette.onSurfaceVariant, Modifier.size(26.dp))
@@ -431,15 +427,18 @@ internal fun SettingsGlyph(
 }
 
 @Composable
-private fun Modifier.settingsGlass(shape: RoundedCornerShape, button: Boolean = false): Modifier {
+internal fun Modifier.settingsGlass(shape: androidx.compose.ui.graphics.Shape, button: Boolean = false): Modifier {
     // Settings chrome rests on the sheet's opaque surface; sampling that
     // same layer would create a rendering cycle. Keep one subtle, local fill.
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     val fill = colors.onSurface.copy(alpha = if (dark) 0.10f else 0.07f)
     val rim = colors.onSurface.copy(alpha = if (dark) 0.14f else 0.17f)
+    val sheen = androidx.compose.ui.graphics.Brush.verticalGradient(
+        listOf(rim, Color.Transparent, fill.copy(alpha = 0.035f))
+    )
     return clip(shape).background(if (button) fill else colors.surfaceContainer)
-        .border(0.5.dp, rim, shape)
+        .background(sheen).border(0.5.dp, rim, shape)
 }
 
 @Composable
@@ -497,7 +496,7 @@ internal fun IntelligenceProcessorGlyph(
  * One settings-only Mornye/iOS material and type system, shared by the root,
  * categories, ASI panels, standalone settings destinations and their overlays.
  * Dark sheets use the next grouped fill; AMOLED remains truly black. Respect
- * the chosen Aurelis font and Crimson accent; nothing leaks to the player.
+ * the chosen Aurelis font and settings-only selection tint; nothing leaks to the player.
  * Reference: MornyeSettingsTheme and MornyeTheme at f302810.
  */
 private val SettingsReadingWidth = 872.dp
@@ -521,7 +520,7 @@ internal fun MornyeSurfaceTheme(enabled: Boolean = true, content: @Composable ()
     val highest = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF48484A) else Color(0xFFE5E5EA)
     val text = if (dark) Color.White else Color.Black
     val muted = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
-    val accent = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
+    val accent = if (dark) Color(0xFF0A84FF) else Color(0xFF0066CC)
     val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF48484A) else Color(0xFFC6C6C8)
     val error = if (dark) Color(0xFFFF453A) else Color(0xFFD70015)
     val typography = MaterialTheme.typography.copy(

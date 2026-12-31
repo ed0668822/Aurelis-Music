@@ -369,7 +369,7 @@ class PrecisionAudioSinkTest {
     fun `precision stays active for a 5 point 1 stream`() {
         val fakeDelegate = FakeAudioSink()
         val equalizer = EqualizerProcessor().apply {
-            setTuning(enabled = true, curve = com.music.aurelis.playback.EqCurve.FLAT, balance = 0f)
+            setSettings(com.music.aurelis.playback.equalizer.MornyeEqualizerSettings(enabled = true, autoHeadroom = false, limiter = false))
         }
         val sink = createSink(
             fakeDelegate,
@@ -440,7 +440,7 @@ class PrecisionAudioSinkTest {
     @Test
     fun `the DSP chain is reached when it is switched on`() {
         val equalizer = EqualizerProcessor().apply {
-            setTuning(enabled = true, curve = com.music.aurelis.playback.EqCurve.FLAT, balance = 1f)
+            setSettings(com.music.aurelis.playback.equalizer.MornyeEqualizerSettings(enabled = true, balance = 1.0, autoHeadroom = false, limiter = false))
         }
         val fakeDelegate = FakeAudioSink()
         val sink = createSink(
@@ -1127,7 +1127,14 @@ class PrecisionAudioSinkTest {
         sink.configure(AudioSink.AudioSinkConfig.Builder(format).build())
 
         // Set high preamp (+6 dB ~= 2x gain)
-        eq.setTuning(enabled = true, com.music.aurelis.playback.EqCurve(FloatArray(10), FloatArray(10), 6.0f), balance = 0f)
+        eq.setSettings(
+            com.music.aurelis.playback.equalizer.MornyeEqualizerSettings(
+                enabled = true,
+                preamp = 6.0,
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
 
         val frameCount = 2048
         val inputBuffer = ByteBuffer.allocateDirect(frameCount * 2 * 4).order(ByteOrder.LITTLE_ENDIAN)
@@ -1165,7 +1172,14 @@ class PrecisionAudioSinkTest {
         sink.configure(AudioSink.AudioSinkConfig.Builder(format).build())
 
         // Set high preamp (+6 dB ~= 2x gain)
-        eq.setTuning(enabled = true, com.music.aurelis.playback.EqCurve(FloatArray(10), FloatArray(10), 6.0f), balance = 0f)
+        eq.setSettings(
+            com.music.aurelis.playback.equalizer.MornyeEqualizerSettings(
+                enabled = true,
+                preamp = 6.0,
+                autoHeadroom = false,
+                limiter = false,
+            ),
+        )
 
         val frameCount = 2048
         val inputBuffer = ByteBuffer.allocateDirect(frameCount * 2 * 2).order(ByteOrder.LITTLE_ENDIAN)

@@ -157,7 +157,8 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.AudioQuality
 import com.music.aurelis.data.settings.BitPerfectMode
 import com.music.aurelis.data.settings.permits
-import com.music.aurelis.data.settings.EqualizerMode
+import com.music.aurelis.playback.equalizer.MornyeAudioOutputKey
+import com.music.aurelis.playback.equalizer.MornyeEqualizerStore
 import com.music.aurelis.data.settings.OutputPcmMode
 import com.music.aurelis.data.sources.SourceKind
 import com.music.aurelis.data.sources.SourceResolver
@@ -1468,11 +1469,8 @@ class PlaybackService : MediaLibraryService() {
             isShuffleEnabled = { QueueShuffle.enabled.value },
             onToggleShuffle = ::toggleShuffleFromSession,
             onCycleRepeat = ::cycleRepeatFromSession,
-            onApplyEqCurve = { _, curve ->
-                AppSettings.setEqualizerEnabled(true)
-                val balance = AppSettings.equalizerBalance.value
-                equalizerProcessorA.setTuning(true, curve, balance)
-                equalizerProcessorB.setTuning(true, curve, balance)
+            onApplyEqCurve = { preset, _ ->
+                MornyeEqualizerStore.applyAui2Preset(preset)
             },
             onRefreshAutoPlay = ::refreshAutoplayIfQueueEmpty,
         )
@@ -8289,50 +8287,30 @@ class PlaybackService : MediaLibraryService() {
                 .collect { setupLoudness(player?.currentMediaItem?.mediaId) }
         }
         scope.launch {
-            // Explicit <Any, _>: these flows have mixed element types, and
-            // letting the reified vararg combine() infer T lands on an
-            // intersection type. Nothing is read out of the array — the
-            // equaliser reads the settings it wants directly — because seven
-            // sources of one curve is seven chances to destructure them in the
-            // wrong order.
-            combine<Any, Unit>(
-                AppSettings.equalizerEnabled,
-                AppSettings.equalizerMode,
-                AppSettings.equalizerToneX,
-                AppSettings.equalizerToneY,
-                AppSettings.equalizerFocused,
-                AppSettings.equalizerBalance,
-                AppSettings.equalizerBands,
-            ) { }.collect { applyEqualizer() }
+            AudioOutputStatus.current
+                .map { snapshot -> MornyeAudioOutputKey.fromRoute(snapshot.routeKind, snapshot.deviceName) }
+                .distinctUntilChanged()
+                .collect { outputKey ->
+                    MornyeEqualizerStore.updateActiveOutput(outputKey)
+                }
+        }
+        scope.launch {
+            MornyeEqualizerStore.state
+                .map { it.playing }
+                .distinctUntilChanged()
+                .collect { applyEqualizer() }
         }
     }
 
     /**
-     * Renders the equaliser settings into a curve and hands it to both
-     * processors.
-     *
-     * Both, and not just the audible one, for the reason [applySettings] gives:
-     * the idle player is the one the next transition starts a song on, and a
-     * blend whose two halves were equalised differently would sweep the curve in
-     * over the crossfade.
-     *
-     * The curve is built here rather than in the processor because working out
-     * the make-up attenuation walks the whole response ([EqCurve]), and the
-     * audio thread is the one place that must not do that.
+     * Pushes the active Mornye equalizer settings (general or current device profile,
+     * including loudness-matched A/B compare state) onto both playback decks so
+     * crossfades stay in lockstep with a single unified equalizer engine.
      */
     private fun applyEqualizer() {
-        val enabled = AppSettings.equalizerEnabled.value
-        val curve = when (AppSettings.equalizerMode.value) {
-            EqualizerMode.DYNAMIC -> toneCurve(
-                x = AppSettings.equalizerToneX.value,
-                y = AppSettings.equalizerToneY.value,
-                focused = AppSettings.equalizerFocused.value,
-            )
-            EqualizerMode.MANUAL -> manualCurve(AppSettings.equalizerBands.value)
-        }
-        val balance = AppSettings.equalizerBalance.value
-        equalizerProcessorA.setTuning(enabled, curve, balance)
-        equalizerProcessorB.setTuning(enabled, curve, balance)
+        val playing = MornyeEqualizerStore.state.value.playing
+        equalizerProcessorA.setSettings(playing)
+        equalizerProcessorB.setSettings(playing)
     }
 
     /**
