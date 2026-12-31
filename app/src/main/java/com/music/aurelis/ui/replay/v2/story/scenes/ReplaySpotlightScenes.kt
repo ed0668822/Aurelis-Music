@@ -12,6 +12,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,13 +84,15 @@ internal fun ArtistSpotlightScene(
     )
     Spacer(Modifier.height(10.dp))
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(302.dp)
             .shake(clock, reveal),
         contentAlignment = Alignment.Center,
     ) {
+        val diameter = minOf(maxWidth, maxHeight)
+        ReplayDial(palette, start = 160L, duration = reveal - 160L, modifier = Modifier.size(diameter))
         if (!clock.reduceMotion && runners.isNotEmpty()) {
             val step = ((reveal - 360L) / runners.size).coerceIn(180L, 380L)
             runners.forEachIndexed { index, artist ->
@@ -101,7 +107,7 @@ internal fun ArtistSpotlightScene(
                     fontSize = 28.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.graphicsLayer {
+                    modifier = Modifier.clearAndSetSemantics { }.graphicsLayer {
                         val p = window(clock.elapsed(), from, step)
                         alpha = if (p <= 0f || p >= 1f) 0f else sin(p * PI.toFloat())
                         val s = 0.72f + 0.45f * p
@@ -115,29 +121,18 @@ internal fun ArtistSpotlightScene(
         Burst(at = reveal + 260L, colors = confetti, modifier = Modifier.size(300.dp), seed = 9)
         ReplayCoverArt(
             url = top.artworkUrl,
-            contentDescription = top.title,
-            size = 286.dp,
-            shape = RoundedCornerShape(28.dp),
+            contentDescription = null,
+            size = diameter * 0.81f,
+            shape = CircleShape,
             palette = palette,
             modifier = Modifier
                 .breathe(clock, start = reveal + 700L)
-                .slam(clock, start = reveal, from = 2.2f),
+                .slam(clock, start = reveal, from = 1.35f),
         )
     }
 
     Spacer(Modifier.height(16.dp))
-    KineticText(
-        runs = listOf(ReplayHeadlineRun(top.title, bold = true)),
-        start = reveal + 280L,
-        style = TextStyle(
-            fontFamily = ReplayTypographyTokens.DisplayFamily,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = ReplayTypographyTokens.titleSize(compact = fontScale > 1.3f),
-        ),
-        color = palette.primaryInk,
-        center = true,
-        modifier = Modifier.semantics { heading() },
-    )
+    SpotlightTitle(top.title, palette, reveal, fontScale)
     Spacer(Modifier.height(8.dp))
     val playsText = context.resources.getQuantityString(
         R.plurals.replay_v2_plays_count,
@@ -176,17 +171,21 @@ internal fun TrackSpotlightScene(
     )
     Spacer(Modifier.height(12.dp))
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(302.dp)
             .shake(clock, reveal),
         contentAlignment = Alignment.Center,
     ) {
+        val sleeve = minOf(232.dp, maxWidth * 0.72f)
+        val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+        ReplayDial(palette, start = 100L, duration = reveal, modifier = Modifier.matchParentSize())
         // Mystery sleeve breathes until the reveal flips the real artwork in.
         Box(
             modifier = Modifier
-                .size(214.dp)
+                .size(sleeve * 0.91f)
+                .clearAndSetSemantics { }
                 .graphicsLayer {
                     val t = clock.elapsed()
                     alpha = if (clock.reduceMotion) 0f else 1f - window(t, reveal - 120L, 160L)
@@ -211,10 +210,10 @@ internal fun TrackSpotlightScene(
 
         Burst(at = reveal + 240L, colors = confetti, modifier = Modifier.size(310.dp), seed = 11)
         // Grooves and sleeve run on the same pausable scene clock as the hook.
-        Canvas(Modifier.size(202.dp).graphicsLayer {
+        Canvas(Modifier.size(sleeve * 0.94f).graphicsLayer {
             val p = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), reveal + 120L, 680L))
             alpha = p
-            translationX = size.width * 0.23f * p
+            translationX = direction * size.width * 0.34f * p
             if (!clock.reduceMotion) rotationZ = (clock.elapsed() - reveal).coerceAtLeast(0f) * 0.075f
         }) {
             val radius = size.minDimension / 2f
@@ -229,17 +228,17 @@ internal fun TrackSpotlightScene(
         }
         ReplayCoverArt(
             url = top.artworkUrl,
-            contentDescription = top.title,
-            size = 240.dp,
+            contentDescription = null,
+            size = sleeve,
             shape = RoundedCornerShape(ReplayLayoutTokens.ArtworkRadius),
             palette = palette,
             modifier = Modifier
                 .breathe(clock, start = reveal + 700L)
                 .graphicsLayer {
                     val slide = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), reveal + 120L, 680L))
-                    translationX = -size.width * 0.13f * slide
+                    translationX = -direction * size.width * 0.17f * slide
                     if (clock.reduceMotion) return@graphicsLayer
-                    rotationZ = -4f * slide
+                    rotationZ = -direction * 4f * slide
                     rotationY = 90f * (1f - easeOutCubic(window(clock.elapsed(), reveal, 400L)))
                     cameraDistance = 14f * density
                 }
@@ -248,31 +247,7 @@ internal fun TrackSpotlightScene(
     }
 
     Spacer(Modifier.height(14.dp))
-    if (!clock.reduceMotion) {
-        for (i in 1..top.title.length.coerceAtMost(TYPED_FELT)) {
-            clock.beat(reveal + TYPE_DELAY + i * TYPE_MS, Haptic.Tick)
-        }
-    }
-    val typedCount by remember(top.title, clock) {
-        derivedStateOf {
-            if (clock.reduceMotion) {
-                top.title.length
-            } else {
-                ((clock.elapsed() - reveal - TYPE_DELAY) / TYPE_MS).toInt().coerceIn(0, top.title.length)
-            }
-        }
-    }
-    Text(
-        text = top.title.take(typedCount),
-        color = palette.primaryInk,
-        fontFamily = ReplayTypographyTokens.DisplayFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = ReplayTypographyTokens.titleSize(compact = fontScale > 1.3f),
-        textAlign = TextAlign.Center,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.semantics { heading() },
-    )
+    SpotlightTitle(top.title, palette, reveal, fontScale)
     top.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
         Spacer(Modifier.height(6.dp))
         Text(
@@ -281,8 +256,6 @@ internal fun TrackSpotlightScene(
             fontFamily = ReplayTypographyTokens.BodyFamily,
             fontSize = ReplayTypographyTokens.bodySize(large = true),
             textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.enter(clock, start = reveal + 420L),
         )
     }
@@ -398,40 +371,94 @@ internal fun AlbumSpotlightScene(
     )
 }
 
-private const val TYPE_DELAY = 200L
-private const val TYPE_MS = 34L
-private const val TYPED_FELT = 32
+@Composable
+private fun SpotlightTitle(title: String, palette: ReplayPalette, reveal: Long, fontScale: Float) {
+    // One text layout preserves graphemes, bidirectional runs and screen reader focus.
+    Text(
+        text = title,
+        color = palette.primaryInk,
+        fontFamily = ReplayTypographyTokens.DisplayFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = ReplayTypographyTokens.titleSize(compact = fontScale > 1.3f || title.length > 32),
+        textAlign = TextAlign.Center,
+        modifier = Modifier.enter(LocalSlideClock.current, reveal, fromY = 18.dp, fromScale = 0.92f)
+            .semantics { heading() },
+    )
+}
 
 @Composable
 internal fun ReplayFive(snapshot: ReplaySnapshot, artists: Boolean, palette: ReplayPalette) {
     val clock = LocalSlideClock.current
     val rows = (if (artists) snapshot.artists else snapshot.tracks).take(5)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(if (artists) R.string.top_artists else R.string.top_songs), bold = true)),
         start = ReplayTimeline.LIST_MS, style = TextStyle(fontFamily = ReplayHeavyDisplayFamily, fontSize = 30.sp),
         color = palette.primaryInk, center = true,
     )
     rows.forEachIndexed { i, row ->
+        val winner = i == 0
         val cue = ReplayTimeline.cue(rows.lastIndex - i)
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().then(
-            if (i == 0) Modifier else Modifier.enter(clock, start = cue, fromX = if (artists) (-48).dp else 48.dp)
-        ),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val label = if (i == 0) Modifier.enter(clock, start = cue) else Modifier
-            Text((i + 1).toString(), modifier = label, fontFamily = ReplayHeavyDisplayFamily, fontSize = 32.sp,
-                color = if (i == 0) ReplayBrand.Rose else palette.primaryInk)
-            ReplayCoverArt(row.artworkUrl, null, if (i == 0) 76.dp else 56.dp,
+        val entrance = if (winner) {
+            // Keep the winning title visible during the countdown. Its number lands last.
+            Modifier
+        } else {
+            Modifier.enter(clock, start = cue, fromX = if (artists != rtl) (-40).dp else 40.dp)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .then(entrance)
+                .background(
+                    if (winner) ReplayBrand.Crimson else palette.surfaceElevated.copy(alpha = 0.84f),
+                    RoundedCornerShape(if (winner) 24.dp else 16.dp),
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .semantics(mergeDescendants = true) { },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = (i + 1).toString(),
+                modifier = if (winner) Modifier.slam(clock, start = cue, from = 1.45f) else Modifier,
+                fontFamily = ReplayHeavyDisplayFamily,
+                fontSize = if (winner) 32.sp else 24.sp,
+                color = if (winner) Color.White else palette.accent,
+            )
+            ReplayCoverArt(
+                row.artworkUrl, null, if (winner) 64.dp else 46.dp,
                 if (artists) CircleShape else RoundedCornerShape(10.dp), palette,
-                modifier = if (i != 0 || clock.reduceMotion) Modifier else Modifier.graphicsLayer {
+                modifier = if (!winner || clock.reduceMotion) Modifier else Modifier.graphicsLayer {
                     val remaining = 1f - ReplayTimeline.handoff(clock.elapsed())
-                    scaleX = 1f + 1.65f * remaining
+                    scaleX = 1f + 0.35f * remaining
                     scaleY = scaleX
-                    translationX = 76.dp.toPx() * remaining
-                    translationY = (rows.size - 1) * 32.dp.toPx() * remaining
-                })
-            Text(row.title, modifier = Modifier.weight(1f).then(label), color = palette.primaryInk, fontWeight = FontWeight.Black,
-                fontSize = if (i == 0) 23.sp else 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    rotationZ = (if (rtl) 1f else -1f) * 9f * remaining
+                },
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = row.title,
+                    color = if (winner) Color.White else palette.primaryInk,
+                    fontFamily = ReplayTypographyTokens.DisplayFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = if (winner) 22.sp else 17.sp,
+                )
+                if (winner && clock.reduceMotion) {
+                    // Static mode goes straight to the list. Retain the spotlight details.
+                    val context = LocalContext.current
+                    val plays = context.resources.getQuantityString(
+                        R.plurals.replay_v2_plays_count, row.plays.coerceAtLeast(1),
+                        ReplayFormatters.formatCount(row.plays.toLong()),
+                    )
+                    Text(
+                        text = listOfNotNull(
+                            row.subtitle?.takeIf { !artists && it.isNotBlank() },
+                            plays, ReplayFormatters.formatDuration(context, row.ms),
+                        ).joinToString(" · "),
+                        color = Color.White, fontSize = 14.sp,
+                    )
+                }
+            }
         }
     }
 }

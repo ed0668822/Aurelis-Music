@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -147,9 +148,9 @@ fun ReplaySceneContent(
     holder: String = "",
     memberSince: String? = null,
     globalRank: Int? = null,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val fontScale = LocalDensity.current.fontScale
-    val scrollState = androidx.compose.runtime.key(scene.id) { rememberScrollState() }
 
     Column(
         modifier = modifier
@@ -163,8 +164,8 @@ fun ReplaySceneContent(
         val artistRank = scene.kind == ReplaySceneKind.ARTIST
         val hasRank = (artistRank && snapshot.artists.size > 1) ||
             (scene.kind == ReplaySceneKind.TRACK && snapshot.tracks.size > 1)
-        val showRank = androidx.compose.runtime.remember(scene, hasRank, elapsedUsProvider) {
-            androidx.compose.runtime.derivedStateOf { hasRank && elapsedUsProvider() >= REPLAY_RANKED_LIST_US }
+        val showRank = androidx.compose.runtime.remember(scene, hasRank, reducedMotion, elapsedUsProvider) {
+            androidx.compose.runtime.derivedStateOf { hasRank && (reducedMotion || elapsedUsProvider() >= REPLAY_RANKED_LIST_US) }
         }
         if (showRank.value) ReplayFive(snapshot, artistRank, palette)
         else when (scene.kind) {

@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -142,7 +144,7 @@ fun inverseOf(curve: (Float) -> Float, y: Float): Float {
 
 // ── Layer Modifiers ──────────────────────────────────────────────────────────
 
-/** Arrives at [start] with soft overshoot, or fade-only when reduced motion is enabled. */
+/** Arrives at [start] with soft overshoot, or immediately when reduced motion is enabled. */
 fun Modifier.enter(
     clock: SlideClock,
     start: Long,
@@ -153,11 +155,11 @@ fun Modifier.enter(
     fromRotation: Float = 0f,
     haptic: Haptic? = Haptic.Tick,
 ): Modifier {
+    if (clock.reduceMotion) return this
     if (haptic != null) clock.beat(start + duration * 45L / 100L, haptic)
     return graphicsLayer {
         val p = window(clock.elapsed(), start, duration)
         alpha = easeOutCubic((p * 1.6f).coerceAtMost(1f))
-        if (clock.reduceMotion) return@graphicsLayer
         val e = easeOutBack(p)
         translationY = fromY.toPx() * (1f - e)
         translationX = fromX.toPx() * (1f - e)
@@ -175,12 +177,12 @@ fun Modifier.slam(
     duration: Long = 460L,
     from: Float = 2.4f,
 ): Modifier {
+    if (clock.reduceMotion) return this
     clock.beat(start + duration * 6L / 10L, Haptic.Slam)
     return graphicsLayer {
         val t = clock.elapsed()
         val p = window(t, start, duration)
         alpha = easeOutCubic((p * 2.2f).coerceAtMost(1f))
-        if (clock.reduceMotion) return@graphicsLayer
         val s = from + (1f - from) * easeOutBack(p, overshoot = 1.2f)
         scaleX = s
         scaleY = s
@@ -242,7 +244,9 @@ fun KineticText(
     }
     val gap = (style.fontSize.value * 0.22f).coerceAtLeast(3f).dp
     FlowRow(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = runs.joinToString(" ") { it.text }
+        },
         horizontalArrangement = if (center) {
             Arrangement.spacedBy(gap, Alignment.CenterHorizontally)
         } else {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -104,15 +106,22 @@ internal fun TimeScene(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(240.dp),
+            .heightIn(min = 300.dp),
         contentAlignment = Alignment.Center,
     ) {
+        ReplayDial(palette, reveal, countDuration, Modifier.matchParentSize())
         Spacer(Modifier.matchParentSize().drawBehind {
-            repeat(4) { i ->
-                val wave = if (clock.reduceMotion) (i + 1) / 5f else
-                    ((clock.elapsed() / 2600f + i / 4f) % 1f)
-                drawCircle(palette.accent.copy(alpha = 0.38f * (1f - wave)),
-                    size.minDimension * wave * 0.78f, style = Stroke(5.dp.toPx()))
+            val t = if (clock.reduceMotion) 0f else clock.elapsed() - landed
+            if (t <= 0f) return@drawBehind
+            repeat(3) { i ->
+                val wave = window(t, i * 180L, 1_200L)
+                if (wave > 0f && wave < 1f) {
+                    drawCircle(
+                        palette.accent.copy(alpha = 0.5f * (1f - wave)),
+                        size.minDimension * (0.24f + 0.36f * wave),
+                        style = Stroke(3.dp.toPx()),
+                    )
+                }
             }
         })
         Burst(at = landed, colors = confetti, modifier = Modifier.matchParentSize(), seed = 5)
@@ -129,6 +138,7 @@ internal fun TimeScene(
                     fontWeight = FontWeight.W900,
                     fontSize = ReplayTypographyTokens.heroFigureSize(finalText.length, fontScale),
                     letterSpacing = (-2).sp,
+                    textAlign = TextAlign.Center,
                 ),
                 color = palette.primaryInk,
                 format = { value ->
@@ -147,7 +157,10 @@ internal fun TimeScene(
                         scaleX = s
                         scaleY = s
                     }
-                    .semantics { heading() },
+                    .clearAndSetSemantics {
+                        heading()
+                        contentDescription = finalText
+                    },
             )
             if (totalMinutes >= 60L) {
                 Spacer(Modifier.height(6.dp))

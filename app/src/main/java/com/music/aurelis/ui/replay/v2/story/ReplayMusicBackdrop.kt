@@ -44,7 +44,7 @@ internal fun ReplayMusicBackdrop(
     if (reduceDynamicBlur) return
     val context = LocalContext.current
     Box(modifier.fillMaxSize().clipToBounds()) {
-        Crossfade(targetState = artworkUrl, animationSpec = tween(700), label = "replay-music-backdrop") { url ->
+        Crossfade(targetState = artworkUrl, animationSpec = tween(if (reducedMotion) 0 else 700), label = "replay-music-backdrop") { url ->
             if (url.isNullOrBlank()) return@Crossfade
             val request = remember(context, url) {
                 ImageRequest.Builder(context).data(url).size(Size(BLUR_DECODE_PX, BLUR_DECODE_PX)).build()

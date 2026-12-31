@@ -34,7 +34,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.runtime.DisposableEffect
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,14 +160,23 @@ fun ReplayStoryScreen(
     val viewConfig = LocalViewConfiguration.current
     val haptics = rememberHaptics()
     val coalescer = remember { ReplayHapticsCoalescer() }
-    val elapsedUsState = remember { mutableLongStateOf(0L) }
+    val elapsedUsState = remember(state.activeScene?.id, state.sceneTransitionNonce) {
+        mutableLongStateOf(sceneClock.elapsedUs)
+    }
 
     var isHolding by remember { mutableStateOf(false) }
     var controls by remember { mutableStateOf(false) }
     var rate by remember(sceneClock) { mutableStateOf(1f) }
     SideEffect { sceneClock.setStoryRate(rate) }
-    val accessibility = context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
-    val showTools = controls || state.paused || accessibility?.isTouchExplorationEnabled == true
+    val accessibility = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var exploring by remember(accessibility) { mutableStateOf(accessibility?.isTouchExplorationEnabled == true) }
+    DisposableEffect(accessibility) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { exploring = it }
+        accessibility?.addTouchExplorationStateChangeListener(listener)
+        onDispose { accessibility?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    val reducedMotion = perf.reducedMotion || exploring
+    val showTools = controls || state.paused || exploring
     LaunchedEffect(controls, state.paused, state.activeSceneIndex, isHolding) {
         if (controls && !state.paused && !isHolding) {
             delay(3200L)
@@ -179,7 +192,7 @@ fun ReplayStoryScreen(
     val binding = LocalReplayRank.current
     val globalRank = binding?.takeIf { it.signature.isNotBlank() && it.signature == state.snapshot?.signature }
         ?.let { replayGlobalRank(it.scope, it.result) }
-    val beats = remember(activeScene?.id, state.sceneTransitionNonce) { HapticBeats() }
+    val beats = remember(activeScene?.id, state.sceneTransitionNonce, reducedMotion) { HapticBeats() }
 
     var lastSceneIndex by remember { mutableIntStateOf(state.activeSceneIndex.coerceAtLeast(0)) }
     val forward = state.activeSceneIndex >= lastSceneIndex
@@ -197,7 +210,7 @@ fun ReplayStoryScreen(
         }
     }
 
-    LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, state.paused, isHolding, state.loading, state.empty, perf.targetFps) {
+    LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, reducedMotion, state.paused, isHolding, state.loading, state.empty, perf.targetFps) {
         elapsedUsState.longValue = sceneClock.elapsedUs
         if (activeScene == null || state.loading || state.empty || state.paused || isHolding) return@LaunchedEffect
         // Reconcile the clock after a reload even if paused/holding did not change.
@@ -221,7 +234,7 @@ fun ReplayStoryScreen(
                 coalescer.enqueue(
                     priority = hit.toReplayHapticPriority(),
                     haptic = hit,
-                    reducedMotion = perf.reducedMotion,
+                    reducedMotion = reducedMotion,
                 )
                 coalescer.flushFrame(System.currentTimeMillis(), haptics)
             }
@@ -246,7 +259,7 @@ fun ReplayStoryScreen(
         ReplayOrbitBackdrop(
             palette = if (musicPalette.derivedFromArtwork) musicPalette else palette,
             profile = perf.profile,
-            reducedMotion = perf.reducedMotion,
+            reducedMotion = reducedMotion,
             elapsedUsProvider = { elapsedUsState.longValue },
             durationUs = activeDurationUs,
             kind = activeScene?.kind,
@@ -255,7 +268,7 @@ fun ReplayStoryScreen(
         ReplayMusicBackdrop(
             artworkUrl = musicArtwork,
             scrim = palette.background,
-            reducedMotion = perf.reducedMotion,
+            reducedMotion = reducedMotion,
             elapsedUsProvider = { elapsedUsState.longValue },
         )
 
@@ -263,7 +276,7 @@ fun ReplayStoryScreen(
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        listOf(Color(0xF2353533), Color(0xF22B2A24), Color(0xFA171413), Color(0xFF0A0909)),
+                        listOf(ReplayBrand.Ink, Color(0xF5401428), ReplayBrand.Ink),
                     ),
                 ),
             )
@@ -302,10 +315,13 @@ fun ReplayStoryScreen(
             }
             else -> {
                 val touchSlopPx = viewConfig.touchSlop
+                val scroll = androidx.compose.runtime.key(activeScene.id, state.sceneTransitionNonce) {
+                    rememberScrollState()
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(layoutDirection, activeScene.id) {
+                        .pointerInput(layoutDirection, activeScene.id, state.sceneTransitionNonce, reducedMotion) {
                             detectTapGestures(
                                 onPress = {
                                     isHolding = true
@@ -321,7 +337,7 @@ fun ReplayStoryScreen(
                                 },
                                 onLongPress = {
                                     // Haptic cue only: releasing automatically resumes playback.
-                                    coalescer.enqueue(ReplayHapticPriority.TAP, Haptic.HoldPause, perf.reducedMotion)
+                                    coalescer.enqueue(ReplayHapticPriority.TAP, Haptic.HoldPause, reducedMotion)
                                     coalescer.flushFrame(System.currentTimeMillis(), haptics)
                                 },
                                 onTap = { offset ->
@@ -330,11 +346,11 @@ fun ReplayStoryScreen(
                                     val goPrevious = if (layoutDirection == LayoutDirection.Rtl) isRight else isLeft
                                     val goNext = if (layoutDirection == LayoutDirection.Rtl) isLeft else isRight
                                     if (goPrevious) {
-                                        coalescer.enqueue(ReplayHapticPriority.TICK, Haptic.SkipPrevious, perf.reducedMotion)
+                                        coalescer.enqueue(ReplayHapticPriority.TICK, Haptic.SkipPrevious, reducedMotion)
                                         coalescer.flushFrame(System.currentTimeMillis(), haptics)
                                         onIntent(ReplayIntent.Previous)
                                     } else if (goNext) {
-                                        coalescer.enqueue(ReplayHapticPriority.TICK, Haptic.SkipNext, perf.reducedMotion)
+                                        coalescer.enqueue(ReplayHapticPriority.TICK, Haptic.SkipNext, reducedMotion)
                                         coalescer.flushFrame(System.currentTimeMillis(), haptics)
                                         onIntent(ReplayIntent.Next)
                                     } else {
@@ -356,17 +372,26 @@ fun ReplayStoryScreen(
                                 },
                             )
                         }
-                        .pointerInput(touchSlopPx) {
-                            var totalY = 0f
-                            detectVerticalDragGestures(
-                                onDragStart = { totalY = 0f },
-                                onVerticalDrag = { _, dragAmount -> totalY += dragAmount },
-                                onDragEnd = {
-                                if (totalY > touchSlopPx * 5f) {
-                                        onIntent(ReplayIntent.OpenDashboard)
+                        .pointerInput(scroll, touchSlopPx, exploring) {
+                            if (exploring) return@pointerInput
+                            // Observe without consuming. A drag starting below the top of the scene
+                            // belongs to its scroll view, even if it reaches the top.
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                if (scroll.canScrollBackward || scroll.isScrollInProgress) return@awaitEachGesture
+                                while (true) {
+                                    val change = awaitPointerEvent(PointerEventPass.Initial)
+                                        .changes.singleOrNull() ?: break
+                                    val delta = change.position - down.position
+                                    if (change.id != down.id || delta.y < -touchSlopPx ||
+                                        (kotlin.math.abs(delta.x) > touchSlopPx && kotlin.math.abs(delta.x) > delta.y)
+                                    ) break
+                                    if (!change.pressed) {
+                                        if (delta.y > touchSlopPx * 5f) latestOnIntent(ReplayIntent.OpenDashboard)
+                                        break
                                     }
-                                },
-                            )
+                                }
+                            }
                         },
                 ) {
                 Box(Modifier.fillMaxSize()) {
@@ -377,32 +402,38 @@ fun ReplayStoryScreen(
                             modifier = Modifier
                                 .fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()
                                 .padding(
-                                    top = if (activeScene.kind == ReplaySceneKind.FINAL) 72.dp else 80.dp,
-                                    bottom = if (activeScene.kind == ReplaySceneKind.FINAL) 0.dp else 64.dp,
+                                    top = 80.dp,
+                                    bottom = when {
+                                        showTools -> ReplayLayoutTokens.MinTouchTarget + 24.dp
+                                        activeScene.kind == ReplaySceneKind.FINAL -> 0.dp
+                                        else -> 64.dp
+                                    },
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
                             AnimatedContent(
-                                targetState = activeScene,
-                                contentKey = { it.id to state.sceneTransitionNonce },
+                                targetState = activeScene to state.sceneTransitionNonce,
+                                contentKey = { (scene, nonce) -> scene.id to nonce },
                                 transitionSpec = {
-                                    replaySceneTransition(targetState.kind, forward, perf.reducedMotion)
+                                    replaySceneTransition(targetState.first.kind, forward, reducedMotion)
                                 },
                                 label = "replay-scene",
-                            ) { shownScene ->
-                                val isLive = shownScene.id == activeScene.id
-                                val slideClock = remember(isLive, perf.reducedMotion, beats, shownScene.durationMs) {
-                                    if (isLive) {
-                                        SlideClock({ elapsedUsState.longValue / 1_000f }, perf.reducedMotion, beats)
+                            ) { (shownScene, nonce) ->
+                                val isLive = shownScene.id == activeScene.id && nonce == state.sceneTransitionNonce
+                                val sceneScroll = remember { scroll }
+                                val slideClock = remember(isLive, reducedMotion, beats, shownScene.durationMs) {
+                                    if (isLive && !reducedMotion) {
+                                        SlideClock({ elapsedUsState.longValue / 1_000f }, reduceMotion = false, beats = beats)
                                     } else {
-                                        // Leaving scene stays landed without replaying entrances or haptics.
-                                        SlideClock({ shownScene.durationMs.toFloat() }, perf.reducedMotion, null)
+                                        // Static and outgoing scenes use the final frame without scheduling haptics.
+                                        SlideClock({ shownScene.durationMs.toFloat() }, reducedMotion, null)
                                     }
                                 }
                                 val curtain = remember(shownScene.id) { ReplayCurtain() }
                                 CompositionLocalProvider(LocalSlideClock provides slideClock) {
                                     ReplaySceneContent(
                                         scene = shownScene,
+                                        scrollState = sceneScroll,
                                         modifier = Modifier.drawWithContent {
                                             drawContent()
                                             if (isLive && !slideClock.reduceMotion) {
@@ -421,7 +452,7 @@ fun ReplayStoryScreen(
                                         palette = palette,
                                         insight = insight,
                                         profile = perf.profile,
-                                        reducedMotion = perf.reducedMotion,
+                                        reducedMotion = reducedMotion,
                                         elapsedUsProvider = { (slideClock.elapsed() * 1_000f).toLong() },
                                         onPlayTop = { onIntent(ReplayIntent.PlayTop) },
                                         onSavePlaylist = { onIntent(ReplayIntent.SavePlaylist) },
@@ -455,7 +486,7 @@ fun ReplayStoryScreen(
                         if (globalRank != null && activeScene.kind != ReplaySceneKind.FINAL) ReplayTopBadge(
                             rank = globalRank,
                             palette = palette,
-                            reducedMotion = perf.reducedMotion,
+                            reducedMotion = reducedMotion,
                         )
                         if (showTools) {
                             IconButton(
@@ -496,7 +527,8 @@ fun ReplayStoryScreen(
                                 1f
                             }
                             for (i in 0 until count) {
-                                val left = i * (segWidth + gap)
+                                val rtl = layoutDirection == LayoutDirection.Rtl
+                                val left = (if (rtl) count - i - 1 else i) * (segWidth + gap)
                                 drawRoundRect(
                                     color = Color.White.copy(alpha = 0.24f),
                                     topLeft = Offset(left, 0f),
@@ -511,7 +543,7 @@ fun ReplayStoryScreen(
                                 if (fill > 0f) {
                                     drawRoundRect(
                                         color = if (i == activeIdx) ReplayBrand.Rose else Color.White,
-                                        topLeft = Offset(left, 0f),
+                                        topLeft = Offset(if (rtl) left + segWidth * (1f - fill) else left, 0f),
                                         size = Size(segWidth * fill, size.height),
                                         cornerRadius = CornerRadius(size.height / 2f),
                                     )
@@ -540,8 +572,9 @@ fun ReplayStoryScreen(
                                 .background(Color.Black.copy(alpha = 0.78f)).navigationBarsPadding()
                                 .fillMaxWidth()
                                 .widthIn(max = 560.dp)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

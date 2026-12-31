@@ -29,6 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
+import com.music.aurelis.ui.replay.v2.design.ReplayBrand
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -61,6 +69,43 @@ import com.music.aurelis.ui.replay.v2.motion.window
 internal val ReplayHeavyDisplayFamily = FontFamily(
     Font(R.font.sf_pro_display_heavy, FontWeight.W900),
 )
+
+/**
+ * A minute dial shared by the opener, counter and record sleeves. Cache the
+ * geometry per size so the scene clock only invalidates drawing.
+ */
+@Composable
+internal fun ReplayDial(
+    palette: ReplayPalette,
+    start: Long,
+    duration: Long,
+    modifier: Modifier = Modifier,
+) {
+    val clock = LocalSlideClock.current
+    Spacer(modifier.drawWithCache {
+        val radius = size.minDimension * 0.48f
+        val origin = Offset(size.width / 2f, size.height / 2f)
+        val marks = List(60) { i ->
+            val angle = i * PI / 30.0
+            val direction = Offset(sin(angle).toFloat(), -cos(angle).toFloat())
+            val length = if (i % 5 == 0) 0.11f else 0.045f
+            (origin + direction * (radius * (1f - length))) to (origin + direction * radius)
+        }
+        val stroke = 2.dp.toPx()
+        onDrawBehind {
+            val progress = if (clock.reduceMotion) 1f else ReplayTimeline.ease(clock.elapsed(), start, duration)
+            marks.forEachIndexed { i, (inner, outer) ->
+                val major = i % 5 == 0
+                val ink = when {
+                    i >= progress * marks.size -> palette.primaryInk.copy(alpha = 0.16f)
+                    major -> ReplayBrand.Rose
+                    else -> palette.accent.copy(alpha = 0.72f)
+                }
+                drawLine(ink, inner, outer, if (major) stroke * 2 else stroke, StrokeCap.Round)
+            }
+        }
+    })
+}
 
 @Composable
 internal fun KickerLabel(

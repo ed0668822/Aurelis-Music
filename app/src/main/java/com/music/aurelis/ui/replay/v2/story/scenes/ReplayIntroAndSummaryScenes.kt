@@ -12,15 +12,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -33,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,9 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import com.music.aurelis.ui.replay.formatMinutes
-import com.music.aurelis.ui.replay.replayCount
-import com.music.aurelis.ui.replay.v2.data.ReplayRow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.aurelis.R
@@ -58,9 +54,8 @@ import com.music.aurelis.ui.replay.v2.design.ReplayLayoutTokens
 import com.music.aurelis.ui.replay.v2.design.ReplayPalette
 import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
 import com.music.aurelis.ui.replay.v2.motion.Burst
-import com.music.aurelis.ui.replay.v2.motion.KineticText
+import com.music.aurelis.ui.replay.v2.motion.OrbitRings
 import com.music.aurelis.ui.replay.v2.motion.LocalSlideClock
-import com.music.aurelis.ui.replay.v2.motion.ReplayHeadlineRun
 import com.music.aurelis.ui.replay.v2.motion.breathe
 import com.music.aurelis.ui.replay.v2.motion.enter
 import com.music.aurelis.ui.replay.v2.motion.shake
@@ -96,7 +91,7 @@ internal fun IntroScene(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 280.dp)
+            .heightIn(min = 340.dp)
             .clip(RoundedCornerShape(ReplayLayoutTokens.ArtworkRadius))
             .background(Brush.linearGradient(listOf(ReplayBrand.Ink, ReplayBrand.Crimson))),
         contentAlignment = Alignment.Center,
@@ -115,12 +110,14 @@ internal fun IntroScene(
                     .background(
                         Brush.radialGradient(
                             0f to Color.Black.copy(alpha = 0.82f),
-                            0.75f to Color.Black.copy(alpha = 0.55f),
+                            0.75f to Color.Black.copy(alpha = 0.66f),
                             1f to ReplayBrand.Ink.copy(alpha = 0.35f),
                         ),
                     ),
             )
         }
+        ReplayDial(palette, start = 0L, duration = reveal, modifier = Modifier.matchParentSize())
+        OrbitRings(start = 0L, color = ReplayBrand.Rose, modifier = Modifier.matchParentSize())
         Burst(at = reveal, colors = confetti, modifier = Modifier.matchParentSize(), seed = 3)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -130,9 +127,8 @@ internal fun IntroScene(
         ) {
             ReplayMark(Modifier.size(width = 112.dp, height = 72.dp).enter(clock, start = 120L))
             Spacer(Modifier.height(8.dp))
-            KineticText(
-                runs = listOf(ReplayHeadlineRun(periodLabel, bold = true)),
-                start = 180L,
+            Text(
+                text = periodLabel,
                 style = TextStyle(
                     fontFamily = ReplayHeavyDisplayFamily,
                     fontWeight = FontWeight.W900,
@@ -140,10 +136,10 @@ internal fun IntroScene(
                     lineHeight = 56.sp,
                     shadow = Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 6f), blurRadius = 24f),
                 ),
-                color = palette.primaryInk,
-                center = true,
+                color = Color.White,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
-                    .slam(clock, start = 240L, from = 1.65f)
+                    .slam(clock, start = reveal, from = 1.25f)
                     .breathe(clock, start = reveal + 600L, amount = 0.018f)
                     .semantics { heading() },
             )
@@ -175,7 +171,24 @@ internal fun FinalScene(
     globalRank: Int? = null,
 ) {
     val clock = LocalSlideClock.current
-    ReplayPosterFinale(snapshot, palette, holder, memberSince, globalRank)
+    val actionsAt = 880L
+    val actionsReady by remember(clock) {
+        derivedStateOf { clock.reduceMotion || clock.elapsed() >= actionsAt }
+    }
+    ReplayPosterFinale(snapshot, palette, holder, memberSince, globalRank) {
+        Button(
+            onClick = onExport,
+            enabled = actionsReady,
+            shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
+            colors = ButtonDefaults.buttonColors(containerColor = ReplayBrand.Crimson, contentColor = Color.White),
+            modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget)
+                .enter(clock, start = actionsAt, fromY = 20.dp),
+        ) {
+            Icon(Icons.Rounded.IosShare, contentDescription = null)
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.replay_v2_action_export), fontFamily = ReplayTypographyTokens.BodyFamily)
+        }
+    }
 
     Spacer(Modifier.height(22.dp))
     val hasPlayable = snapshot.playableTracks.isNotEmpty()
@@ -183,21 +196,12 @@ internal fun FinalScene(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .enter(clock, start = 880L, fromY = 20.dp),
+            .enter(clock, start = actionsAt, fromY = 20.dp),
     ) {
-        Button(
-            onClick = onExport,
-            shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
-            colors = ButtonDefaults.buttonColors(containerColor = ReplayBrand.Crimson, contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-        ) {
-            Icon(Icons.Rounded.IosShare, contentDescription = null)
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.replay_v2_action_export), fontFamily = ReplayTypographyTokens.BodyFamily)
-        }
         if (hasPlayable) {
             Button(
                 onClick = onPlayTop,
+                enabled = actionsReady,
                 colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceElevated, contentColor = palette.primaryInk),
                 shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
                 modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
@@ -212,6 +216,7 @@ internal fun FinalScene(
             }
             OutlinedButton(
                 onClick = onSavePlaylist,
+                enabled = actionsReady,
                 shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
                 modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
             ) {
@@ -222,6 +227,7 @@ internal fun FinalScene(
         }
         OutlinedButton(
             onClick = onOpenDashboard,
+            enabled = actionsReady,
             shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
             modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
         ) {
