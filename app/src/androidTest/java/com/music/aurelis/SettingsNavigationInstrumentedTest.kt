@@ -148,7 +148,10 @@ class SettingsNavigationInstrumentedTest {
                         awaitText(targetLabel)
                         assertEquals(targetFont, AppSettings.appFont.value)
                         captureStudio("settings-03-fonts")
-                        navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
+                        navigate(backLabel) {
+                            hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null &&
+                                !hasHeading(it, fontsTitle) && findTagged(it, "settings_search_fonts") != null
+                        }
                         enterSearch("")
                     }
                     navigate(closeLabel) { findClickable(it, avatarLabel) != null }
@@ -843,13 +846,22 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private fun awaitSwitchValue(label: String, expected: Boolean, current: () -> Boolean) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val deadline = SystemClock.uptimeMillis() + 5_000L
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 10_000L
+        var recoveredViewport = false
         do {
-
-            val node = findClickable(instrumentation.uiAutomation.rootInActiveWindow, label)
-            if (current() == expected && node?.isCheckable == true && node.isChecked == expected) return
-            SystemClock.sleep(100)
+            val panel = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
+            val node = findClickable(panel, label)
+            if (current() == expected) {
+                if (node?.isCheckable == true && node.isChecked == expected) return
+                // Expanding or collapsing a section can move the switch off screen.
+                // Recover visibility without toggling the preference again.
+                if (!recoveredViewport && panel != null && !isComfortablyVisible(panel, node)) {
+                    recoveredViewport = true
+                    pageToSwitch(label)
+                }
+            }
+            SystemClock.sleep(100L)
         } while (SystemClock.uptimeMillis() < deadline)
         assertEquals(label, expected, current())
         throw AssertionError("Switch '$label' did not expose checked=$expected")
