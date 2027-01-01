@@ -2,6 +2,16 @@
 
 package com.music.aurelis
 
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText as hasComposeText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.runAndroidComposeUiTest
 import android.app.UiAutomation
 import android.content.res.Configuration
 import android.os.Bundle
@@ -407,6 +417,7 @@ class SettingsNavigationInstrumentedTest {
     }
 
     @Test
+    @OptIn(ExperimentalTestApi::class)
     fun showsLocalMusicInsideLibraryWithoutSecondSearch() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val oldOnboarding = AppSettings.onboardingComplete.value
@@ -416,54 +427,34 @@ class SettingsNavigationInstrumentedTest {
             AppSettings.shareUsageData.value = false
         }
         try {
-            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                lateinit var libraryLabel: String
-                lateinit var localMusicLabel: String
-                lateinit var playlistsLabel: String
-                scenario.onActivity { activity ->
-                    libraryLabel = activity.getString(R.string.library)
-                    localMusicLabel = activity.getString(R.string.compact_library_local_music)
-                    playlistsLabel = activity.getString(R.string.compact_library_playlists)
-                    laterLabel = activity.getString(R.string.later)
+            runAndroidComposeUiTest<MainActivity> {
+                val host = requireNotNull(activity)
+                val libraryLabel = host.getString(R.string.library)
+                val localMusicLabel = host.getString(R.string.compact_library_local_music)
+                val editLabel = host.getString(R.string.compact_library_edit)
+                laterLabel = host.getString(R.string.later)
+
+                // Drive frames explicitly. Continuous animations elsewhere must not block this test.
+                mainClock.autoAdvance = false
+                navigate(libraryLabel) { root ->
+                    mainClock.advanceTimeBy(160L)
+                    hasText(root, libraryLabel) && hasText(root, editLabel)
                 }
-                // The seventh shortcut can be outside the horizontal viewport.
-                val editLabel = instrumentation.targetContext.getString(R.string.compact_library_edit)
-                navigate(libraryLabel) {
-                    hasText(it, libraryLabel) && hasText(it, editLabel) && findClickable(it, playlistsLabel) != null
+                val rowTag = "library_editorial_category_list"
+                waitUntil(timeoutMillis = 15_000L) {
+                    mainClock.advanceTimeBy(100L)
+                    onAllNodesWithTag(rowTag).fetchSemanticsNodes().isNotEmpty()
                 }
-                val automation = instrumentation.uiAutomation
-                val context = instrumentation.targetContext
-                val rtl = context.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
-                val shortcuts = listOf(
-                    playlistsLabel, context.getString(R.string.compact_library_artists),
-                    context.getString(R.string.compact_library_albums), context.getString(R.string.compact_library_songs),
-                    context.getString(R.string.library_favorites), context.getString(R.string.downloads),
-                )
-                // Re-read the row after each layout. A fixed Y can land on Replay while the header settles.
-                fun rowBounds(): Rect? {
-                    val root = automation.rootInActiveWindow ?: return null
-                    val window = Rect().also { root.getBoundsInScreen(it) }
-                    val anchor = shortcuts.firstNotNullOfOrNull { findClickable(root, it) } ?: return null
-                    val bounds = Rect().also { anchor.getBoundsInScreen(it) }
-                    if (bounds.isEmpty || window.isEmpty) return null
-                    return Rect(window.left, bounds.top, window.right, bounds.bottom)
+                // Resolve the item by its stable LazyRow key even when its position changes.
+                onNodeWithTag(rowTag).performScrollToKey("local:all")
+                val shortcut = hasComposeText(localMusicLabel) and hasAnyAncestor(hasTestTag(rowTag))
+                waitUntil(timeoutMillis = 15_000L) {
+                    mainClock.advanceTimeBy(100L)
+                    onAllNodes(shortcut).fetchSemanticsNodes().isNotEmpty()
                 }
-                val deadline = SystemClock.uptimeMillis() + 20_000L
-                while (SystemClock.uptimeMillis() < deadline) {
-                    if (findClickable(automation.rootInActiveWindow, localMusicLabel) != null) break
-                    val row = rowBounds()
-                    SystemClock.sleep(180L)
-                    if (row == null || row != rowBounds()) continue
-                    if (findClickable(automation.rootInActiveWindow, localMusicLabel) != null) break
-                    val start = row.left + row.width() * (if (rtl) 26 else 74) / 100
-                    val end = row.left + row.width() * (if (rtl) 74 else 26) / 100
-                    val y = row.centerY()
-                    val swipe = automation.executeShellCommand("input touchscreen swipe $start $y $end $y 650")
-                    ParcelFileDescriptor.AutoCloseInputStream(swipe).use { it.readBytes() }
-                    SystemClock.sleep(350L)
-                }
+                onNode(shortcut).assertIsDisplayed().assertHasClickAction()
                 awaitText(localMusicLabel)
-                val root = instrumentation.uiAutomation.rootInActiveWindow
+                val root = requireNotNull(instrumentation.uiAutomation.rootInActiveWindow)
                 check(findClickable(root, localMusicLabel) != null) { "Local music shortcut must be actionable" }
                 assertFalse("Library must not contain a second search field", findEditable(root) != null)
             }
