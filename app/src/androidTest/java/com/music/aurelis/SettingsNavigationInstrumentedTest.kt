@@ -232,10 +232,10 @@ class SettingsNavigationInstrumentedTest {
                 fun roundTrip(label: Int, current: () -> Boolean) {
                     val before = current()
                     pageToSwitch(context.getString(label))
-                    clickSwitchScrolling(context.getString(label), before)
+                    clickSwitchScrolling(context.getString(label), before, current)
                     awaitSwitchValue(context.getString(label), !before, current)
                     pageToSwitch(context.getString(label))
-                    clickSwitchScrolling(context.getString(label), !before)
+                    clickSwitchScrolling(context.getString(label), !before, current)
                     awaitSwitchValue(context.getString(label), before, current)
                 }
                 roundTrip(R.string.smart_mix_title) { AppSettings.smartFadeEnabled.value }
@@ -431,20 +431,33 @@ class SettingsNavigationInstrumentedTest {
                 navigate(libraryLabel) {
                     hasText(it, libraryLabel) && hasText(it, editLabel) && findClickable(it, playlistsLabel) != null
                 }
-                SystemClock.sleep(400L)
                 val automation = instrumentation.uiAutomation
-                val window = Rect()
-                val anchor = Rect()
-                val initial = requireNotNull(automation.rootInActiveWindow)
-                initial.getBoundsInScreen(window)
-                requireNotNull(findClickable(initial, playlistsLabel)).getBoundsInScreen(anchor)
-                val rtl = instrumentation.targetContext.resources.configuration.layoutDirection ==
-                    android.view.View.LAYOUT_DIRECTION_RTL
-                val start = window.left + window.width() * (if (rtl) 20 else 80) / 100
-                val end = window.left + window.width() * (if (rtl) 80 else 20) / 100
-                val y = anchor.centerY()
-                for (step in 0 until 6) {
+                val context = instrumentation.targetContext
+                val rtl = context.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+                val shortcuts = listOf(
+                    playlistsLabel, context.getString(R.string.compact_library_artists),
+                    context.getString(R.string.compact_library_albums), context.getString(R.string.compact_library_songs),
+                    context.getString(R.string.library_favorites), context.getString(R.string.downloads),
+                )
+                // Re-read the row after each layout. A fixed Y can land on Replay while the header settles.
+                fun rowBounds(): Rect? {
+                    val root = automation.rootInActiveWindow ?: return null
+                    val window = Rect().also { root.getBoundsInScreen(it) }
+                    val anchor = shortcuts.firstNotNullOfOrNull { findClickable(root, it) } ?: return null
+                    val bounds = Rect().also { anchor.getBoundsInScreen(it) }
+                    if (bounds.isEmpty || window.isEmpty) return null
+                    return Rect(window.left, bounds.top, window.right, bounds.bottom)
+                }
+                val deadline = SystemClock.uptimeMillis() + 20_000L
+                while (SystemClock.uptimeMillis() < deadline) {
                     if (findClickable(automation.rootInActiveWindow, localMusicLabel) != null) break
+                    val row = rowBounds()
+                    SystemClock.sleep(180L)
+                    if (row == null || row != rowBounds()) continue
+                    if (findClickable(automation.rootInActiveWindow, localMusicLabel) != null) break
+                    val start = row.left + row.width() * (if (rtl) 26 else 74) / 100
+                    val end = row.left + row.width() * (if (rtl) 74 else 26) / 100
+                    val y = row.centerY()
                     val swipe = automation.executeShellCommand("input touchscreen swipe $start $y $end $y 650")
                     ParcelFileDescriptor.AutoCloseInputStream(swipe).use { it.readBytes() }
                     SystemClock.sleep(350L)
@@ -815,65 +828,26 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
-    private fun clickSwitchScrolling(label: String, expected: Boolean) {
+    private fun clickSwitchScrolling(label: String, expected: Boolean, current: () -> Boolean) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val tag = "aurelis_studio_scroll"
         searchStudioContent(label, "switch with checked=$expected") { container ->
-            val initialNode = findClickable(container, label)
-            if (initialNode != null && initialNode.isCheckable && initialNode.isChecked != expected) {
-                return@searchStudioContent true
-            }
-            if (!isComfortablyVisible(container, initialNode) || initialNode == null || !initialNode.isCheckable || initialNode.isChecked != expected) {
-                return@searchStudioContent false
-            }
-            // Wait briefly if AnimatedVisibility or scroll settling is still shifting the row.
-            val initialBounds = Rect().also { initialNode.getBoundsInScreen(it) }
-            SystemClock.sleep(100L)
-            val settledContainer = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll") ?: container
-            val node = findClickable(settledContainer, label)
-            if (node != null && node.isCheckable && node.isChecked != expected) {
-                return@searchStudioContent true
-            }
-            if (node == null || !node.isCheckable || !isComfortablyVisible(settledContainer, node)) {
-                return@searchStudioContent false
-            }
-            val settledBounds = Rect().also { node.getBoundsInScreen(it) }
-            if (kotlin.math.abs(settledBounds.top - initialBounds.top) > 6) {
-                SystemClock.sleep(160L)
-            }
-            val clickNode = findClickable(
-                findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll"),
-                label,
-            ) ?: return@searchStudioContent false
-            if (clickNode.isCheckable && clickNode.isChecked != expected) {
-                return@searchStudioContent true
-            }
-            if (!clickNode.isCheckable || !isComfortablyVisible(findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll"), clickNode)) {
-                return@searchStudioContent false
-            }
-            clickNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            val a11yWait = SystemClock.uptimeMillis() + 350L
-            while (SystemClock.uptimeMillis() < a11yWait) {
-                val refreshed = findClickable(automation.rootInActiveWindow, label)
-                if (refreshed?.isCheckable == true && refreshed.isChecked != expected) return@searchStudioContent true
-                SystemClock.sleep(60L)
-            }
-            val refreshedContainer = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
-            val refreshedNode = findClickable(refreshedContainer, label)
-            if (refreshedNode != null && refreshedNode.isCheckable && refreshedNode.isChecked != expected) {
-                return@searchStudioContent true
-            }
-            if (refreshedNode == null || !refreshedNode.isCheckable || !isComfortablyVisible(refreshedContainer, refreshedNode)) {
-                return@searchStudioContent false
-            }
-            touch(refreshedNode)
-            val touchWait = SystemClock.uptimeMillis() + 450L
-            while (SystemClock.uptimeMillis() < touchWait) {
-                val refreshed = findClickable(automation.rootInActiveWindow, label)
-                if (refreshed?.isCheckable == true && refreshed.isChecked != expected) return@searchStudioContent true
-                SystemClock.sleep(60L)
-            }
-            val finalNode = findClickable(automation.rootInActiveWindow, label)
-            finalNode?.isCheckable == true && finalNode.isChecked != expected
+            val initial = findClickable(container, label) ?: return@searchStudioContent false
+            if (!initial.isCheckable || !isComfortablyVisible(container, initial)) return@searchStudioContent false
+            val bounds = Rect().also { initial.getBoundsInScreen(it) }
+            SystemClock.sleep(160L)
+            val settled = findTagged(automation.rootInActiveWindow, tag) ?: return@searchStudioContent false
+            val node = findClickable(settled, label) ?: return@searchStudioContent false
+            if (!node.isCheckable || !isComfortablyVisible(settled, node)) return@searchStudioContent false
+            if (bounds != Rect().also { node.getBoundsInScreen(it) }) return@searchStudioContent false
+
+            // Never send a second tap after an accepted action. The preference and
+            // Compose accessibility tree can update on different frames.
+            if (current() != expected) return@searchStudioContent true
+            if (node.isChecked != expected) return@searchStudioContent false
+            if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return@searchStudioContent true
+            if (current() != expected) return@searchStudioContent true
+            touch(node)
         }
     }
 
